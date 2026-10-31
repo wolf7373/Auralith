@@ -30,6 +30,7 @@
 | **Phase 8** | 3D Visualizer Studio (Three.js) | NOT STARTED |
 | **Phase 9** | Mobile PWA & Lifecycle Optimization | NOT STARTED |
 | **Phase 10** | End-to-End QA, Security & Release Readiness | NOT STARTED |
+| **Post-v1** | Recommendations Module (I) & Advanced Autoplay | BACKLOG (Phase 10 ke baad) |
 
 ---
 
@@ -75,6 +76,7 @@
 - [ ] YouTube video ID play karne par audio/video 2-3 seconds mein bina second click ke start hota hai.
 - [ ] Pause, Resume, Seek bar, Volume slider correctly sync hote hain.
 - [ ] 10 different YouTube songs ko true end tak play kiya: ek bhi gaana prematurely cut nahi hua.
+- [ ] 5 gaano mein aakhri 15 second pe seek karke ended event par agla track sahi start hota hai.
 - [ ] Track strictly authoritative `ended` event par advance hota hai (code mein duration guessing ka 0 code path hai).
 - [ ] YouTube se local audio file switch karne par purana audio turant stop hota hai; 0 echo/overlap.
 - [ ] Restricted ya unavailable video aane par app freeze nahi hota, clean error handle hota hai.
@@ -135,10 +137,10 @@
 ---
 
 ### Phase 7 — Cross-Device Cloud Sync (Supabase RLS)
-*Scope:* Supabase database schema, Row Level Security (RLS) policies, device pairing token handshake (10-min expiry, rate-limited, hashed token), conflict resolution.
+*Scope:* Supabase database schema, Row Level Security (RLS) policies, device pairing token handshake (8-character alphanumeric excluding 0/O/1/I, format XXXX-XXXX, 10-min expiry, rate-limited attempts limit, hashed token), conflict resolution.
 - [ ] Supabase RLS policies SQL test script ke through independent run hokar verify hoti hain (sirf UI ke bharose nahi).
-- [ ] Phone aur PC par 6-digit code enter karke pair kiya: dono par same playlists aur liked songs load hue.
-- [ ] Expired code (10+ mins) aur wrong code reject hota hai; repeated wrong attempts temporarily throttle hote hain.
+- [ ] Phone aur PC par 8-character code (XXXX-XXXX) enter karke pair kiya: dono par same playlists aur liked songs load hue.
+- [ ] Expired code (10+ mins) aur wrong code reject hota hai; repeated wrong attempts temporarily throttle hote hain (attempts limit).
 - [ ] Third unpaired browser session kisi doosre paired session ka data bilkul nahi dekh sakta.
 - [ ] Dono devices par simultaneous changes hone par silent data loss nahi hota; reconnect hone par merge hota hai.
 - [ ] UI par sync status indicator ("Synced", "Syncing", "Offline") clearly visible hai.
@@ -178,4 +180,12 @@
 - [ ] Production build bundle size optimized hai aur load time acceptable hai.
 - [ ] `BUGS.md` mein koi bhi open P0 ya P1 severity issue nahi hai.
 - [ ] User final deployment review aur release authorization deta hai.
+
+---
+
+### Post-v1 (Phase 10 ke baad) — Recommendations & Advanced Autoplay
+*Scope:* SPEC Module I — Contextual Recommendations (time-of-day greetings, mood chips), continuous autoplay queue extension without duplicate loops. Deferred from v1 scope.
+- [ ] Contextual mixes aur mood chips display hote hain.
+- [ ] Queue khatam hone par similar tracks autoplay queue mein seamlessly append hote hain.
+- [ ] Session play history ke aadhar par autoplay loop duplication avoid karta hai.
 

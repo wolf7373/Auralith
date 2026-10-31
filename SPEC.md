@@ -19,7 +19,7 @@ A reliable, cross-device music web application combining full-length YouTube pla
 | **Primary Playback** | YouTube (Official IFrame Player API) + Local audio files (HTML5 Audio / Web Audio). Spotify integration is strictly link parsing and metadata resolution; no Spotify embed player. |
 | **Audio Concurrency** | Exactly ONE audio source may produce sound at any given time. Starting any track immediately stops and unloads the previous source. |
 | **Track Advance** | Tracks advance strictly upon the player's authoritative `ended` event. Under no circumstances may code advance tracks by comparing `currentTime` to estimated `duration`. |
-| **Cross-Device Sync** | Device pairing via numeric/alphanumeric pairing codes with a 10-minute expiry, rate-limited attempt throttling, and hashed storage. Supabase Row Level Security (RLS) is NEVER disabled. No `service_role` key in client code. |
+| **Cross-Device Sync** | Device pairing via 8-character alphanumeric pairing code (0/O/1/I ke bina, format XXXX-XXXX) with a 10-minute expiry, rate-limited attempt throttling (attempts limit), and hashed storage. Supabase Row Level Security (RLS) is NEVER disabled. No `service_role` key in client code. |
 | **Target Order** | Desktop first, Mobile second. |
 | **Technology Stack** | React 19, TypeScript (strict mode), Vite, Zustand, Tailwind CSS, Three.js, Supabase, IndexedDB. Exact package versions will be locked and validated in Phase 1. |
 | **Offline Storage** | Offline storage is exclusively restricted to audio files that the user legally owns and uploads locally. No downloading or ripping from YouTube or Spotify. |
@@ -31,7 +31,7 @@ A reliable, cross-device music web application combining full-length YouTube pla
 
 ### A. Playback
 - **A1. YouTube Playback:** Search result ya YouTube link pe 1-click karne par audio/video 2-3 second mein bina extra click ke start ho jaye.
-- **A2. Local Audio Playback:** User ka local audio file (mp3, wav, m4a, flac) bina network ke turant play, pause aur seek ho sake.
+- **A2. Local Audio Playback:** User ka local audio file (MP3, WAV, M4A pakka; FLAC best-effort — Safari mein support limited) bina network ke turant play, pause aur seek ho sake.
 - **A3. Single Audio Output:** YouTube se local file ya local file se YouTube switch karne par purana source turant stop ho aur dono ki aawaaz kabhi ek saath na aaye.
 - **A4. Authoritative Track End:** Gaana poora aakhri second tak chale; gaana beech mein na kate aur next track tabhi start ho jab player ka actual `ended` event trigger ho.
 - **A5. Player Controls:** Play, pause, seek bar, volume slider aur mute button har state mein synced rahein aur UI glitch na karein.
@@ -73,8 +73,8 @@ A reliable, cross-device music web application combining full-length YouTube pla
 - **F3. Strictly Legal Scope:** Sirf user-supplied local audio offline store ho; YouTube ya Spotify streams ko download ya cache karne ka koi option na ho.
 
 ### G. Cloud Sync
-- **G1. Device Pairing Code:** Phone aur PC ko 6-character short-lived code se pair karne par dono devices par same playlists aur liked songs load hon.
-- **G2. Expiry & Throttling:** 10 minute purana code expire ho jaye, galat code reject ho, aur brute-force rokhne ke liye consecutive wrong attempts block hon.
+- **G1. Device Pairing Code:** Phone aur PC ko 8-character alphanumeric code (0/O/1/I ke bina, format XXXX-XXXX) se pair karne par dono devices par same playlists aur liked songs load hon.
+- **G2. Expiry & Throttling:** 10 minute purana code expire ho jaye, galat code reject ho, aur brute-force rokhne ke liye consecutive wrong attempts block hon (attempts limit), aur pairing code server par hashed format mein store ho.
 - **G3. Isolation & Security:** Third unpaired device kisi doosre user ka data na dekh sake; Supabase RLS policies SQL level par verified hon.
 - **G4. Conflict Resolution:** Dono devices par ek saath edit karne par silent data loss na ho; reconnect hone par offline changes cleanly merge hon.
 
@@ -84,7 +84,8 @@ A reliable, cross-device music web application combining full-length YouTube pla
 - **H3. Touch Targets:** Mobile UI mein har clickable button aur menu icon minimum 44x44px touch target follow kare.
 - **H4. PWA Offline Shell:** PWA manifest aur service worker ke through app home screen par install ho aur offline hone par app shell smoothly load ho.
 
-### I. Recommendations
+### I. Recommendations [Post-v1 (Phase 10 ke baad)]
+*(v1 scope se deferred hai; Phase 10 release ke baad implement kiya jayega)*
 - **I1. Contextual Recommendations:** Time-of-day greeting, mood chips aur recently played based mixes display hon.
 - **I2. Continuous Autoplay:** Queue khatam hone par similar artist/genre ka track smoothly queue mein append ho bina current playback ko beech mein roke.
 - **I3. No Loop Duplication:** Autoplay recommendations session history check karein taaki haal hi mein baje hue gaane repeat na hon.
@@ -122,10 +123,19 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 
 ---
 
-## 6. Open Questions (Decisions Needed from User Before Phase 1)
+## 6. Known Limits
 
-1. **Project Name & Branding:** Is project ka official app name aur title kya hoga (e.g. Again&gain ya koi specific name)?
-2. **YouTube Search Fallback:** Public proxies (Piped/Invidious) ke alawa kya optional official YouTube Data API v3 key user `.env` mein provide kar sakta hai as a reliable fallback?
-3. **Local Audio Supported Formats:** Kya MP3, WAV, M4A, FLAC format support standard audio decoder ke liye paryapt hai?
-4. **Scope Confirmation for v1:** Kya v1 ke liye upar diye gaye 9 modules ke alawa koi purana feature drop ya defer karna hai?
+1. **No Real FFT Access for YouTube/Spotify Streams:** YouTube IFrame Player aur Spotify web streams se real FFT access nahi milta (browser CORS/security limitations ke kaaran raw PCM frequency data inaccessible hai). Visualizers YouTube streams ke liye Beat Simulation use karte hain; live real FFT sirf user ke locally decoded audio files ke liye available hai.
+2. **IndexedDB Quotas & Eviction:** IndexedDB ki quota hoti hai aur browser low disk space hone par data evict kar sakta hai.
+3. **YouTube Terms of Service & Hidden Player:** YouTube ke terms hidden player se sirf audio sunne ko restrict karte hain; isliye ye strictly personal/portfolio project hai.
+4. **Public Search Proxy Reliability:** Piped aur Invidious jaise public search proxies aksar down, rate-limited ya blocked hote hain; multi-provider fallback aur optional YouTube Data API key isliye zaroori hain.
+
+---
+
+## 7. Open Questions (Decisions & Answers)
+
+1. **App Name:** Temporary **“Again-gain”** rahega.
+2. **YouTube Search Fallback:** YouTube Data API key optional fallback ke roop mein `.env` mein provide ki ja sakti hai, strictly referrer-restricted hogi.
+3. **Local Audio Supported Formats:** MP3, WAV, M4A pakka (guaranteed); FLAC best-effort (Safari mein support limited hai).
+4. **Scope Confirmation for v1:** Recommendations module (I) post-v1 (Phase 10 ke baad) ke liye shift kiya gaya hai, baaki sab v1 scope mein intact hain.
 
