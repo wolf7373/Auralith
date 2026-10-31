@@ -1,0 +1,181 @@
+# PHASES.md — Phase-Gated Execution Plan
+
+## Strict Phase Protocol Rules
+1. **Single Phase Focus:** Ek samay par sirf current phase ka kaam hoga. Agle ya pichhle phase ki files mat chhedo.
+2. **No Unauthorized Installs:** Bina user ki explicit permission ke koi package install, repository create ya deployment nahi hoga.
+3. **Phase-End Report:** Har phase complete hone par AI ye 4 baatein report karega:
+   - Kya bana (Files created/updated)
+   - Kya test kiya (Real command live output ke saath)
+   - Kya fail hua (Bugs logged to BUGS.md)
+   - Kya baaki hai / UNVERIFIED
+4. **No False Claims:** Terminal command run kiye bina aur real output dikhaye bina "Done" ya "Tests pass" claim nahi hoga. Jo verify nahi kiya wo saaf **UNVERIFIED** mark hoga.
+5. **Checklist Verification by User:** Har phase ke baad user khud browser/real device mein checklist ke boxes verify karke tick karega.
+6. **Strict Gate:** Jab tak user explicitly **"approved"** na bole, agla phase shuru nahi hoga.
+
+---
+
+## Status Board
+
+| Phase | Description | Status |
+|---|---|---|
+| **Phase 0** | Specification & Phase Gate Plan | IN PROGRESS |
+| **Phase 1** | Foundation & Project Setup | NOT STARTED |
+| **Phase 1.5** | Background Playback Spike (Real Device Test) | NOT STARTED |
+| **Phase 2** | Playback Engine & Adapter Architecture | NOT STARTED |
+| **Phase 3** | Core UI Shell & Responsive Layout | NOT STARTED |
+| **Phase 4** | Search & Provider Fallback Chain | NOT STARTED |
+| **Phase 5** | Synced Lyrics & Queue Controls | NOT STARTED |
+| **Phase 6** | Library & Offline Vault (IndexedDB) | NOT STARTED |
+| **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |
+| **Phase 8** | 3D Visualizer Studio (Three.js) | NOT STARTED |
+| **Phase 9** | Mobile PWA & Lifecycle Optimization | NOT STARTED |
+| **Phase 10** | End-to-End QA, Security & Release Readiness | NOT STARTED |
+
+---
+
+## Phase Checklists
+
+### Phase 0 — Specification & Gates
+- [ ] `SPEC.md`, `PHASES.md`, aur `BUGS.md` root mein create ho chuki hain; koi code ya extra files nahi hain.
+- [ ] SPEC ke frozen decisions aur acceptance criteria user ne review kar liye hain.
+- [ ] Open questions user ne answer kar diye hain.
+- [ ] User ne Phase 0 approve kiya.
+
+---
+
+### Phase 1 — Foundation & Project Setup
+*Scope:* Clean Vite + React 19 + TypeScript (strict) + Tailwind CSS + Zustand setup + Vitest test runner + ESLint. Minimal empty shell structure.
+- [ ] `npm install` clean execute hota hai (no peer dependency clashes).
+- [ ] `npm run dev` se local server start hota hai aur page browser mein khulta hai.
+- [ ] `npm run build` bina error ke production bundle generate karta hai.
+- [ ] `npx tsc --noEmit` runs with 0 errors (strict TypeScript check).
+- [ ] `npm run lint` clean pass hota hai.
+- [ ] `npm test` chala kar kam se kam 1 real smoke test pass hota hai (real output shown).
+- [ ] `App.tsx` clean aur compact hai (< 80 lines).
+- [ ] Folder structure `src/{components, stores, adapters, hooks, types, utils}` correctly organized hai.
+- [ ] `.env.example` created hai; koi secret repo mein committed nahi hai.
+- [ ] Exact package versions report mein list ki gayi hain.
+
+---
+
+### Phase 1.5 — Background Playback Spike (Real Device Verification)
+*Scope:* ONE isolated, ultra-minimal test page jisme sirf ek YouTube iframe aur Play/Pause button ho. Iska maqsad mobile OS background playback limitations ko live real devices par test karna hai.
+- [ ] Test page accessible hai (local network ya user-authorized staging link par).
+- [ ] **Android Chrome Test:** YouTube audio start karke phone ki screen 5 minute lock karo → Kya audio chalta raha ya band hua?
+- [ ] **Android Chrome App Switch:** YouTube chalate hue doosri app (e.g. WhatsApp) par 5 minute switch karo → Audio state check karo.
+- [ ] **iPhone Safari Test:** Audio play karke screen lock karo → Check karo audio background mein chalti hai ya pause hoti hai.
+- [ ] **iPhone PWA Add to Home Screen Test:** Home screen par add karke lock screen test karo.
+- [ ] Spike findings report mein record karo (works / stops after N seconds / never).
+- [ ] Results ke aadhar par `SPEC.md` ke Known Limits update karo.
+
+---
+
+### Phase 2 — Playback Engine & Adapter Architecture
+*Scope:* `PlaybackAdapterManager`, `YouTubeAdapter` (singleton iframe), `LocalAudioAdapter` (HTML5/Web Audio), `playerStore` (Zustand), minimal test harness page.
+- [ ] YouTube video ID play karne par audio/video 2-3 seconds mein bina second click ke start hota hai.
+- [ ] Pause, Resume, Seek bar, Volume slider correctly sync hote hain.
+- [ ] 10 different YouTube songs ko true end tak play kiya: ek bhi gaana prematurely cut nahi hua.
+- [ ] Track strictly authoritative `ended` event par advance hota hai (code mein duration guessing ka 0 code path hai).
+- [ ] YouTube se local audio file switch karne par purana audio turant stop hota hai; 0 echo/overlap.
+- [ ] Restricted ya unavailable video aane par app freeze nahi hota, clean error handle hota hai.
+- [ ] Mid-song internet disconnect karne par error gracefully handle hota hai, crash nahi hota.
+- [ ] State machine ke unit tests `npm test` se cleanly pass hote hain (terminal output shown).
+- [ ] Regression verified: REG-01, REG-02, REG-04, REG-05.
+
+---
+
+### Phase 3 — Core UI Shell & Responsive Layout
+*Scope:* Desktop 3-column shell (Navigation, Main Content, Video/Lyrics Dock), bottom player bar, mobile bottom navigation bar, compact/expanded player, design system tokens.
+- [ ] Laptop standard screen (1366x768 aur 1080p) par sidebar scrollable hai; koi playlist unreachable nahi hai.
+- [ ] Phone viewport (375px/414px) par bottom nav cleanly render hota hai aur content dock ke peeche nahi chhupta.
+- [ ] Player bar ke play/pause/seek/volume controls real engine ke saath perfectly sync hote hain.
+- [ ] Right dock mein YouTube video dock hota hai; floating mini-player list rows ko block nahi karta.
+- [ ] Har button aur interactive target minimum 44x44px touch target rule follow karta hai.
+- [ ] Desktop aur mobile viewports ke visual screenshots verify kiye gaye.
+- [ ] Regression verified: REG-09, REG-11.
+
+---
+
+### Phase 4 — Search & Provider Fallback Chain
+*Scope:* Search input, multi-provider query pipeline (Piped / Invidious / optional API), Spotify URL metadata parser, query deduplication, direct play.
+- [ ] Song ya artist search karne par deduplicated music results aate hain.
+- [ ] Search result card par click karte hi gaana turant play hota hai (1-click immediate play).
+- [ ] Direct YouTube video link aur playlist link paste karne par load hote hain; `/shorts/` link clean message ke saath reject hota hai.
+- [ ] Spotify track link paste karne par track name/artist extract hokar matched YouTube stream play hoti hai; match na milne par clean error dikhta hai.
+- [ ] Primary search proxy block/fail hone par fallback provider smoothly switch hota hai bina app crash hue.
+- [ ] Invalid query ya broken URL par helpful error dikhta hai, loader infinite nahi ghoomta.
+- [ ] Regression verified: REG-07, REG-08.
+
+---
+
+### Phase 5 — Synced Lyrics & Queue Controls
+*Scope:* LRCLIB lyrics integration, title sanitization, auto-scroll & click-to-seek, Queue store, Shuffle/Repeat logic, Sleep timer, Local crossfade.
+- [ ] 3 alag-alag tracks ke liye synced lyrics screen par line-by-line highlight aur scroll hoti hain.
+- [ ] Lyrics ki kisi bhi line par click karne par audio us exact timestamp par seek hota hai.
+- [ ] Fast track skip (10 baar quickly) karne par current song ki hi lyrics render hoti hain, stale data overwrite nahi hota.
+- [ ] Gaane ki lyrics na milne par "Lyrics unavailable" message dikhta hai, playback normal chalta hai.
+- [ ] Queue mein tracks add, delete, reorder aur drag-and-drop smooth hai.
+- [ ] Shuffle mode ek complete cycle mein kisi track ko repeat nahi karta; Repeat off/all/one strictly follow hota hai.
+- [ ] Previous button: > 3 seconds chal chuka ho to restart kare, warna previous song par jaye.
+- [ ] Sleep timer set karne par time khatam hone par playback pause ho jata hai.
+- [ ] Crossfade transition local audio files par smoothly chalta hai aur YouTube streams par disabled rehta hai.
+- [ ] Regression verified: REG-06.
+
+---
+
+### Phase 6 — Library & Offline Vault (IndexedDB)
+*Scope:* Playlists store, Liked songs, Play history, IndexedDB local file vault, Storage quota manager.
+- [ ] Playlist create, rename, delete, aur tracks add/remove bina duplicate ke kaam karta hai.
+- [ ] Liked songs add/remove hote hi instant UI update hoti hai.
+- [ ] Browser hard refresh aur close/reopen karne par poori library intact rehti hai.
+- [ ] Local audio file offline vault (IndexedDB) mein add hoti hai aur browser ka internet disconnect karke bhi normal play hoti hai.
+- [ ] Used storage aur estimated browser quota meter dikhta hai; quota full condition handled hai.
+- [ ] Offline vault se track delete karne par storage instantly free hoti hai.
+
+---
+
+### Phase 7 — Cross-Device Cloud Sync (Supabase RLS)
+*Scope:* Supabase database schema, Row Level Security (RLS) policies, device pairing token handshake (10-min expiry, rate-limited, hashed token), conflict resolution.
+- [ ] Supabase RLS policies SQL test script ke through independent run hokar verify hoti hain (sirf UI ke bharose nahi).
+- [ ] Phone aur PC par 6-digit code enter karke pair kiya: dono par same playlists aur liked songs load hue.
+- [ ] Expired code (10+ mins) aur wrong code reject hota hai; repeated wrong attempts temporarily throttle hote hain.
+- [ ] Third unpaired browser session kisi doosre paired session ka data bilkul nahi dekh sakta.
+- [ ] Dono devices par simultaneous changes hone par silent data loss nahi hota; reconnect hone par merge hota hai.
+- [ ] UI par sync status indicator ("Synced", "Syncing", "Offline") clearly visible hai.
+- [ ] Client bundle mein koi `service_role` key leak nahi hai.
+- [ ] Regression verified: REG-03.
+
+---
+
+### Phase 8 — 3D Visualizer Studio (Three.js)
+*Scope:* Three.js canvas container, 3 scenes (Vinyl Turntable, Particle Wave Grid, Cyber Tunnel), WebGL detection & 2D fallback, audio data routing.
+- [ ] Teeno visualizers (Vinyl, Particle Wave, Cyber Tunnel) 60 FPS par smoothly render hote hain.
+- [ ] UI par honest mode badge dikhta hai: Local audio par "Live FFT" aur YouTube streams par "Beat Simulation".
+- [ ] Quality preset switch karne par particle count aur canvas resolution dynamically adjust hoti hai.
+- [ ] Tab background mein switch karne par rendering pause hoti hai (CPU/GPU drops check kiya gaya).
+- [ ] Browser mein WebGL disable karke test kiya: lightweight 2D canvas fallback automatically render hota hai.
+- [ ] 3D visualizer chalte samay audio playback mein koi stutter ya frame drop nahi aata.
+- [ ] Regression verified: REG-10.
+
+---
+
+### Phase 9 — Mobile PWA & Lifecycle Optimization
+*Scope:* Web App Manifest, Service Worker caching for app shell, MediaSession lock screen integration, touch targets audit.
+- [ ] App Android (Chrome) aur iOS (Safari) par "Add to Home Screen" karke standalone PWA ki tarah open hoti hai.
+- [ ] Internet disconnect hone par PWA app shell aur cached vault bina blank screen ke load hota hai.
+- [ ] Lock screen aur notification shade par MediaSession controls (track title, artist, artwork, play/pause/prev/next) work karte hain.
+- [ ] Background playback behavior Phase 1.5 ke documented outcomes ke mutabiq consistent rehta hai.
+- [ ] App update deploy hone par user ko update toast notification milta hai; stale cache lockup nahi hota.
+
+---
+
+### Phase 10 — End-to-End QA, Security & Release Readiness
+*Scope:* Full regression test suite, cross-browser audit, bundle size analysis, security check, release readiness review.
+- [ ] Phase 1 se Phase 9 tak ke saare checklist items ka final regression verification pass hota hai.
+- [ ] Chrome, Firefox, Safari aur Edge browsers par core playback aur layout verify kiya gaya.
+- [ ] Real mobile device aur desktop dono par testing complete hui.
+- [ ] Codebase audit: koi hardcoded secret, API key ya Supabase `service_role` key client code mein present nahi hai.
+- [ ] Production build bundle size optimized hai aur load time acceptable hai.
+- [ ] `BUGS.md` mein koi bhi open P0 ya P1 severity issue nahi hai.
+- [ ] User final deployment review aur release authorization deta hai.
+
