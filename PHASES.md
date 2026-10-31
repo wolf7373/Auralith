@@ -18,8 +18,8 @@
 
 | Phase | Description | Status |
 |---|---|---|
-| **Phase 0** | Specification & Phase Gate Plan | IN PROGRESS |
-| **Phase 1** | Foundation & Project Setup | NOT STARTED |
+| **Phase 0** | Specification & Phase Gate Plan | APPROVED |
+| **Phase 1** | Foundation & Project Setup | APPROVED |
 | **Phase 1.5** | Background Playback Spike (Real Device Test) | NOT STARTED |
 | **Phase 2** | Playback Engine & Adapter Architecture | NOT STARTED |
 | **Phase 3** | Core UI Shell & Responsive Layout | NOT STARTED |
@@ -94,6 +94,8 @@
 - [ ] Right dock mein YouTube video dock hota hai; floating mini-player list rows ko block nahi karta.
 - [ ] Har button aur interactive target minimum 44x44px touch target rule follow karta hai.
 - [ ] Desktop aur mobile viewports ke visual screenshots verify kiye gaye.
+- [ ] UI reference/ui/ ke screenshots se match kare (user compare karke approve karega).
+- [ ] Animations ke baad Phase 2 ka playback checklist dobara chale.
 - [ ] Regression verified: REG-09, REG-11.
 
 ---

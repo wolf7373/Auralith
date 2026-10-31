@@ -23,7 +23,7 @@ A reliable, cross-device music web application combining full-length YouTube pla
 | **Target Order** | Desktop first, Mobile second. |
 | **Technology Stack** | React 19, TypeScript (strict mode), Vite, Zustand, Tailwind CSS, Three.js, Supabase, IndexedDB. Exact package versions will be locked and validated in Phase 1. |
 | **Offline Storage** | Offline storage is exclusively restricted to audio files that the user legally owns and uploads locally. No downloading or ripping from YouTube or Spotify. |
-| **App Architecture** | `App.tsx` remains lean (< 80 lines). State is partitioned into focused Zustand stores (`player`, `queue`, `library`, `ui`, `sync`). |
+| **App Architecture** | `App.tsx` remains lean (< 80 lines). State is partitioned into focused Zustand stores (`player`, `queue`, `library`, `ui`, `sync`). `src/adapters/` aur `src/stores/` mein koi React component, JSX, CSS ya UI library import nahi hogi. Components sirf stores se padhenge aur store actions chalayenge. Playback logic kisi component ke andar nahi likhna. |
 
 ---
 
@@ -92,7 +92,21 @@ A reliable, cross-device music web application combining full-length YouTube pla
 
 ---
 
-## 4. Regression Requirements (Guards Against Resonix & Vynora Bugs)
+## 4. UI Direction
+
+UI ka look aur animations Resonix jaisa rahega:
+- **Look & Theme:** Obsidian glassmorphism dark theme, album-art se extract hone wala dominant color ambient glow, aur track playing hone par animated equalizer indicator.
+- **Motion & Transitions:** Smooth drawer/modal transitions, vinyl rotation animation, aur mobile swipe gestures (jaise bottom sheet dismissal / queue gestures).
+- **Visual References:** Reference `reference/ui/` ke screenshots honge (Phase 3 review ke dauran user UI ko in screenshots se compare karke approve karega).
+
+### UI & Animation Rules:
+1. **Playback Stability First:** Animations playback ko kabhi disturb nahi karenge (audio engine uninterrupted chalega, UI render ya gesture audio thread ko block nahi karega).
+2. **Accessibility (Reduced Motion):** `prefers-reduced-motion` enabled hone par saare animations band honge.
+3. **No Premature Installs:** Animation library (`framer-motion`, `vaul`) Phase 3 se pehle install nahi hogi.
+
+---
+
+## 5. Regression Requirements (Guards Against Resonix & Vynora Bugs)
 
 Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein ye kisi bhi haal mein repeat nahi hone chahiye:
 
@@ -113,7 +127,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 
 ---
 
-## 5. Non-Negotiables & Security Rules
+## 6. Non-Negotiables & Security Rules
 
 1. **No Hardcoded Secrets:** Koi API key, Supabase service key ya secret commit nahi hoga. Hamesha `.env` aur `.env.example` use hoga.
 2. **Never Disable RLS:** Supabase Row Level Security policy kabhi bypass ya disable nahi ki jayegi. Client mein `service_role` key kabhi include nahi hogi.
@@ -123,7 +137,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 
 ---
 
-## 6. Known Limits
+## 7. Known Limits
 
 1. **No Real FFT Access for YouTube/Spotify Streams:** YouTube IFrame Player aur Spotify web streams se real FFT access nahi milta (browser CORS/security limitations ke kaaran raw PCM frequency data inaccessible hai). Visualizers YouTube streams ke liye Beat Simulation use karte hain; live real FFT sirf user ke locally decoded audio files ke liye available hai.
 2. **IndexedDB Quotas & Eviction:** IndexedDB ki quota hoti hai aur browser low disk space hone par data evict kar sakta hai.
@@ -132,7 +146,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 
 ---
 
-## 7. Open Questions (Decisions & Answers)
+## 8. Open Questions (Decisions & Answers)
 
 1. **App Name:** Temporary **“Again-gain”** rahega.
 2. **YouTube Search Fallback:** YouTube Data API key optional fallback ke roop mein `.env` mein provide ki ja sakti hai, strictly referrer-restricted hogi.
