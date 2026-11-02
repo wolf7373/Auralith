@@ -100,11 +100,20 @@ UI ka look aur animations Resonix jaisa rahega:
 - **Look & Theme:** Obsidian glassmorphism dark theme, album-art se extract hone wala dominant color ambient glow, aur track playing hone par animated equalizer indicator.
 - **Motion & Transitions:** Smooth drawer/modal transitions, vinyl rotation animation, aur mobile swipe gestures (jaise bottom sheet dismissal / queue gestures).
 - **Visual References:** Reference `reference/ui/` ke screenshots honge (Phase 3 review ke dauran user UI ko in screenshots se compare karke approve karega).
+- **Allowed UI Libraries (Mix-and-Match Strategy):**
+  - **Tailwind CSS:** Layout, typography, spacing, glassmorphic styling, responsive breakpoints.
+  - **Ant Design (antd v6):** Sirf functional components cherry-pick (Slider, Modal, Dropdown, Input, Message). Native React 19 support out-of-the-box.
+  - **React Bits:** Copy-paste TS + Tailwind components (Animated text/hero, ambient background).
+  - **Framer Motion:** Micro-interactions, track hover, modal exit transitions, equalizer wave.
+  - **Vaul:** Mobile Now Playing bottom drawer/sheet with swipe gestures.
+  - **Lucide React:** Icons (`lucide-react`).
 
-### UI & Animation Rules:
-1. **Playback Stability First:** Animations playback ko kabhi disturb nahi karenge (audio engine uninterrupted chalega, UI render ya gesture audio thread ko block nahi karega).
-2. **Accessibility (Reduced Motion):** `prefers-reduced-motion` enabled hone par saare animations band honge.
-3. **No Premature Installs:** Animation library (`framer-motion`, `vaul`) Phase 3 se pehle install nahi hogi.
+### UI & Architecture Rules:
+1. **Strict UI Wrapper Boundary:** Saari external UI libraries (`antd`, `vaul`, `framer-motion`, `react-bits`) sirf `src/components/ui/` ke wrappers ke peeche rahengi. Baaki application components sirf in wrappers ko import karenge.
+2. **Unified Design Tokens:** Color, spacing, radius sirf `src/index.css` ke CSS variables se control honge. `antd` ka `ConfigProvider` theme bhi unhi CSS variables se map hoga.
+3. **Cherry-Pick Only:** `antd` se poora library import kabhi nahi hoga; sirf specific functional components (`antd/es/...`) cherry-pick honge.
+4. **Performance & Battery Guard:** Maximum ek WebGL/heavy background allowed hai; mobile devices par WebGL band rahega (static CSS mesh/radial blur par fallback) aur `prefers-reduced-motion` mein saare heavy animations band honge.
+5. **Playback Stability First:** Animations playback ko kabhi disturb nahi karenge (audio engine uninterrupted chalega, UI render ya gesture audio thread ko block nahi karega).
 
 ---
 

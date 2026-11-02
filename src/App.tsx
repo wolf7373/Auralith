@@ -1,57 +1,65 @@
+import { useState } from 'react'
+import { AppConfigProvider } from './components/ui'
+import { Sidebar } from './components/sidebar/Sidebar'
+import { Dock } from './components/dock/Dock'
+import { PlayerBar } from './components/player/PlayerBar'
+import { NowPlayingDrawer } from './components/player/NowPlayingDrawer'
+import { MobileNavBar } from './components/navigation/MobileNavBar'
+import { AmbientBackground } from './components/layout/AmbientBackground'
+import { MainContentView } from './components/views/MainContentView'
+import { useMobileVideoPreference } from './hooks/useMobileVideoPreference'
+
 export function App() {
+  const [isVideoMode, setIsVideoMode] = useMobileVideoPreference()
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+
+  const toggleVideoMode = () => setIsVideoMode((prev) => !prev)
+
   return (
-    <div className="flex h-screen w-screen flex-col bg-neutral-950 text-neutral-100">
-      {/* Desktop 3-column layout / Mobile main area */}
-      <div className="flex flex-1 min-h-0">
-        {/* Column 1: Navigation Sidebar (Hidden on mobile) */}
-        <aside
-          aria-label="Sidebar Navigation"
-          className="hidden md:flex w-64 flex-col border-r border-neutral-800 p-4"
-        >
-          <div className="font-bold text-lg mb-4">Again-gain</div>
-          <nav className="flex flex-col gap-2 text-sm text-neutral-400">
-            <span>Home</span>
-            <span>Search</span>
-            <span>Library</span>
-          </nav>
-        </aside>
+    <AppConfigProvider>
+      <div className="flex flex-col h-screen w-screen overflow-hidden bg-neutral-950 text-neutral-100 font-sans antialiased relative">
+        <AmbientBackground />
 
-        {/* Column 2: Main Content Area */}
-        <main
-          aria-label="Main Content"
-          className="flex-1 overflow-y-auto p-4"
-        >
-          <h1 className="text-xl font-semibold mb-2">Main Content</h1>
-          <p className="text-neutral-400 text-sm">
-            Phase 1 Foundation Shell
-          </p>
-        </main>
-
-        {/* Column 3: Video / Lyrics Dock (Hidden on mobile) */}
-        <aside
-          aria-label="Video and Lyrics Dock"
-          className="hidden lg:flex w-80 flex-col border-l border-neutral-800 p-4"
-        >
-          <h2 className="font-semibold text-md mb-2">Dock Area</h2>
-          <div className="text-sm text-neutral-400">
-            Video Player &amp; Lyrics Dock Placeholder
+        {/* Desktop 3-Column Workspace / Mobile View */}
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+          <div className="hidden md:flex flex-shrink-0 min-h-0">
+            <Sidebar />
           </div>
-        </aside>
-      </div>
 
-      {/* Persistent Bottom Bar: Player Bar on Desktop / Mobile Bottom Nav + Player */}
-      <footer
-        aria-label="Player and Navigation Bar"
-        className="h-20 border-t border-neutral-800 bg-neutral-900 px-4 py-2 flex items-center justify-between"
-      >
-        <div className="text-sm">Player Controls Placeholder</div>
-        <div className="md:hidden flex gap-4 text-xs text-neutral-400">
-          <span>Home</span>
-          <span>Search</span>
-          <span>Library</span>
+          <main
+            className="flex-1 min-h-0 overflow-y-auto bg-transparent relative focus:outline-none"
+            tabIndex={-1}
+            aria-label="Main View"
+          >
+            <MainContentView />
+          </main>
+
+          <div className="hidden md:flex flex-shrink-0 min-h-0">
+            <Dock isVideoMode={isVideoMode} onToggleVideoMode={toggleVideoMode} />
+          </div>
         </div>
-      </footer>
-    </div>
+
+        {/* Persistent Bottom Player Bar */}
+        <div className="flex-shrink-0">
+          <PlayerBar
+            isVideoMode={isVideoMode}
+            onToggleVideoMode={toggleVideoMode}
+            onOpenNowPlaying={() => setIsDrawerOpen(true)}
+          />
+        </div>
+
+        {/* Mobile Bottom Navigation (<768px) */}
+        <MobileNavBar />
+
+        {/* Mobile Fullscreen Now Playing Drawer */}
+        <NowPlayingDrawer
+          open={isDrawerOpen}
+          onOpenChange={setIsDrawerOpen}
+          isVideoMode={isVideoMode}
+          onToggleVideoMode={toggleVideoMode}
+        />
+      </div>
+    </AppConfigProvider>
   )
 }
 
