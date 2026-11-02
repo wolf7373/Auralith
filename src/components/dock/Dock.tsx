@@ -31,7 +31,7 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
           className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-lg flex items-center justify-center gap-1.5 text-xs text-neutral-400 hover:text-white bg-white/5 hover:bg-white/10 transition-colors cursor-pointer"
           aria-label={isVideoMode ? 'Switch to Audio' : 'Switch to Video'}
         >
-          {isVideoMode ? <VideoOff className="w-4 h-4 text-emerald-400" /> : <Video className="w-4 h-4" />}
+          {isVideoMode ? <VideoOff className="w-4 h-4 text-[#7C5CFF]" /> : <Video className="w-4 h-4" />}
           <span>{isVideoMode ? 'Audio Art' : 'Video'}</span>
         </button>
       </div>
@@ -46,7 +46,7 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
         >
           {!isVideoMode || !isYouTube ? (
             <div className="flex flex-col items-center justify-center gap-2 text-neutral-400 p-4 text-center">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <div className="w-12 h-12 rounded-full bg-[#7C5CFF]/10 border border-[#7C5CFF]/20 flex items-center justify-center text-[#7C5CFF]">
                 <Music className="w-6 h-6" />
               </div>
               <span className="text-xs font-medium text-neutral-300">

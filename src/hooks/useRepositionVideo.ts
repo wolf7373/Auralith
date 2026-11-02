@@ -10,15 +10,18 @@ export function useRepositionVideo(
 
     const updatePosition = () => {
       if (!isVisible || !anchorRef.current) {
-        // Position offscreen without hiding or unmounting
+        // Keep in DOM viewport behind app background without hiding or unmounting
         container.style.position = 'fixed'
-        container.style.top = '-9999px'
-        container.style.left = '-9999px'
-        container.style.width = '1px'
-        container.style.height = '1px'
-        container.style.opacity = '0'
+        container.style.top = ''
+        container.style.left = ''
+        container.style.bottom = '0px'
+        container.style.right = '0px'
+        container.style.width = '200px'
+        container.style.height = '112px'
+        container.style.opacity = '0.001'
         container.style.pointerEvents = 'none'
         container.style.zIndex = '-1'
+        container.style.borderRadius = '0px'
         return
       }
 
@@ -26,6 +29,8 @@ export function useRepositionVideo(
       if (rect.width === 0 || rect.height === 0) return
 
       container.style.position = 'fixed'
+      container.style.bottom = ''
+      container.style.right = ''
       container.style.top = `${rect.top}px`
       container.style.left = `${rect.left}px`
       container.style.width = `${rect.width}px`

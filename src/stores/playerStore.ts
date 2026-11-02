@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { Track } from '../types'
-import { playbackManager } from '../adapters/PlaybackAdapterManager'
+import { playbackManager } from '../adapters'
 
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error'
 

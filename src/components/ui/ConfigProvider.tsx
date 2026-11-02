@@ -1,13 +1,23 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import ConfigProvider from 'antd/es/config-provider'
 import theme from 'antd/es/theme'
-import { colorTokens, radiusTokens } from '../../styles/tokens'
+import { colorTokens, radiusTokens, fontTokens } from '../../styles/tokens'
+import { MotionConfigProvider } from './Motion'
+import { useUIStore } from '../../stores/uiStore'
 
 interface AppConfigProviderProps {
   children: ReactNode
 }
 
 export function AppConfigProvider({ children }: AppConfigProviderProps) {
+  const tier = useUIStore((s) => s.performanceTier)
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.dataset.tier = tier
+    }
+  }, [tier])
+
   return (
     <ConfigProvider
       theme={{
@@ -23,11 +33,11 @@ export function AppConfigProvider({ children }: AppConfigProviderProps) {
           colorError: colorTokens.error,
           colorWarning: colorTokens.warning,
           borderRadius: radiusTokens.md,
+          fontFamily: fontTokens.family,
         },
       }}
     >
-      {children}
+      <MotionConfigProvider>{children}</MotionConfigProvider>
     </ConfigProvider>
   )
 }
-

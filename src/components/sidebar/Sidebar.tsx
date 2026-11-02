@@ -1,5 +1,5 @@
 import { useUIStore, type ActiveTab } from '../../stores/uiStore'
-import { Home, Search, Library, Box, Music, Plus } from '../ui'
+import { Home, Search, Library, Box, Music, Plus, motion, PressScale } from '../ui'
 
 interface NavItem {
   id: ActiveTab
@@ -24,7 +24,7 @@ export function Sidebar() {
       aria-label="Main Navigation"
     >
       <div className="h-16 px-6 flex items-center gap-3 border-b border-white/5 flex-shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+        <div className="w-8 h-8 rounded-lg bg-[#7C5CFF]/20 border border-[#7C5CFF]/30 flex items-center justify-center text-[#7C5CFF]">
           <Music className="w-4 h-4" />
         </div>
         <span className="font-bold tracking-tight text-white text-base">Again-gain</span>
@@ -34,19 +34,25 @@ export function Sidebar() {
         {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id
           return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveTab(id)}
-              className={`w-full min-h-[44px] px-3 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors cursor-pointer ${
-                isActive
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25'
-                  : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              <span>{label}</span>
-            </button>
+            <PressScale key={id}>
+              <button
+                type="button"
+                onClick={() => setActiveTab(id)}
+                className={`relative w-full min-h-[44px] px-3 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors cursor-pointer ${
+                  isActive ? 'text-[#7C5CFF]' : 'text-neutral-400 hover:text-neutral-200 hover:bg-white/5'
+                }`}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="sidebar-active-tab"
+                    className="absolute inset-0 bg-[#7C5CFF]/15 border border-[#7C5CFF]/25 rounded-lg -z-10"
+                    transition={{ type: 'spring', bounce: 0.15, duration: 0.3 }}
+                  />
+                )}
+                <Icon className="w-4 h-4 relative z-10" />
+                <span className="relative z-10">{label}</span>
+              </button>
+            </PressScale>
           )
         })}
       </nav>
@@ -55,25 +61,18 @@ export function Sidebar() {
         <span>Playlists</span>
         <button
           type="button"
-          className="w-8 h-8 flex items-center justify-center text-neutral-400 hover:text-white rounded hover:bg-white/5 cursor-pointer"
-          aria-label="Create Playlist"
+          disabled
+          className="w-8 h-8 flex items-center justify-center text-neutral-600 rounded cursor-not-allowed opacity-60"
+          title="Create Playlist (Phase 6)"
+          aria-label="Create Playlist (Phase 6)"
         >
           <Plus className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-1 space-y-1 min-h-0">
-        {['Favorites', 'Chill Mix', 'Road Trip', 'Gym Workout', 'Deep Focus'].map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-sm text-neutral-400 hover:text-neutral-200 hover:bg-white/5 truncate transition-colors cursor-pointer"
-          >
-            {name}
-          </button>
-        ))}
+      <div className="flex-1 overflow-y-auto px-4 py-3 min-h-0">
+        <p className="text-xs text-neutral-500 italic">No playlists yet</p>
       </div>
     </aside>
   )
 }
-

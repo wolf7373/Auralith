@@ -8,4 +8,4 @@ export * from './Modal'
 export * from './Dropdown'
 export * from './Toast'
 export * from './SearchInput'
-
+export * from './Skeleton'

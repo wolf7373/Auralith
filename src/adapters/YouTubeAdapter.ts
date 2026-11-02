@@ -10,7 +10,10 @@ export class YouTubeAdapter implements PlaybackAdapter {
   private isDestroyed = false
 
   constructor() {
-    // Player initialization is deferred until ensurePlayer is called or constructed in browser
+    // Eagerly pre-initialize YouTube player on browser load so it is ready before user click
+    if (typeof window !== 'undefined') {
+      void this.ensurePlayer().catch(() => {})
+    }
   }
 
   setEventListeners(events: PlaybackAdapterEvents | null): void {
@@ -34,12 +37,13 @@ export class YouTubeAdapter implements PlaybackAdapter {
             container = document.createElement('div')
             container.id = 'yt-player-container'
             container.style.position = 'fixed'
-            container.style.top = '-9999px'
-            container.style.left = '-9999px'
-            container.style.width = '1px'
-            container.style.height = '1px'
-            container.style.opacity = '0'
+            container.style.bottom = '0px'
+            container.style.right = '0px'
+            container.style.width = '200px'
+            container.style.height = '112px'
+            container.style.opacity = '0.001'
             container.style.pointerEvents = 'none'
+            container.style.zIndex = '-1'
             document.body.appendChild(container)
           }
 
@@ -64,7 +68,7 @@ export class YouTubeAdapter implements PlaybackAdapter {
               enablejsapi: 1,
               playsinline: 1,
               rel: 0,
-              origin: window.location.origin,
+              ...(window.location.protocol === 'https:' ? { origin: window.location.origin } : {}),
             },
             events: {
               onReady: () => {

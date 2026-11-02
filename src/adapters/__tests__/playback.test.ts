@@ -279,3 +279,49 @@ describe('Phase 2: Playback Engine & Adapter Architecture', () => {
   })
 })
 
+describe('BUG-001 Regression Guards: Adapter Registration & PlayerStore Error State', () => {
+  it('(a) app entry registration path registers both youtube and local adapters in registry', async () => {
+    // Import the registration path that main.tsx executes (src/adapters/index.ts)
+    await import('../index')
+    expect(adapterRegistry.has('youtube')).toBe(true)
+    expect(adapterRegistry.has('local')).toBe(true)
+    expect(adapterRegistry.get('youtube')).not.toBeNull()
+    expect(adapterRegistry.get('local')).not.toBeNull()
+  })
+
+  it('(b) playerStore.playTrack calls load() on registered adapter, and sets clear error state when unregistered', async () => {
+    const mockCustom = new MockAdapter('local')
+    adapterRegistry.register('local', () => mockCustom)
+
+    const validTrack: Track = {
+      id: 'reg-track-1',
+      title: 'Valid Track',
+      artist: 'Artist',
+      duration: 120,
+      sourceType: 'local',
+      createdAt: Date.now(),
+    }
+
+    // Calling via playerStore action
+    await usePlayerStore.getState().playTrack(validTrack)
+    expect(mockCustom.loadCalls).toBe(1)
+    expect(mockCustom.loadedTrack?.id).toBe('reg-track-1')
+
+    // Unregistered source type test
+    const unregisteredTrack = {
+      id: 'unreg-track',
+      title: 'Unregistered Track',
+      artist: 'Artist',
+      duration: 120,
+      sourceType: 'unknown_source' as unknown as Track['sourceType'],
+      createdAt: Date.now(),
+    } as Track
+
+    await usePlayerStore.getState().playTrack(unregisteredTrack)
+
+    // Must NOT silently return: store status MUST be error and have clear error message
+    expect(usePlayerStore.getState().status).toBe('error')
+    expect(usePlayerStore.getState().errorMessage).toContain('No adapter registered for source type')
+  })
+})
+

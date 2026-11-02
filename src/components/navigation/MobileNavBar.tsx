@@ -25,7 +25,7 @@ export function MobileNavBar() {
             type="button"
             onClick={() => setActiveTab(id)}
             className={`min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
-              isActive ? 'text-emerald-400' : 'text-neutral-400 hover:text-neutral-200'
+              isActive ? 'text-[#7C5CFF]' : 'text-neutral-400 hover:text-neutral-200'
             }`}
           >
             <Icon className="w-5 h-5" />

@@ -49,8 +49,139 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ---
 
-## Fixed and Verified
-*(None yet)*
+## Fixed and Verified (Awaiting User Re-test)
+
+### BUG-001 — Playback Adapters not registered on App Entry
+- **Phase / Module:** Phase 2 / Phase 3 / PlaybackAdapterManager
+- **Severity:** P1
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  App chalne par YouTube ya Local gaana kahin play nahi hota tha (`adapterRegistry.get(...)` returned null). Harness aur test suite mein chalta tha kyunki wahan adapters index import tha, par `main.tsx` aur `playerStore.ts` mein missing tha.
+- **Kaise Repeat Kare (Steps to Reproduce):**
+  1. App ko dev ya production mode mein open karein (`npm run dev`).
+  2. Home view par kisi bhi featured YouTube track ya quick play button par click karein.
+  3. Audio start nahi hota, silent fail hota hai.
+- **Expected:**
+  Gaana play hona chahiye aur player status 'playing' ho jana chahiye.
+- **Actual:**
+  Silent return ho jata tha, playback audio start nahi hoti thi.
+- **Evidence / Output:**
+  `adapterRegistry.get(track.sourceType)` returned `null` inside `PlaybackAdapterManager.playTrack()`.
+- **Root Cause (After investigation):**
+  `src/adapters/index.ts` had the registration code (`adapterRegistry.register(...)`), but `src/main.tsx` never imported `'./adapters'`, and `playerStore.ts` imported directly from `'../adapters/PlaybackAdapterManager'`.
+- **Fix:**
+  - `src/stores/playerStore.ts` now imports `playbackManager` from `'../adapters'`.
+  - `src/main.tsx` explicitly imports `'./adapters'`.
+- **Test Added:**
+  `src/adapters/__tests__/playback.test.ts` (BUG-001 regression tests for adapter registration on entry path and error state if unregistered).
+- **Verified On:**
+  Pending user verification.
+
+---
+
+### BUG-002 — YouTube IFrame API Lazy Load Causes User-Gesture Expiration
+- **Phase / Module:** Phase 2 / Phase 3 / YouTubeAdapter
+- **Severity:** P1
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  Pehle gaane ke click par YouTube script network se load hoti thi, jisse browser ka user-interaction gesture window expire ho jata tha aur browser autoplay audio block kar deta tha.
+- **Kaise Repeat Kare (Steps to Reproduce):**
+  1. Fresh tab mein app open karein.
+  2. Pehle YouTube track par click karein.
+  3. Network se `iframe_api` script fetch hone mein delay hota hai.
+- **Expected:**
+  User click par turant video buffer aur audio start hona chahiye.
+- **Actual:**
+  Browser console mein autoplay block warning aati thi ya video buffer hoke play nahi hoti thi.
+- **Evidence / Output:**
+  `NotAllowedError: play() failed because the user didn't interact with the document first.`
+- **Root Cause (After investigation):**
+  `<script src="https://www.youtube.com/iframe_api">` was only appended dynamically inside `ensurePlayer()` on the first user click.
+- **Fix:**
+  - Preloaded YouTube IFrame API in `<head>` of `index.html`.
+  - Eagerly pre-instantiated YouTube player upon app startup in `YouTubeAdapter` constructor.
+- **Test Added:**
+  `src/adapters/__tests__/playback.test.ts`
+- **Verified On:**
+  Pending user verification.
+
+---
+
+### BUG-003 — Browser Autoplay Throttled Due to Offscreen 1px Container
+- **Phase / Module:** Phase 3 / useRepositionVideo / YouTubeAdapter
+- **Severity:** P1
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  Video-off mode mein `#yt-player-container` ko `top: -9999px; left: -9999px; width: 1px; height: 1px; opacity: 0;` set karne par browser audio stream ko throttle/mute kar deta tha.
+- **Kaise Repeat Kare (Steps to Reproduce):**
+  1. Default audio mode (video mode off) mein gaana chalao.
+  2. Background ya offscreen position par container 1px hone se browser audio stop kar deta hai.
+- **Expected:**
+  Audio background / audio-mode mein continuous chalti rahe.
+- **Actual:**
+  Browser autoplay engine invisible ad-frame policy trigger karke audio block kar deta tha.
+- **Evidence / Output:**
+  MEI (Media Engagement Index) heuristic blocks audio on 1x1 zero-opacity iframes outside viewport.
+- **Root Cause (After investigation):**
+  `useRepositionVideo.ts` placed container at -9999px with 1px dimensions and 0 opacity.
+- **Fix:**
+  Workaround: Set container to `bottom: 0px, right: 0px, width: 200px, height: 112px, opacity: 0.001, z-index: -1` behind the opaque app background inside viewport. Added `#yt-player-container iframe { width: 100% !important; height: 100% !important; }`.
+- **Test Added:**
+  `src/adapters/__tests__/playback.test.ts`
+- **Verified On:**
+  Pending user verification.
+
+---
+
+### BUG-004 — Sidebar Playlist Items Missing Click Handlers
+- **Phase / Module:** Phase 3 / Sidebar
+- **Severity:** P2
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  Sidebar ke playlist buttons par click karne par kuch nahi hota tha (dead clicks).
+- **Kaise Repeat Kare (Steps to Reproduce):**
+  1. Sidebar open karein desktop par.
+  2. Playlists section ke kisi bhi item ya '+' button par click karein.
+- **Expected:**
+  Interactive feedback ya library view navigate hona chahiye.
+- **Actual:**
+  Koi response nahi, buttons unhandled the.
+- **Evidence / Output:**
+  `Sidebar.tsx` buttons had no `onClick` attribute.
+- **Root Cause (After investigation):**
+  Static mockup buttons in `Sidebar.tsx` lacked routing and store interactions.
+- **Fix:**
+  Removed hardcoded mock playlists, wired empty state "No playlists yet", disabled `+` button for Phase 6.
+- **Test Added:**
+  `src/test/motion.test.tsx` / `src/App.test.tsx`
+- **Verified On:**
+  Pending user verification.
+
+---
+
+### BUG-005 — playTrack Errors Silently Swallowed by Empty .catch()
+- **Phase / Module:** Phase 3 / HomeView
+- **Severity:** P2
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  `HomeView.tsx` mein `playTrack(track).catch(() => {})` use hone se agar adapter fail hota tha ya restricted video ID hoti thi, user ko screen par koi error ya feedback nahi milta tha.
+- **Kaise Repeat Kare (Steps to Reproduce):**
+  1. Quick Play input mein invalid ID ya restricted video ID enter karein.
+  2. Play press karein.
+- **Expected:**
+  User ko screen par error message dikhe.
+- **Actual:**
+  Koi message nahi, button click ke baad silence.
+- **Evidence / Output:**
+  Console showed silent catch block.
+- **Root Cause (After investigation):**
+  Empty `.catch(() => {})` swallowed async errors instead of setting error state.
+- **Fix:**
+  Connected `activeError = inputError || playerError` and set `setInputError(err.message)` on catch.
+- **Test Added:**
+  `src/adapters/__tests__/playback.test.ts` (test for playerStore error state).
+- **Verified On:**
+  Pending user verification.
 
 ---
 

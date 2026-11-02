@@ -3,6 +3,7 @@ import { AppConfigProvider } from './components/ui'
 import { Sidebar } from './components/sidebar/Sidebar'
 import { Dock } from './components/dock/Dock'
 import { PlayerBar } from './components/player/PlayerBar'
+import { MiniPlayer } from './components/player/MiniPlayer'
 import { NowPlayingDrawer } from './components/player/NowPlayingDrawer'
 import { MobileNavBar } from './components/navigation/MobileNavBar'
 import { AmbientBackground } from './components/layout/AmbientBackground'
@@ -17,7 +18,7 @@ export function App() {
 
   return (
     <AppConfigProvider>
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-neutral-950 text-neutral-100 font-sans antialiased relative">
+      <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#0B0B10] text-[#F7F7FA] font-sans antialiased relative">
         <AmbientBackground />
 
         {/* Desktop 3-Column Workspace / Mobile View */}
@@ -39,13 +40,14 @@ export function App() {
           </div>
         </div>
 
-        {/* Persistent Bottom Player Bar */}
+        {/* Desktop Player Bar / Mobile Mini Player */}
         <div className="flex-shrink-0">
           <PlayerBar
             isVideoMode={isVideoMode}
             onToggleVideoMode={toggleVideoMode}
             onOpenNowPlaying={() => setIsDrawerOpen(true)}
           />
+          <MiniPlayer onOpenNowPlaying={() => setIsDrawerOpen(true)} />
         </div>
 
         {/* Mobile Bottom Navigation (<768px) */}

@@ -4,7 +4,7 @@ export function StudioPlaceholder() {
   return (
     <div className="p-8 max-w-2xl mx-auto flex flex-col items-center justify-center text-center gap-4 min-h-[50vh]">
       <div className="w-14 h-14 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-neutral-400">
-        <Box className="w-7 h-7 text-emerald-400" />
+        <Box className="w-7 h-7 text-[#7C5CFF]" />
       </div>
       <div>
         <h2 className="text-lg font-semibold text-white">3D Visualizer Studio</h2>
