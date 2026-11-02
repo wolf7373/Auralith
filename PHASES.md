@@ -20,7 +20,7 @@
 |---|---|---|
 | **Phase 0** | Specification & Phase Gate Plan | APPROVED |
 | **Phase 1** | Foundation & Project Setup | APPROVED |
-| **Phase 1.5** | Background Playback Spike (Real Device Test) | NOT STARTED |
+| **Phase 1.5** | Background Playback Spike (Real Device Test) | APPROVED |
 | **Phase 2** | Playback Engine & Adapter Architecture | NOT STARTED |
 | **Phase 3** | Core UI Shell & Responsive Layout | NOT STARTED |
 | **Phase 4** | Search & Provider Fallback Chain | NOT STARTED |
@@ -176,7 +176,7 @@
 ### Phase 10 — End-to-End QA, Security & Release Readiness
 *Scope:* Full regression test suite, cross-browser audit, bundle size analysis, security check, release readiness review.
 - [ ] Phase 1 se Phase 9 tak ke saare checklist items ka final regression verification pass hota hai.
-- [ ] Chrome, Firefox, Safari aur Edge browsers par core playback aur layout verify kiya gaya.
+- [ ] Cross-browser testing unhi browsers par jo user khud use karta hai (PC pe Chrome ya Firefox, phone pe Firefox); baaki browsers optional hain.
 - [ ] Real mobile device aur desktop dono par testing complete hui.
 - [ ] Codebase audit: koi hardcoded secret, API key ya Supabase `service_role` key client code mein present nahi hai.
 - [ ] Production build bundle size optimized hai aur load time acceptable hai.

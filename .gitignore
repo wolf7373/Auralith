@@ -15,3 +15,7 @@ Thumbs.db
 
 # Reference folder
 reference/
+*.tsbuildinfo
+
+# Spike folder
+spike/

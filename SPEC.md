@@ -6,6 +6,8 @@ Primary Goal: Playback reliability > Library/Sync correctness > UI polish > 3D v
 
 ---
 
+> **Note:** Ye project sirf personal use ke liye hai, paise kamane ke liye nahi.
+
 ## 1. Product Vision
 
 A reliable, cross-device music web application combining full-length YouTube playback with user-owned local audio files. The app features synchronized lyrics, personal playlist management, offline playback for user-owned audio, seamless cross-device synchronization via secure pairing codes, and an optional 3D audio visualizer studio.
@@ -106,7 +108,23 @@ UI ka look aur animations Resonix jaisa rahega:
 
 ---
 
-## 5. Regression Requirements (Guards Against Resonix & Vynora Bugs)
+## 5. Mobile Playback Strategy (v1)
+
+- **Adaptive Default Mode:**
+  - Agar Firefox ya Brave browser detect ho to Video mode default ON rahega.
+  - Baaki mobile browsers (Chrome, Safari) par audio-style UI (album art, ambient glow, lyrics) default rahega.
+  - "Switch to Video" toggle hamesha UI par available rahega. Detection sirf initial default ke liye hai, user hamesha manually mode badal sakta hai.
+- **Clear UI Note:**
+  - Mobile UI par saaf note dikhega: *"Chrome/Safari par screen lock hone par YouTube gaana ruk sakta hai. Background ke liye Firefox/Brave ya local audio use karo."*
+- **Local Audio:**
+  - User ki apni local audio files background aur lock screen par 100% chalengi.
+- **YouTube Audio-Stream Extraction:**
+  - Piped/Invidious se YouTube direct audio-stream extraction **v1 mein NAHI hai**.
+  - Ise *"Open Decision (user ka faisla baki)"* ke roop mein rakha gaya hai: isme Terms of Service risk aur public proxy instability/rate-limit ka risk shamil hai.
+
+---
+
+## 6. Regression Requirements (Guards Against Resonix & Vynora Bugs)
 
 Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein ye kisi bhi haal mein repeat nahi hone chahiye:
 
@@ -127,29 +145,35 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 
 ---
 
-## 6. Non-Negotiables & Security Rules
+## 7. Non-Negotiables & Security Rules
 
 1. **No Hardcoded Secrets:** Koi API key, Supabase service key ya secret commit nahi hoga. Hamesha `.env` aur `.env.example` use hoga.
 2. **Never Disable RLS:** Supabase Row Level Security policy kabhi bypass ya disable nahi ki jayegi. Client mein `service_role` key kabhi include nahi hogi.
 3. **Strictly No Media Piracy / Downloading:** YouTube ya Spotify ke streams ko offline cache ya download karne ka koi module nahi banega.
-4. **No Premature Promises on Background Playback:** Mobile browser background playback OS-level restrictions ke adheen hai. Jab tak Phase 1.5 spike real device par verify na ho, background playback ka guaranteed promise nahi kiya jayega.
+4. **No Premature Promises on Background Playback:** Chrome/Safari mobile par YouTube iframe lock screen par pause ho jata hai. Background playback YouTube ke liye Firefox aur Brave mobile par ya local audio files par kaam karega. App kabhi bhi Chrome/Safari par YouTube background playback ka fake promise nahi karega.
 5. **No Blind Deployments:** Bina user ke review aur approval ke koi repo create, package install ya deployment execute nahi hoga.
 
 ---
 
-## 7. Known Limits
+## 8. Known Limits
 
 1. **No Real FFT Access for YouTube/Spotify Streams:** YouTube IFrame Player aur Spotify web streams se real FFT access nahi milta (browser CORS/security limitations ke kaaran raw PCM frequency data inaccessible hai). Visualizers YouTube streams ke liye Beat Simulation use karte hain; live real FFT sirf user ke locally decoded audio files ke liye available hai.
 2. **IndexedDB Quotas & Eviction:** IndexedDB ki quota hoti hai aur browser low disk space hone par data evict kar sakta hai.
 3. **YouTube Terms of Service & Hidden Player:** YouTube ke terms hidden player se sirf audio sunne ko restrict karte hain; isliye ye strictly personal/portfolio project hai.
 4. **Public Search Proxy Reliability:** Piped aur Invidious jaise public search proxies aksar down, rate-limited ya blocked hote hain; multi-provider fallback aur optional YouTube Data API key isliye zaroori hain.
+5. **Phase 1.5 Real Device Spike Results (Background Playback):**
+   - Chrome mobile pe YouTube IFrame lock hote hi ruk jata hai aur lock-screen widget gayab ho jata hai.
+   - Native HTML5 `<audio>` (alag audio file) lock pe chalta rehta hai.
+   - Firefox aur Brave mobile pe YouTube video background mein chalta raha (user ne dono par verify kiya).
+   - PWA install ka test local IP/HTTP par nahi ho sakta (HTTPS chahiye), isliye Phase 9 mein deployed HTTPS link par hoga. iPhone testing abhi skipped.
 
 ---
 
-## 8. Open Questions (Decisions & Answers)
+## 9. Open Questions (Decisions & Answers)
 
 1. **App Name:** Temporary **“Again-gain”** rahega.
 2. **YouTube Search Fallback:** YouTube Data API key optional fallback ke roop mein `.env` mein provide ki ja sakti hai, strictly referrer-restricted hogi.
 3. **Local Audio Supported Formats:** MP3, WAV, M4A pakka (guaranteed); FLAC best-effort (Safari mein support limited hai).
 4. **Scope Confirmation for v1:** Recommendations module (I) post-v1 (Phase 10 ke baad) ke liye shift kiya gaya hai, baaki sab v1 scope mein intact hain.
+5. **YouTube Audio-Stream Extraction (Piped/Invidious):** v1 mein NAHI hai. Open Decision (user ka faisla baki) ke roop mein likha gaya hai: terms-of-service risk aur provider instability ke risk ke sath.
 
