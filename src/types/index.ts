@@ -1,3 +1,5 @@
+export * from './youtube'
+
 export type AudioSourceType = 'youtube' | 'local'
 
 export interface Track {
@@ -8,6 +10,7 @@ export interface Track {
   duration: number
   sourceType: AudioSourceType
   sourceUrl?: string
+  localFile?: File | Blob
   youtubeVideoId?: string
   thumbnailUrl?: string
   localFileId?: string
@@ -22,4 +25,3 @@ export interface Playlist {
   createdAt: number
   updatedAt: number
 }
-

@@ -21,7 +21,7 @@
 | **Phase 0** | Specification & Phase Gate Plan | APPROVED |
 | **Phase 1** | Foundation & Project Setup | APPROVED |
 | **Phase 1.5** | Background Playback Spike (Real Device Test) | APPROVED |
-| **Phase 2** | Playback Engine & Adapter Architecture | NOT STARTED |
+| **Phase 2** | Playback Engine & Adapter Architecture | APPROVED |
 | **Phase 3** | Core UI Shell & Responsive Layout | NOT STARTED |
 | **Phase 4** | Search & Provider Fallback Chain | NOT STARTED |
 | **Phase 5** | Synced Lyrics & Queue Controls | NOT STARTED |
