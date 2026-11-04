@@ -12,6 +12,10 @@ export interface Track {
   sourceUrl?: string
   localFile?: File | Blob
   youtubeVideoId?: string
+  audioVideoId?: string
+  resolvedFrom?: 'official' | 'audio'
+  dockTier?: 'A' | 'B'
+  channelVerified?: boolean
   thumbnailUrl?: string
   localFileId?: string
   createdAt: number

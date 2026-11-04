@@ -1,4 +1,5 @@
 import { useUIStore, type ActiveTab } from '../../stores/uiStore'
+import { navigateTo } from '../../utils/hashRouter'
 import { Home, Search, Library, Settings, Box } from '../ui'
 
 const TABS: { id: ActiveTab; label: string; icon: typeof Home }[] = [
@@ -24,7 +25,10 @@ export function MobileNavBar() {
           <button
             key={id}
             type="button"
-            onClick={() => setActiveTab(id)}
+            onClick={() => {
+              setActiveTab(id)
+              navigateTo(id)
+            }}
             className={`min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
               isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}

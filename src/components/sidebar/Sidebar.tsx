@@ -1,4 +1,5 @@
 import { useUIStore, type ActiveTab } from '../../stores/uiStore'
+import { navigateTo } from '../../utils/hashRouter'
 import { Home, Search, Library, Settings, Box, Music, Plus, PressScale } from '../ui'
 
 interface NavItem {
@@ -39,7 +40,10 @@ export function Sidebar() {
             <PressScale key={id}>
               <button
                 type="button"
-                onClick={() => setActiveTab(id)}
+                onClick={() => {
+                  setActiveTab(id)
+                  navigateTo(id)
+                }}
                 className={`relative w-full min-h-[44px] px-3 py-2.5 rounded-xl flex items-center gap-3 text-sm font-medium transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] font-semibold'
@@ -57,7 +61,10 @@ export function Sidebar() {
         <PressScale>
           <button
             type="button"
-            onClick={() => setActiveTab('visualizer')}
+            onClick={() => {
+              setActiveTab('visualizer')
+              navigateTo('visualizer')
+            }}
             className={`w-full min-h-[36px] px-3 py-1.5 rounded-lg flex items-center gap-2.5 text-xs font-medium transition-colors cursor-pointer ${
               activeTab === 'visualizer'
                 ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] font-semibold border border-[var(--border-subtle)]'

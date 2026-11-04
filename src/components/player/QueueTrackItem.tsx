@@ -1,5 +1,6 @@
 import { Play, GripVertical } from '../ui'
 import { TrackArtwork } from './TrackArtwork'
+import { cleanArtistName } from '../../utils/cleanArtist'
 import type { Track } from '../../types'
 
 interface QueueTrackItemProps {
@@ -32,7 +33,7 @@ export function QueueTrackItem({ track, onPlay, showDragHandle = false }: QueueT
       </div>
       <div className="flex-1 min-w-0">
         <p className="font-medium text-[var(--text-primary)] truncate">{track.title}</p>
-        <p className="text-[11px] text-[var(--text-secondary)] truncate">{track.artist}</p>
+        <p className="text-[11px] text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
       </div>
       <button
         type="button"

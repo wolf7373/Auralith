@@ -31,5 +31,6 @@ export {
   Download,
   Shuffle,
   Repeat,
+  MoreVertical,
 } from 'lucide-react'
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQueueStore } from '../../stores/queueStore'
 import { usePlayerStore } from '../../stores/playerStore'
+import { cleanArtistName } from '../../utils/cleanArtist'
 import { QueueTrackItem } from './QueueTrackItem'
 import { TrackArtwork } from './TrackArtwork'
 
@@ -93,7 +94,7 @@ export function Queue({ onSelectTrack }: QueueProps) {
                       {currentTrack.title}
                     </p>
                     <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                      {currentTrack.artist}
+                      {cleanArtistName(currentTrack.artist)}
                     </p>
                   </div>
                 </div>

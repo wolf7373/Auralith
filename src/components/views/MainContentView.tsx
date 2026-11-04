@@ -1,6 +1,6 @@
 import { useUIStore } from '../../stores/uiStore'
 import { HomeView } from './HomeView'
-import { SearchPlaceholder } from './SearchPlaceholder'
+import { SearchView } from './SearchView'
 import { LibraryPlaceholder } from './LibraryPlaceholder'
 import { StudioPlaceholder } from './StudioPlaceholder'
 import { SettingsView } from './SettingsView'
@@ -14,7 +14,7 @@ export function MainContentView() {
       case 'home':
         return <HomeView />
       case 'search':
-        return <SearchPlaceholder />
+        return <SearchView />
       case 'library':
         return <LibraryPlaceholder />
       case 'settings':

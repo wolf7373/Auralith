@@ -1,0 +1,791 @@
+import type { Track } from '../../types'
+import { getSearchInstances } from '../search/instances'
+import { proxifyUrl } from '../search/proxyUrl'
+import { isValidVideoId, isTopicChannel, isDateString } from '../search/filter'
+import { computeRelevanceScore } from '../search/fuzzy'
+import { isRecognizedLabelOrArtist } from './labels'
+
+export interface ResolvedOfficialVideo {
+  videoId: string
+  title: string
+  channel: string
+  duration: number
+  score: number
+  tier?: 'A' | 'B'
+  channelVerified?: boolean
+  rejectedCandidates?: Array<{ title: string; channel: string; reason: string }>
+}
+
+export interface CandidateItem {
+  videoId: string
+  title: string
+  channel: string
+  duration: number
+  channelVerified?: boolean
+}
+
+export type ResolverOverride =
+  | { mode: 'audio' }
+  | { mode: 'video'; videoId: string; title?: string; channel?: string; tier?: 'A' | 'B' }
+
+const CACHE_STORAGE_KEY = 'again-gain-video-resolver-cache'
+const OVERRIDES_STORAGE_KEY = 'again-gain-video-resolver-overrides'
+
+export const OFFICIAL_VIDEO_INDICATOR =
+  /\b(official\s*(music\s*)?video|full\s*video\s*(song)?|video\s*song)\b/i
+
+export const VERSION_GUARD_WORDS = [
+  'jhankar',
+  'reprise',
+  'unplugged',
+  'acoustic',
+  'version',
+  'mix',
+  'remix',
+  'mashup',
+  'remake',
+  'cover',
+  'lofi',
+  'slowed',
+  'reverb',
+  'live',
+  'lyric',
+  'lyrics',
+  'lyrical',
+  'audio',
+  'karaoke',
+  'instrumental',
+  '8d',
+  'bass',
+  'jukebox',
+  'status',
+  'shorts',
+  'reaction',
+  '- topic',
+] as const
+
+export function cleanTrackTitle(rawTitle: string): string {
+  if (!rawTitle) return ''
+  return rawTitle
+    .replace(/\s*\([^)]*(?:from|film|movie|album|feat|ft|ost|soundtrack)[^)]*\)/gi, '')
+    .replace(/\s*\[[^\]]*\]/gi, '')
+    .replace(/\s*\((?:official|audio|video|lyric|lyrics|full)\s*[^)]*\)/gi, '')
+    .replace(/\s*(?:feat\.?|ft\.?)\s+.*/gi, '')
+    .trim()
+}
+
+export function cleanArtistName(rawArtist: string): string {
+  if (!rawArtist) return ''
+  return rawArtist.replace(/\s*-\s*Topic$/i, '').trim()
+}
+
+export function extractFilmName(rawTitle: string): string | null {
+  if (!rawTitle) return null
+  const m = rawTitle.match(/(?:from|film|movie)\s*["“']?([^"”')\]]+)/i)
+  if (m && m[1]) {
+    return m[1].replace(/["'”]/g, '').trim()
+  }
+  return null
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0
+  const la = a.length
+  const lb = b.length
+  if (la === 0) return lb
+  if (lb === 0) return la
+  const row: number[] = Array.from({ length: lb + 1 }, (_, i) => i)
+  for (let i = 1; i <= la; i++) {
+    let prev = row[0] ?? 0
+    row[0] = i
+    for (let j = 1; j <= lb; j++) {
+      const temp = row[j] ?? 0
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      row[j] = Math.min((row[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, prev + cost)
+      prev = temp
+    }
+  }
+  return row[lb] ?? 0
+}
+
+export function checkTitleGate(
+  originalTitle: string,
+  candidateTitle: string
+): { pass: boolean; reason?: string } {
+  const coreTitle = cleanTrackTitle(originalTitle)
+  const coreWords = coreTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 0)
+
+  if (coreWords.length === 0) return { pass: true }
+
+  const candidateWords = candidateTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 0)
+
+  for (const word of coreWords) {
+    const matched = candidateWords.some((cw) => {
+      if (cw === word) return true
+      if (word.length <= 2) return false
+      if (Math.abs(cw.length - word.length) > 1) return false
+      return levenshtein(word, cw) <= 1
+    })
+    if (!matched) {
+      return {
+        pass: false,
+        reason: `Title Gate failed: missing word "${word}" in candidate title`,
+      }
+    }
+  }
+  return { pass: true }
+}
+
+export function checkArtistGate(
+  originalArtist: string,
+  candidateTitle: string,
+  candidateChannel: string,
+  originalTitle = ''
+): { pass: boolean; reason?: string } {
+  if (isRecognizedLabelOrArtist(candidateChannel, '')) return { pass: true }
+
+  const targetText = `${candidateTitle} ${candidateChannel}`.toLowerCase()
+
+  // 1. Film name check: if film name present in candidate title AND channel is trusted
+  const film = extractFilmName(originalTitle)
+  if (film) {
+    const filmClean = film.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim()
+    if (filmClean && targetText.includes(filmClean) && isRecognizedLabelOrArtist(candidateChannel, '')) {
+      return { pass: true }
+    }
+  }
+
+  // 2. All artists check: split by comma, &, feat., ft., and
+  const cleanArt = cleanArtistName(originalArtist)
+  const artistParts = cleanArt
+    .split(/[,&/|]|\s+(?:feat\.?|ft\.?|and)\s+/i)
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+
+  for (const part of artistParts) {
+    const tokens = part
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 1)
+
+    if (tokens.some((tok) => targetText.includes(tok))) {
+      return { pass: true }
+    }
+  }
+
+  return {
+    pass: false,
+    reason: `Artist Gate failed: no artist token found from [${artistParts.join(', ')}] in title/channel, and channel not trusted`,
+  }
+}
+
+export function checkVersionGuard(
+  originalTitle: string,
+  candidateTitle: string
+): { pass: boolean; reason?: string } {
+  const origLower = originalTitle.toLowerCase()
+  const candLower = candidateTitle.toLowerCase()
+
+  for (const word of VERSION_GUARD_WORDS) {
+    const escaped = word.replace('-', '\\-')
+    const pattern = new RegExp(`(^|[^a-z0-9])${escaped}($|[^a-z0-9])`, 'i')
+    if (pattern.test(candLower)) {
+      if (!pattern.test(origLower)) {
+        return {
+          pass: false,
+          reason: `Version Guard failed: Candidate contains "${word}" not in original`,
+        }
+      }
+    }
+  }
+  return { pass: true }
+}
+
+export function checkDurationGate(
+  originalDuration: number,
+  candidateDuration: number
+): { pass: boolean; reason?: string } {
+  if (!originalDuration || originalDuration <= 0) return { pass: true }
+  if (!candidateDuration || candidateDuration <= 0) return { pass: true }
+
+  const minD = Math.floor(originalDuration * 0.9)
+  const maxD = Math.ceil(originalDuration * 1.3)
+  if (candidateDuration < minD || candidateDuration > maxD) {
+    return {
+      pass: false,
+      reason: `Duration Gate failed: duration ${candidateDuration}s outside [${minD}s, ${maxD}s]`,
+    }
+  }
+  return { pass: true }
+}
+
+export function checkTrustGate(
+  candidateChannel: string,
+  originalArtist: string,
+  channelVerified?: boolean
+): { pass: boolean; reason?: string } {
+  if (channelVerified) return { pass: true }
+  if (isRecognizedLabelOrArtist(candidateChannel, '')) return { pass: true }
+
+  const cleanArt = cleanArtistName(originalArtist).toLowerCase()
+  const chLower = candidateChannel.toLowerCase().trim()
+  if (chLower && cleanArt && cleanArt.length > 2 && (chLower.includes(cleanArt) || cleanArt.includes(chLower))) {
+    return { pass: true }
+  }
+
+  return {
+    pass: false,
+    reason: `Trust Gate failed: untrusted channel "${candidateChannel}"`,
+  }
+}
+
+export function evaluateCandidate(
+  candidate: CandidateItem,
+  track: Track,
+  cleanTitle: string
+): { pass: boolean; score: number; tier?: 'A' | 'B'; rejectReason?: string } {
+  const baseAudioId =
+    track.audioVideoId || track.youtubeVideoId || track.id.replace(/^yt-/, '')
+  if (candidate.videoId === baseAudioId) {
+    return { pass: false, score: -100, rejectReason: 'Same as original audio/Topic track' }
+  }
+  if (isTopicChannel(candidate.channel)) {
+    return { pass: false, score: -100, rejectReason: 'Channel is - Topic (audio only)' }
+  }
+
+  const tg = checkTitleGate(track.title, candidate.title)
+  if (!tg.pass) return { pass: false, score: -100, rejectReason: tg.reason }
+
+  const vg = checkVersionGuard(track.title, candidate.title)
+  if (!vg.pass) return { pass: false, score: -100, rejectReason: vg.reason }
+
+  const dg = checkDurationGate(track.duration, candidate.duration)
+  if (!dg.pass) return { pass: false, score: -100, rejectReason: dg.reason }
+
+  const ag = checkArtistGate(track.artist, candidate.title, candidate.channel, track.title)
+  if (!ag.pass) return { pass: false, score: -100, rejectReason: ag.reason }
+
+  const tr = checkTrustGate(candidate.channel, track.artist, candidate.channelVerified)
+
+  let score = 0
+  if (OFFICIAL_VIDEO_INDICATOR.test(candidate.title)) {
+    score += 30
+  } else if (/\bfull\s*video\b/i.test(candidate.title)) {
+    score += 25
+  } else if (/\bvideo\s*song\b/i.test(candidate.title)) {
+    score += 15
+  }
+
+  if (isRecognizedLabelOrArtist(candidate.channel, '')) {
+    score += 20
+  }
+  if (candidate.channelVerified) {
+    score += 10
+  }
+
+  if (track.duration > 0 && candidate.duration > 0) {
+    const diffPct = Math.min(1, Math.abs(candidate.duration - track.duration) / track.duration)
+    score += Math.round((1 - diffPct) * 20)
+  }
+
+  const rel = computeRelevanceScore(
+    { title: candidate.title, artist: candidate.channel },
+    cleanTitle
+  )
+  score += Math.min(20, Math.round(rel / 5))
+
+  if (tr.pass) {
+    return { pass: true, score, tier: 'A' }
+  }
+
+  if (OFFICIAL_VIDEO_INDICATOR.test(candidate.title)) {
+    return { pass: true, score, tier: 'B' }
+  }
+
+  return {
+    pass: false,
+    score: -100,
+    rejectReason: tr.reason || 'Trust Gate failed without official video indicator',
+  }
+}
+
+export function scoreCandidate(
+  candidate: CandidateItem,
+  track: Track,
+  cleanTitle: string
+): { score: number; rejectReason?: string } {
+  const evaluated = evaluateCandidate(candidate, track, cleanTitle)
+  return { score: evaluated.score, rejectReason: evaluated.rejectReason }
+}
+
+// In-memory caches
+const memCache = new Map<string, ResolvedOfficialVideo | null>()
+const survivingCandidatesMap = new Map<string, ResolvedOfficialVideo[]>()
+const enrichmentCache = new Map<string, { channel: string; verified: boolean; duration: number }>()
+
+export function getTrackResolverKey(track: Track): string {
+  if (track.audioVideoId) return `audio:${track.audioVideoId}`
+  if (track.id) return `id:${track.id}`
+  return `meta:${cleanTrackTitle(track.title)}::${cleanArtistName(track.artist)}`.toLowerCase()
+}
+
+export function getResolverOverride(track: Track): ResolverOverride | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null
+  try {
+    const raw = window.localStorage.getItem(OVERRIDES_STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Record<string, ResolverOverride>
+    return parsed[getTrackResolverKey(track)] || null
+  } catch {
+    return null
+  }
+}
+
+export function setResolverOverride(track: Track, override: ResolverOverride | null): void {
+  if (typeof window === 'undefined' || !window.localStorage) return
+  try {
+    const raw = window.localStorage.getItem(OVERRIDES_STORAGE_KEY)
+    const parsed: Record<string, ResolverOverride> = raw ? JSON.parse(raw) : {}
+    const key = getTrackResolverKey(track)
+    if (override) {
+      parsed[key] = override
+    } else {
+      delete parsed[key]
+    }
+    window.localStorage.setItem(OVERRIDES_STORAGE_KEY, JSON.stringify(parsed))
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+function getCacheEntry(key: string): ResolvedOfficialVideo | null | undefined {
+  if (memCache.has(key)) return memCache.get(key)
+  if (typeof window === 'undefined' || !window.localStorage) return undefined
+  try {
+    const raw = window.localStorage.getItem(CACHE_STORAGE_KEY)
+    if (!raw) return undefined
+    const parsed = JSON.parse(raw) as Record<string, ResolvedOfficialVideo | 'none'>
+    if (key in parsed) {
+      const val = parsed[key] === 'none' ? null : parsed[key]!
+      memCache.set(key, val)
+      return val
+    }
+  } catch {
+    // Ignore storage parse errors
+  }
+  return undefined
+}
+
+export function setCacheEntry(key: string, value: ResolvedOfficialVideo | null): void {
+  memCache.set(key, value)
+  if (typeof window === 'undefined' || !window.localStorage) return
+  try {
+    const raw = window.localStorage.getItem(CACHE_STORAGE_KEY)
+    const parsed: Record<string, ResolvedOfficialVideo | 'none'> = raw ? JSON.parse(raw) : {}
+    parsed[key] = value ? value : 'none'
+    window.localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(parsed))
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+export function clearResolverCache(): void {
+  memCache.clear()
+  survivingCandidatesMap.clear()
+  enrichmentCache.clear()
+  if (typeof window !== 'undefined' && window.localStorage) {
+    window.localStorage.removeItem(CACHE_STORAGE_KEY)
+    window.localStorage.removeItem(OVERRIDES_STORAGE_KEY)
+  }
+}
+
+export async function enrichCandidateChannel(
+  candidate: CandidateItem,
+  signal: AbortSignal
+): Promise<CandidateItem> {
+  if (candidate.channel && candidate.channel.trim() !== '') {
+    return candidate
+  }
+
+  const cached = enrichmentCache.get(candidate.videoId)
+  if (cached) {
+    return {
+      ...candidate,
+      channel: cached.channel,
+      channelVerified: cached.verified,
+      duration: candidate.duration > 0 ? candidate.duration : cached.duration,
+    }
+  }
+
+  const instances = getSearchInstances()
+  const promises = instances.map(async (inst) => {
+    const endpoint =
+      inst.type === 'piped'
+        ? `${inst.url.replace(/\/$/, '')}/streams/${candidate.videoId}`
+        : `${inst.url.replace(/\/$/, '')}/api/v1/videos/${candidate.videoId}?fields=author,authorVerified,lengthSeconds`
+
+    const res = await fetch(proxifyUrl(endpoint), {
+      signal,
+      headers: { Accept: 'application/json' },
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    const rawAuthor = String(
+      (inst.type === 'piped' ? data.uploader : data.author) || ''
+    ).trim()
+    const channel = isDateString(rawAuthor) ? '' : rawAuthor
+    const verified = Boolean(
+      inst.type === 'piped' ? data.uploaderVerified : data.authorVerified
+    )
+    const duration =
+      typeof data.duration === 'number'
+        ? data.duration
+        : typeof data.lengthSeconds === 'number'
+          ? data.lengthSeconds
+          : 0
+
+    if (!channel && duration <= 0) throw new Error('No data')
+    return { channel, verified, duration }
+  })
+
+  try {
+    const enriched = await Promise.any(promises)
+    enrichmentCache.set(candidate.videoId, enriched)
+    return {
+      ...candidate,
+      channel: enriched.channel,
+      channelVerified: enriched.verified,
+      duration: candidate.duration > 0 ? candidate.duration : enriched.duration,
+    }
+  } catch {
+    return candidate
+  }
+}
+
+async function fetchCandidatesForQuery(
+  query: string,
+  signal: AbortSignal
+): Promise<CandidateItem[]> {
+  const instances = getSearchInstances()
+  const promises = instances.map(async (inst) => {
+    const endpoint =
+      inst.type === 'piped'
+        ? `${inst.url.replace(/\/$/, '')}/search?q=${encodeURIComponent(query)}&filter=all`
+        : `${inst.url.replace(/\/$/, '')}/api/v1/search?q=${encodeURIComponent(query)}&type=video`
+
+    const res = await fetch(proxifyUrl(endpoint), {
+      signal,
+      headers: { Accept: 'application/json' },
+    })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    const items: Array<Record<string, unknown>> = Array.isArray(data)
+      ? data
+      : Array.isArray((data as { items?: unknown[] })?.items)
+        ? (data as { items: Array<Record<string, unknown>> }).items
+        : []
+
+    return items
+      .map((item): CandidateItem | null => {
+        const id =
+          inst.type === 'piped'
+            ? typeof item.url === 'string'
+              ? item.url.replace(/^\/watch\?v=/, '')
+              : ''
+            : String(item.videoId || '')
+        const title = String(item.title || '')
+        const rawAuthor = String(
+          (inst.type === 'piped' ? item.uploaderName : item.author) || ''
+        ).trim()
+        const channel = isDateString(rawAuthor) ? '' : rawAuthor
+        const channelVerified = Boolean(
+          inst.type === 'piped' ? item.uploaderVerified : item.authorVerified
+        )
+        const duration =
+          typeof item.duration === 'number'
+            ? item.duration
+            : typeof item.lengthSeconds === 'number'
+              ? item.lengthSeconds
+              : 0
+        if (!isValidVideoId(id)) return null
+        return { videoId: id, title, channel, duration, channelVerified }
+      })
+      .filter((c): c is CandidateItem => c !== null)
+  })
+
+  try {
+    return await Promise.any(promises)
+  } catch {
+    return []
+  }
+}
+
+export async function resolveOfficialVideo(
+  track: Track,
+  timeoutMs = 3000
+): Promise<ResolvedOfficialVideo | null> {
+  const override = getResolverOverride(track)
+  if (override) {
+    if (override.mode === 'audio') return null
+    if (override.mode === 'video') {
+      return {
+        videoId: override.videoId,
+        title: override.title || track.title,
+        channel: override.channel || '',
+        duration: track.duration,
+        score: 100,
+        tier: override.tier || 'A',
+      }
+    }
+  }
+
+  const cacheKey = track.id || track.youtubeVideoId || ''
+  if (!cacheKey) return null
+
+  const cached = getCacheEntry(cacheKey)
+  if (cached !== undefined) return cached
+
+  const cleanTitle = cleanTrackTitle(track.title)
+  const cleanArtist = cleanArtistName(track.artist)
+  const film = extractFilmName(track.title)
+
+  const query1 = `${cleanTitle} ${cleanArtist} official video`.trim()
+  const query2 = `${cleanTitle} ${cleanArtist} full video song`.trim()
+  const query3 = film ? `${cleanTitle} ${film} full video song`.trim() : null
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+
+  try {
+    const queryPromises = [
+      fetchCandidatesForQuery(query1, controller.signal).catch(() => []),
+      fetchCandidatesForQuery(query2, controller.signal).catch(() => []),
+    ]
+    if (query3) {
+      queryPromises.push(fetchCandidatesForQuery(query3, controller.signal).catch(() => []))
+    }
+
+    const queryResults = await Promise.all(queryPromises)
+    clearTimeout(timer)
+
+    const merged = new Map<string, CandidateItem>()
+    for (const resList of queryResults) {
+      for (const c of resList) {
+        if (!merged.has(c.videoId)) {
+          merged.set(c.videoId, c)
+        }
+      }
+    }
+    let candidates = Array.from(merged.values()).slice(0, 25)
+
+    // Channel Enrichment for candidates with missing/date-stripped channel
+    const needsEnrichment = candidates
+      .filter(
+        (c) =>
+          (!c.channel || c.channel.trim() === '') &&
+          checkTitleGate(track.title, c.title).pass &&
+          checkVersionGuard(track.title, c.title).pass
+      )
+      .slice(0, 4)
+
+    if (needsEnrichment.length > 0) {
+      const enrichCtrl = new AbortController()
+      const enrichTimer = setTimeout(() => enrichCtrl.abort(), 1500)
+      try {
+        const enrichedList = await Promise.all(
+          needsEnrichment.map((c) => enrichCandidateChannel(c, enrichCtrl.signal))
+        )
+        clearTimeout(enrichTimer)
+        const enrichMap = new Map(enrichedList.map((e) => [e.videoId, e]))
+        candidates = candidates.map((c) => enrichMap.get(c.videoId) || c)
+      } catch {
+        clearTimeout(enrichTimer)
+      }
+    }
+
+    const tierACandidates: ResolvedOfficialVideo[] = []
+    const tierBCandidates: ResolvedOfficialVideo[] = []
+    const rejected: Array<{ title: string; channel: string; reason: string }> = []
+
+    for (const c of candidates) {
+      const baseAudioId =
+        track.audioVideoId || track.youtubeVideoId || track.id.replace(/^yt-/, '')
+      if (c.videoId === baseAudioId) {
+        rejected.push({ title: c.title, channel: c.channel, reason: 'Same as original audio/Topic track' })
+        continue
+      }
+      if (isTopicChannel(c.channel)) {
+        rejected.push({ title: c.title, channel: c.channel, reason: 'Channel is - Topic (audio only)' })
+        continue
+      }
+
+      const tg = checkTitleGate(track.title, c.title)
+      if (!tg.pass) {
+        rejected.push({ title: c.title, channel: c.channel, reason: tg.reason! })
+        continue
+      }
+
+      const vg = checkVersionGuard(track.title, c.title)
+      if (!vg.pass) {
+        rejected.push({ title: c.title, channel: c.channel, reason: vg.reason! })
+        continue
+      }
+
+      const dg = checkDurationGate(track.duration, c.duration)
+      if (!dg.pass) {
+        rejected.push({ title: c.title, channel: c.channel, reason: dg.reason! })
+        continue
+      }
+
+      const ag = checkArtistGate(track.artist, c.title, c.channel, track.title)
+      if (!ag.pass) {
+        rejected.push({ title: c.title, channel: c.channel, reason: ag.reason! })
+        continue
+      }
+
+      const tr = checkTrustGate(c.channel, track.artist, c.channelVerified)
+
+      let score = 0
+      if (OFFICIAL_VIDEO_INDICATOR.test(c.title)) {
+        score += 30
+      } else if (/\bfull\s*video\b/i.test(c.title)) {
+        score += 25
+      } else if (/\bvideo\s*song\b/i.test(c.title)) {
+        score += 15
+      }
+
+      if (isRecognizedLabelOrArtist(c.channel, '')) {
+        score += 20
+      }
+      if (c.channelVerified) {
+        score += 10
+      }
+
+      if (track.duration > 0 && c.duration > 0) {
+        const diffPct = Math.min(1, Math.abs(c.duration - track.duration) / track.duration)
+        score += Math.round((1 - diffPct) * 20)
+      }
+
+      const rel = computeRelevanceScore(
+        { title: c.title, artist: c.channel },
+        cleanTitle
+      )
+      score += Math.min(20, Math.round(rel / 5))
+
+      if (tr.pass) {
+        tierACandidates.push({
+          videoId: c.videoId,
+          title: c.title,
+          channel: c.channel,
+          duration: c.duration,
+          score,
+          tier: 'A',
+          channelVerified: c.channelVerified,
+        })
+      } else if (OFFICIAL_VIDEO_INDICATOR.test(c.title)) {
+        tierBCandidates.push({
+          videoId: c.videoId,
+          title: c.title,
+          channel: c.channel,
+          duration: c.duration,
+          score,
+          tier: 'B',
+          channelVerified: c.channelVerified,
+        })
+      } else {
+        rejected.push({
+          title: c.title,
+          channel: c.channel,
+          reason: tr.reason || 'Trust Gate failed without official video indicator',
+        })
+      }
+    }
+
+    tierACandidates.sort((a, b) => b.score - a.score)
+    tierBCandidates.sort((a, b) => b.score - a.score)
+
+    const allPassing = [...tierACandidates, ...tierBCandidates]
+    survivingCandidatesMap.set(getTrackResolverKey(track), allPassing)
+
+    if (tierACandidates.length > 0 && tierACandidates[0]) {
+      const chosen = {
+        ...tierACandidates[0],
+        rejectedCandidates: rejected.slice(0, 5),
+      }
+      setCacheEntry(cacheKey, chosen)
+      return chosen
+    }
+
+    if (tierBCandidates.length > 0 && tierBCandidates[0]) {
+      const chosen = {
+        ...tierBCandidates[0],
+        rejectedCandidates: rejected.slice(0, 5),
+      }
+      setCacheEntry(cacheKey, chosen)
+      return chosen
+    }
+
+    setCacheEntry(cacheKey, null)
+    return null
+  } catch {
+    setCacheEntry(cacheKey, null)
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function tryNextCandidate(
+  track: Track
+): Promise<ResolvedOfficialVideo | null> {
+  const key = getTrackResolverKey(track)
+  let list = survivingCandidatesMap.get(key) || []
+  if (list.length === 0) {
+    await resolveOfficialVideo(track)
+    list = survivingCandidatesMap.get(key) || []
+  }
+  if (list.length === 0) return null
+
+  const currentVideoId = track.youtubeVideoId
+  const currentIndex = list.findIndex((c) => c.videoId === currentVideoId)
+  const nextIndex = (currentIndex + 1) % list.length
+  const nextCandidate = list[nextIndex]
+
+  if (nextCandidate) {
+    setResolverOverride(track, {
+      mode: 'video',
+      videoId: nextCandidate.videoId,
+      title: nextCandidate.title,
+      channel: nextCandidate.channel,
+      tier: nextCandidate.tier,
+    })
+    return nextCandidate
+  }
+  return null
+}
+
+export function setOverrideAudioOnly(track: Track): void {
+  setResolverOverride(track, { mode: 'audio' })
+}
+
+export function resetOverrideToAuto(track: Track): void {
+  setResolverOverride(track, null)
+  const key = track.id || track.youtubeVideoId || ''
+  if (key) setCacheEntry(key, null)
+}
+
+export function prefetchOfficialVideo(track: Track): void {
+  if (!track || track.sourceType !== 'youtube') return
+  const cacheKey = track.id || track.youtubeVideoId || ''
+  if (!cacheKey || getCacheEntry(cacheKey) !== undefined) return
+  void resolveOfficialVideo(track).catch(() => {})
+}

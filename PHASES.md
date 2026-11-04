@@ -25,7 +25,7 @@
 | **Phase 3** | Core UI Shell & Responsive Layout | APPROVED |
 | **Phase 3b** | Motion & Polish Layer | APPROVED |
 | **Phase 3c** | Apply Design | APPROVED |
-| **Phase 4** | Search & Provider Fallback Chain | NOT STARTED |
+| **Phase 4** | Search & Provider Fallback Chain | APPROVED |
 | **Phase 5** | Synced Lyrics & Queue Controls | NOT STARTED |
 | **Phase 6** | Library & Offline Vault (IndexedDB) | NOT STARTED |
 | **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |

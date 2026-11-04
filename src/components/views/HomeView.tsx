@@ -3,11 +3,10 @@ import { AlertCircle } from '../ui'
 import { HomeGreeting } from './HomeGreeting'
 import { HomeTiles } from './HomeTiles'
 import { PlayAgainRow } from './PlayAgainRow'
-import { QuickPlaySection } from './QuickPlaySection'
+import { LocalAudioSection } from './LocalAudioSection'
 
 export function HomeView() {
   const playTrack = usePlayerStore((s) => s.playTrack)
-  const playerError = usePlayerStore((s) => s.errorMessage)
 
   return (
     <div className="pt-8 pb-12 px-6 max-w-4xl mx-auto space-y-6 select-none">
@@ -22,7 +21,7 @@ export function HomeView() {
       <HomeGreeting />
       <HomeTiles />
       <PlayAgainRow />
-      <QuickPlaySection onPlayTrack={playTrack} playerError={playerError} />
+      <LocalAudioSection onPlayTrack={playTrack} />
     </div>
   )
 }

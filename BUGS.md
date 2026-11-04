@@ -70,31 +70,129 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ---
 
-### BUG-008 — Queued unplayed tracks show fallback title "YouTube video" due to browser CORS on oEmbed
-- **Phase / Module:** Phase 3c / Phase 4 / youtubeOEmbed
+### BUG-009 — Main JS bundle size exceeds recommended chunk target (281 kB gzip / 886 kB raw)
+- **Phase / Module:** Phase 4 / Build & Performance
 - **Severity:** P3
-- **Status:** OPEN (Phase 4 mein hal)
+- **Status:** OPEN (Phase 10 mein hal)
 - **Kya Hua (Summary):**
-  Queue mein pade (abhi chale nahi) gaano ka title "YouTube video" aur artist "YouTube" dikhta hai kyunki YouTube public oEmbed endpoint browser direct client calls mein CORS block karta hai. Jab gaana chalta hai to YouTubeAdapter IFrame API se asli title update ho jata hai.
-- **Kaise Repeat Kare (Steps to Reproduce):**
-  1. Quick Play input se koi video URL ya ID enter karke "+ Queue" dabayein.
-  2. Queue tab kholein bina us track ko play kiye.
+  Production build mein `dist/assets/main-*.js` chunk size 886 kB raw (281 kB gzip) ho chuka hai.
 - **Expected:**
-  Gaane ka asli title queue mein dikhe bina gaana chalaye.
+  Main initial chunk size < 200 kB gzip hona chahiye.
 - **Actual:**
-  Browser CORS block ki wajah se fallback title "YouTube video" dikhta hai.
-- **Root Cause (After investigation):**
-  `https://www.youtube.com/oembed` does not return `Access-Control-Allow-Origin: *` headers for browser direct client fetches.
+  Vite warning: "Some chunks are larger than 500 kB after minification".
 - **Fix:**
-  Phase 4 search results & metadata pipeline se asli title aayega.
-- **Test Added:**
-  `src/test/phase3c.test.tsx` (Test 15 & 17 for graceful fallback on CORS block).
+  Phase 10 mein views (SearchView, LibraryView, SettingsView, Visualizer) ko React dynamic `import()` se code-split aur lazy-load karna hai.
 - **Verified On:**
-  Pending (Phase 4 milestone).
+  Pending Phase 10.
+
+---
+
+### BUG-010 — Search single public instance (pipedapi.ducks.party) par dependent hai
+- **Phase / Module:** Phase 4 / searchService
+- **Severity:** P2
+- **Status:** OPEN (Phase 10 mein hal)
+- **Kya Hua (Summary):**
+  Public instances fallback chain mein se 8 mein se 7 public instances latency/CORS ki wajah se fail hote hain, jisse dev server proxy mein search `pipedapi.ducks.party` par dependent rehta hai.
+- **Expected:**
+  Multi-region reliable redundancy honi chahiye bina kisi single point of failure ke.
+- **Actual:**
+  Production ke liye serverless proxy (Edge functions / Cloudflare Workers) aur dynamic healthy instance list ki jaanch zaroori hai.
+- **Fix:**
+  Phase 10 deployment audit mein self-hosted / serverless proxy solution deploy karna hai.
+- **Verified On:**
+  Pending Phase 10.
+
+---
+
+### BUG-011 — playerStore currentTime frequent persist to localStorage (har ~250ms)
+- **Phase / Module:** Phase 4 / playerStore
+- **Severity:** P3
+- **Status:** OPEN (Phase 5 mein hal)
+- **Kya Hua (Summary):**
+  `playerStore` playback time update har ~250ms par poore state ko `localStorage` mein write karta hai, jo excessive I/O overhead create karta hai.
+- **Expected:**
+  Current time throttled interval par (e.g. har ~5s par) ya `beforeunload` / `pagehide` event par persist hona chahiye.
+- **Fix:**
+  Phase 5 mein throttled time persistence lagana hai.
+- **Verified On:**
+  Pending Phase 5.
+
+---
+
+### BUG-013 — Resolver duration gate relaxed to -25%/+35%; potential audio-only upload on artist channel
+- **Phase / Module:** Phase 4 / videoResolver
+- **Severity:** P3
+- **Status:** OPEN (Phase 5 mein hal)
+- **Kya Hua (Summary):**
+  Bollywood music videos ke intro/outro trim ko allow karne ke liye Duration Gate [-25%, +35%] kiya gaya. "Channa Mereya" search par Arijit Singh ke official artist channel ka upload Tier A (score 33) select hua jo shayad video ki jagah audio/still poster ho sakta hai.
+- **Expected:**
+  Sirf visual music video chale.
+- **Fix:**
+  Phase 5 mein manual verify karke visual checks ya channel heuristics strengthen karna hai.
+- **Verified On:**
+  Pending Phase 5.
+
+---
+
+### BUG-014 — "Ghar Aaja" aur "Agar Tum Saath Ho" ke liye official video match nahi mila (audio fallback)
+- **Phase / Module:** Phase 4 / videoResolver
+- **Severity:** P3
+- **Status:** OPEN (Phase 5 mein hal)
+- **Kya Hua (Summary):**
+  Strict version guard aur artist trust gates ki wajah se "Ghar Aaja" aur "Agar Tum Saath Ho" ke liye public candidate pool mein koi authentic Tier A/B video qualify nahi hui, isliye audio fallback chalta hai.
+- **Expected:**
+  User ko manual video override provide karne ka direct UI rasta mile.
+- **Fix:**
+  Phase 5 mein Dock ke "Wrong video?" dropdown menu mein "Paste YouTube link" input option jodna hai.
+- **Verified On:**
+  Pending Phase 5.
+
+---
+
+### BUG-015 — SearchView.tsx (149 lines) aur Dock.tsx (148 lines) line-limit boundary par hain
+- **Phase / Module:** Phase 4 / Components
+- **Severity:** P3
+- **Status:** OPEN (Phase 5 mein hal)
+- **Kya Hua (Summary):**
+  `SearchView.tsx` (149 lines) aur `Dock.tsx` (148 lines) 150-line engineering constraint ke bohot close hain. Future features add karne se limit exceed ho sakti hai.
+- **Expected:**
+  Components cleanly modularized < 120 lines hone chahiye.
+- **Fix:**
+  Phase 5 ke shuru mein `SearchView` aur `Dock` ke sub-sections ko child components mein split karna hai.
+- **Verified On:**
+  Pending Phase 5.
 
 ---
 
 ## Fixed and Verified (Awaiting User Re-test)
+
+### BUG-008 — Queued unplayed tracks show fallback title "YouTube video" due to browser CORS on oEmbed
+- **Phase / Module:** Phase 3c / Phase 4 / youtubeOEmbed & searchService
+- **Severity:** P3
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  Queue mein pade (abhi chale nahi) gaano ka title "YouTube video" aur artist "YouTube" dikhta tha kyunki direct browser calls CORS block karti thi.
+- **Fix:**
+  Phase 4 search service aur video resolver candidate pipeline se genuine track title aur artist metadata direct populates hota hai bina CORS block ke.
+- **Test Added:**
+  `src/test/phase4.test.tsx` (Search UI & Auto-advance playback test verifying track title/artist integrity).
+- **Verified On:**
+  2026-11-04 (Headless Chrome verified).
+
+---
+
+### BUG-012 — Provider search parse returned upload date string as channel/author
+- **Phase / Module:** Phase 4 / pipedProvider & invidiousProvider
+- **Severity:** P2
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  Piped provider search parse mein uploaderName ki jagah date string (e.g. "28 Oct 2025") author mein populate ho jati thi, jisse Trust Gate fail ho jata tha.
+- **Fix:**
+  `isDateString()` filter jodha gaya jo upload dates ko detect karke strip karta hai, aur `enrichCandidateChannel()` background call se authentic channel label fetch karta hai.
+- **Test Added:**
+  `src/test/phase4.test.tsx` (Test: provider parse: author kabhi upload date nahi hota).
+- **Verified On:**
+  2026-11-04 (Vitest & Headless Chrome verified).
 
 ### BUG-001 — Playback Adapters not registered on App Entry
 - **Phase / Module:** Phase 2 / Phase 3 / PlaybackAdapterManager

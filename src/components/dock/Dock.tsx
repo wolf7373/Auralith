@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useRepositionVideo } from '../../hooks/useRepositionVideo'
-import { Video, VideoOff } from '../ui'
+import { Video, VideoOff, Dropdown } from '../ui'
 import { Queue } from '../player/Queue'
 import { LyricsView } from '../player/LyricsView'
 import { TrackArtwork } from '../player/TrackArtwork'
@@ -14,16 +14,23 @@ interface DockProps {
 export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
   const [dockTab, setDockTab] = useState<'upnext' | 'lyrics'>('upnext')
   const anchorRef = useRef<HTMLDivElement>(null)
-  const currentTrack = usePlayerStore((s) => s.currentTrack)
+  const {
+    currentTrack,
+    tryNextVideoMatch,
+    setAudioOnlyForCurrentTrack,
+    resetCurrentTrackVideoOverride,
+  } = usePlayerStore()
   const isYouTube = currentTrack?.sourceType === 'youtube'
 
   useRepositionVideo(anchorRef, isVideoMode && isYouTube)
 
-  const headerStatus = !currentTrack
-    ? 'NOTHING PLAYING'
-    : isVideoMode
-      ? 'VIDEO ACTIVE'
-      : 'NOW PLAYING'
+  const menuItems = [
+    { key: 'next', label: 'Try next match', onClick: () => void tryNextVideoMatch() },
+    { key: 'audio', label: 'Use audio only', onClick: () => void setAudioOnlyForCurrentTrack() },
+    { key: 'reset', label: 'Reset to auto', onClick: () => void resetCurrentTrackVideoOverride() },
+  ]
+
+  const headerStatus = !currentTrack ? 'NOTHING PLAYING' : isVideoMode ? 'VIDEO ACTIVE' : 'NOW PLAYING'
 
   return (
     <aside
@@ -79,6 +86,32 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
           ) : null}
         </div>
       </div>
+
+      {currentTrack && isYouTube && (
+        <div className="px-4 pb-2 flex items-center justify-between text-[11px] flex-shrink-0">
+          <span
+            data-testid="dock-playback-chip"
+            className={`px-2 py-0.5 rounded-full font-medium border ${
+              currentTrack.resolvedFrom !== 'official'
+                ? 'bg-white/5 text-[var(--text-secondary)] border-white/10'
+                : currentTrack.dockTier === 'B'
+                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            }`}
+          >
+            {currentTrack.resolvedFrom !== 'official'
+              ? 'Audio only'
+              : currentTrack.dockTier === 'B'
+                ? 'Official video (unverified)'
+                : 'Official video'}
+          </span>
+          <Dropdown items={menuItems}>
+            <button type="button" className="text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline cursor-pointer">
+              Wrong video?
+            </button>
+          </Dropdown>
+        </div>
+      )}
 
       {/* Dock Subtabs: Up next / Lyrics */}
       <div className="px-4 pb-2 flex items-center gap-2 flex-shrink-0">

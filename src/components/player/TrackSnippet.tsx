@@ -1,4 +1,5 @@
 import { usePlayerStore } from '../../stores/playerStore'
+import { cleanArtistName } from '../../utils/cleanArtist'
 import { EqualizerIndicator } from './EqualizerIndicator'
 import { TrackArtwork } from './TrackArtwork'
 
@@ -30,7 +31,7 @@ export function TrackSnippet({ onOpenNowPlaying }: TrackSnippetProps) {
           <EqualizerIndicator />
         </div>
         <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
-          {currentTrack?.artist || 'Ready to play'}
+          {currentTrack ? cleanArtistName(currentTrack.artist) : 'Ready to play'}
         </p>
       </div>
     </div>

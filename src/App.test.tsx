@@ -43,7 +43,7 @@ describe('Phase 3 Component Tests', () => {
     render(<App />)
 
     // Initially in home view
-    expect(screen.getByText('Quick Play')).toBeInTheDocument()
+    expect(screen.getByText('Local Audio Playback')).toBeInTheDocument()
 
     // Click on Search in mobile nav
     const mobileNav = screen.getByLabelText('Mobile Navigation')

@@ -1,4 +1,5 @@
 import { useUIStore, type PerformanceTier } from '../../stores/uiStore'
+import { useSettingsStore } from '../../stores/settingsStore'
 import { AlertCircle } from '../ui'
 
 const TIERS: { id: PerformanceTier; label: string; desc: string }[] = [
@@ -10,6 +11,8 @@ const TIERS: { id: PerformanceTier; label: string; desc: string }[] = [
 export function SettingsView() {
   const performanceTier = useUIStore((s) => s.performanceTier)
   const setPerformanceTier = useUIStore((s) => s.setPerformanceTier)
+  const queueRemaining = useSettingsStore((s) => s.queueRemainingOnSearchClick)
+  const setQueueRemaining = useSettingsStore((s) => s.setQueueRemainingOnSearchClick)
 
   return (
     <div className="p-6 max-w-2xl mx-auto space-y-6 select-none">
@@ -51,6 +54,38 @@ export function SettingsView() {
         </div>
       </section>
 
+      {/* Search & Discovery Settings */}
+      <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Search &amp; Discovery</h2>
+          <p className="text-xs text-[var(--text-secondary)]">Configure queue population behavior on search</p>
+        </div>
+        <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
+          <div className="pr-4">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">Search click: queue the rest of the results</p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              When playing a track from search results, add remaining results to Up next
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={queueRemaining}
+            aria-label="Search click queue rest of results toggle"
+            onClick={() => setQueueRemaining(!queueRemaining)}
+            className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 cursor-pointer flex-shrink-0 ${
+              queueRemaining ? 'bg-[var(--color-primary)]' : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)]'
+            }`}
+          >
+            <span
+              className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                queueRemaining ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+      </section>
+
       {/* Playback Settings */}
       <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
         <h2 className="text-sm font-semibold text-[var(--text-primary)]">Playback Engine</h2>
@@ -59,43 +94,6 @@ export function SettingsView() {
           <p className="leading-relaxed">
             <strong>Lock-Screen Playback:</strong> Chrome/Safari par screen lock hone par YouTube ruk sakta hai. Background playback ke liye Firefox/Brave ya local audio use karo.
           </p>
-        </div>
-        <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] opacity-60">
-          <div>
-            <p className="text-xs font-medium text-[var(--text-primary)]">Sleep Timer</p>
-            <p className="text-[11px] text-[var(--text-muted)]">Automatically stop playback after duration</p>
-          </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)] px-2 py-0.5 rounded bg-white/5">
-            Phase 5
-          </span>
-        </div>
-      </section>
-
-      {/* Library & Storage */}
-      <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Library &amp; Storage</h2>
-        <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] opacity-60">
-          <div>
-            <p className="text-xs font-medium text-[var(--text-primary)]">IndexedDB Local Vault</p>
-            <p className="text-[11px] text-[var(--text-muted)]">Persistent offline library and downloads</p>
-          </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)] px-2 py-0.5 rounded bg-white/5">
-            Phase 6
-          </span>
-        </div>
-      </section>
-
-      {/* Device Sync */}
-      <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Device Synchronization</h2>
-        <div className="flex items-center justify-between p-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] opacity-60">
-          <div>
-            <p className="text-xs font-medium text-[var(--text-primary)]">Cloud Session Sync</p>
-            <p className="text-[11px] text-[var(--text-muted)]">Supabase real-time cross-device session pairing</p>
-          </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)] px-2 py-0.5 rounded bg-white/5">
-            Phase 7
-          </span>
         </div>
       </section>
 
@@ -112,4 +110,3 @@ export function SettingsView() {
     </div>
   )
 }
-

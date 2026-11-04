@@ -2,9 +2,59 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { isAllowedProxyTarget } from './src/services/search/proxyAllowlist'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      '/api/search-proxy': {
+        target: 'http://127.0.0.1:5173',
+        changeOrigin: true,
+        bypass: async (req, res) => {
+          if (!req.url?.startsWith('/api/search-proxy') || !res) return
+          try {
+            const parsedUrl = new URL(req.url, 'http://localhost')
+            const target = parsedUrl.searchParams.get('target')
+            if (!target) {
+              res.writeHead(400, { 'Content-Type': 'application/json' })
+              res.end(JSON.stringify({ error: 'Missing target parameter' }))
+              return false
+            }
+            if (!isAllowedProxyTarget(target)) {
+              res.writeHead(403, { 'Content-Type': 'application/json' })
+              res.end(JSON.stringify({ error: 'Target URL is not allowlisted' }))
+              return false
+            }
+            const controller = new AbortController()
+            const timeout = setTimeout(() => controller.abort(), 6000)
+            const upstream = await fetch(target, {
+              headers: {
+                'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+                Accept: 'application/json',
+              },
+              signal: controller.signal,
+            })
+            clearTimeout(timeout)
+            res.writeHead(upstream.status, {
+              'Content-Type':
+                upstream.headers.get('content-type') || 'application/json',
+              'Access-Control-Allow-Origin': '*',
+            })
+            const body = await upstream.text()
+            res.end(body)
+            return false
+          } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : String(err)
+            res.writeHead(502, { 'Content-Type': 'application/json' })
+            res.end(JSON.stringify({ error: message || 'Proxy error' }))
+            return false
+          }
+        },
+      },
+    },
+  },
   build: {
     rollupOptions: {
       input: {

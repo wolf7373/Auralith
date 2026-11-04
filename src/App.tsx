@@ -9,8 +9,10 @@ import { MobileNavBar } from './components/navigation/MobileNavBar'
 import { AmbientBackground } from './components/layout/AmbientBackground'
 import { MainContentView } from './components/views/MainContentView'
 import { useMobileVideoPreference } from './hooks/useMobileVideoPreference'
+import { useHashSync } from './utils/hashRouter'
 
 export function App() {
+  useHashSync()
   const [isVideoMode, setIsVideoMode] = useMobileVideoPreference()
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
