@@ -16,6 +16,11 @@ export function addSearchHistory(query: string): string[] {
   const trimmed = query.trim()
   if (!trimmed) return getSearchHistory()
 
+  // Do not store raw URLs in recent search chips (text queries only)
+  if (/^https?:\/\//i.test(trimmed) || /^(www\.)?(youtube\.com|youtu\.be|spotify\.com)/i.test(trimmed)) {
+    return getSearchHistory()
+  }
+
   try {
     const current = getSearchHistory()
     const filtered = current.filter((q) => q.toLowerCase() !== trimmed.toLowerCase())

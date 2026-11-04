@@ -13,7 +13,9 @@ interface NowPlayingVisualProps {
 
 export function NowPlayingVisual({ activeTab, currentTrack, isPlaying }: NowPlayingVisualProps) {
   return (
-    <div className="w-64 h-64 flex items-center justify-center flex-shrink-0 relative">
+    <div className={`flex items-center justify-center flex-shrink-0 relative transition-all duration-300 ${
+      activeTab === 'lyrics' ? 'w-full h-80 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] overflow-hidden' : 'w-64 h-64'
+    }`}>
       {activeTab === 'cover' && (
         <motion.div
           initial={{ scale: 0.95, opacity: 0 }}

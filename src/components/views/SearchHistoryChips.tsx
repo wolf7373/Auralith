@@ -34,9 +34,10 @@ export function SearchHistoryChips({
             key={query}
             type="button"
             onClick={() => onSelectQuery(query)}
-            className="px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--accent-glow-subtle)] border border-[var(--border-subtle)] hover:border-[var(--color-primary)]/40 text-xs text-[var(--text-primary)] transition-all cursor-pointer flex items-center gap-1"
+            className="px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--accent-glow-subtle)] border border-[var(--border-subtle)] hover:border-[var(--color-primary)]/40 text-xs text-[var(--text-primary)] transition-all cursor-pointer flex items-center gap-1 max-w-[220px]"
+            title={query}
           >
-            <span>{query}</span>
+            <span className="truncate">{query}</span>
           </button>
         ))}
       </div>

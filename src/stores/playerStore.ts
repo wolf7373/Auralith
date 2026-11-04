@@ -10,11 +10,13 @@ import {
   tryNextCandidate,
   setOverrideAudioOnly,
   resetOverrideToAuto,
+  setResolverOverride,
 } from '../services/playback/videoResolver'
+import { throttledPlayerStorage, flushPlayerStorage } from './throttledPlayerStorage'
 
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error'
 
-interface PlayerState {
+export interface PlayerState {
   currentTrack: Track | null
   status: PlaybackStatus
   isPlaying: boolean
@@ -36,7 +38,7 @@ interface PlayerState {
   updateTrackMeta: (id: string, meta: { title?: string; artist?: string }) => void
 
   // Playback control actions
-  playTrack: (track: Track) => Promise<void>
+  playTrack: (track: Track, startSeconds?: number) => Promise<void>
   play: () => Promise<void>
   pause: () => void
   seek: (seconds: number) => void
@@ -44,6 +46,7 @@ interface PlayerState {
   tryNextVideoMatch: () => Promise<void>
   setAudioOnlyForCurrentTrack: () => Promise<void>
   resetCurrentTrackVideoOverride: () => Promise<void>
+  setCustomVideoOverride: (videoId: string, title?: string, channel?: string) => Promise<void>
 }
 
 let playTrackGeneration = 0
@@ -84,7 +87,15 @@ export const usePlayerStore = create<PlayerState>()(
         }
       },
       setCurrentTime: (currentTime) => set({ currentTime }),
-      setDuration: (duration) => set({ duration }),
+      setDuration: (duration) => {
+        set({ duration })
+        const current = get().currentTrack
+        if (current && duration > 0 && Math.abs((current.duration || 0) - duration) > 1) {
+          const updated = { ...current, duration }
+          set({ currentTrack: updated })
+          useQueueStore.getState().updateTrackDuration(current.id, duration)
+        }
+      },
       setVolume: (volume) => {
         const clamped = Math.max(0, Math.min(1, volume))
         set({ volume: clamped })
@@ -107,12 +118,12 @@ export const usePlayerStore = create<PlayerState>()(
         }
       },
 
-      playTrack: async (track: Track) => {
+      playTrack: async (track: Track, startSeconds?: number) => {
         const genToken = ++playTrackGeneration
         set({ status: 'loading', errorMessage: null })
 
         if (track.sourceType === 'local') {
-          await playbackManager.playTrack(track)
+          await playbackManager.playTrack(track, startSeconds)
           return
         }
 
@@ -147,7 +158,7 @@ export const usePlayerStore = create<PlayerState>()(
           targetTrack = track
         }
 
-        await playbackManager.playTrack(targetTrack)
+        await playbackManager.playTrack(targetTrack, startSeconds)
 
         // Background prefetch for next 1-2 tracks in queue
         const { queue, currentIndex } = useQueueStore.getState()
@@ -164,10 +175,15 @@ export const usePlayerStore = create<PlayerState>()(
         const savedTime = get().currentTime
         const adapter = playbackManager.getActiveAdapter()
         if (!adapter && current) {
-          await get().playTrack(current)
-          if (savedTime > 0) {
-            playbackManager.seek(savedTime)
+          if (current.sourceType === 'local' && !current.localFile && !current.sourceUrl) {
+            set({
+              status: 'error',
+              errorMessage:
+                'Local audio file expired on refresh. Please re-select the file from Library.',
+            })
+            return
           }
+          await get().playTrack(current, savedTime)
         } else {
           await playbackManager.play()
         }
@@ -176,11 +192,13 @@ export const usePlayerStore = create<PlayerState>()(
       pause: () => {
         playbackManager.pause()
         set({ isPlaying: false, status: 'paused' })
+        flushPlayerStorage()
       },
 
       seek: (seconds: number) => {
         playbackManager.seek(seconds)
         set({ currentTime: seconds })
+        flushPlayerStorage()
       },
 
       toggleMute: () => {
@@ -223,9 +241,30 @@ export const usePlayerStore = create<PlayerState>()(
         resetOverrideToAuto(current)
         await get().playTrack(current)
       },
+
+      setCustomVideoOverride: async (videoId: string, title?: string, channel?: string) => {
+        const current = get().currentTrack
+        if (!current) return
+        setResolverOverride(current, {
+          mode: 'video',
+          videoId,
+          title: title || current.title,
+          channel: channel || '',
+          tier: 'A',
+        })
+        const updated: Track = {
+          ...current,
+          youtubeVideoId: videoId,
+          resolvedFrom: 'official',
+          dockTier: 'A',
+        }
+        set({ currentTrack: updated, status: 'loading' })
+        await playbackManager.playTrack(updated)
+      },
     }),
     {
       name: 'again-gain-player',
+      storage: throttledPlayerStorage,
       partialize: (state) => ({
         currentTrack: state.currentTrack,
         volume: state.volume,

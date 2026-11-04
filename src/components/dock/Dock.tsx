@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useRepositionVideo } from '../../hooks/useRepositionVideo'
-import { Video, VideoOff, Dropdown } from '../ui'
 import { Queue } from '../player/Queue'
 import { LyricsView } from '../player/LyricsView'
 import { TrackArtwork } from '../player/TrackArtwork'
+import { DockHeader } from './DockHeader'
+import { DockStatusRow } from './DockStatusRow'
+import { DockPasteModal } from './DockPasteModal'
 
 interface DockProps {
   isVideoMode: boolean
@@ -13,45 +15,36 @@ interface DockProps {
 
 export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
   const [dockTab, setDockTab] = useState<'upnext' | 'lyrics'>('upnext')
+  const [isPasteModalOpen, setIsPasteModalOpen] = useState(false)
   const anchorRef = useRef<HTMLDivElement>(null)
+
   const {
     currentTrack,
     tryNextVideoMatch,
     setAudioOnlyForCurrentTrack,
     resetCurrentTrackVideoOverride,
+    setCustomVideoOverride,
   } = usePlayerStore()
-  const isYouTube = currentTrack?.sourceType === 'youtube'
 
+  const isYouTube = currentTrack?.sourceType === 'youtube'
   useRepositionVideo(anchorRef, isVideoMode && isYouTube)
 
-  const menuItems = [
-    { key: 'next', label: 'Try next match', onClick: () => void tryNextVideoMatch() },
-    { key: 'audio', label: 'Use audio only', onClick: () => void setAudioOnlyForCurrentTrack() },
-    { key: 'reset', label: 'Reset to auto', onClick: () => void resetCurrentTrackVideoOverride() },
-  ]
-
-  const headerStatus = !currentTrack ? 'NOTHING PLAYING' : isVideoMode ? 'VIDEO ACTIVE' : 'NOW PLAYING'
+  const headerStatus = !currentTrack
+    ? 'NOTHING PLAYING'
+    : isVideoMode
+      ? 'VIDEO ACTIVE'
+      : 'NOW PLAYING'
 
   return (
     <aside
       className="w-80 h-full flex flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] min-h-0 select-none flex-shrink-0"
       aria-label="Player Dock"
     >
-      {/* Top Header */}
-      <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--border-subtle)] flex-shrink-0">
-        <span className="font-semibold text-xs tracking-wider uppercase text-[var(--text-secondary)]">
-          {headerStatus}
-        </span>
-        <button
-          type="button"
-          onClick={onToggleVideoMode}
-          className="min-h-[36px] px-2.5 py-1 rounded-lg flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
-          aria-label={isVideoMode ? 'Switch to Audio' : 'Switch to Video'}
-        >
-          {isVideoMode ? <Video className="w-3.5 h-3.5 text-[var(--color-primary)]" /> : <VideoOff className="w-3.5 h-3.5" />}
-          <span>{isVideoMode ? 'Audio Art' : 'Video'}</span>
-        </button>
-      </div>
+      <DockHeader
+        headerStatus={headerStatus}
+        isVideoMode={isVideoMode}
+        onToggleVideoMode={onToggleVideoMode}
+      />
 
       {/* Media Box: Rounded-square video anchor or album art */}
       <div className="p-4 flex-shrink-0">
@@ -88,29 +81,13 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
       </div>
 
       {currentTrack && isYouTube && (
-        <div className="px-4 pb-2 flex items-center justify-between text-[11px] flex-shrink-0">
-          <span
-            data-testid="dock-playback-chip"
-            className={`px-2 py-0.5 rounded-full font-medium border ${
-              currentTrack.resolvedFrom !== 'official'
-                ? 'bg-white/5 text-[var(--text-secondary)] border-white/10'
-                : currentTrack.dockTier === 'B'
-                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-            }`}
-          >
-            {currentTrack.resolvedFrom !== 'official'
-              ? 'Audio only'
-              : currentTrack.dockTier === 'B'
-                ? 'Official video (unverified)'
-                : 'Official video'}
-          </span>
-          <Dropdown items={menuItems}>
-            <button type="button" className="text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline cursor-pointer">
-              Wrong video?
-            </button>
-          </Dropdown>
-        </div>
+        <DockStatusRow
+          currentTrack={currentTrack}
+          onTryNextMatch={() => void tryNextVideoMatch()}
+          onPasteLink={() => setIsPasteModalOpen(true)}
+          onAudioOnly={() => void setAudioOnlyForCurrentTrack()}
+          onResetAuto={() => void resetCurrentTrackVideoOverride()}
+        />
       )}
 
       {/* Dock Subtabs: Up next / Lyrics */}
@@ -143,6 +120,12 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
       <div className="flex-1 overflow-y-auto min-h-0 border-t border-[var(--border-subtle)]">
         {dockTab === 'upnext' ? <Queue /> : <LyricsView />}
       </div>
+
+      <DockPasteModal
+        isOpen={isPasteModalOpen}
+        onClose={() => setIsPasteModalOpen(false)}
+        onConfirm={(videoId) => setCustomVideoOverride(videoId)}
+      />
     </aside>
   )
 }

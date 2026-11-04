@@ -19,7 +19,7 @@ export function SearchSuggestionsDropdown({
     <div
       role="listbox"
       aria-label="Search suggestions"
-      className="absolute top-full left-0 right-0 mt-1.5 py-1.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl shadow-2xl z-50 overflow-hidden"
+      className="absolute top-full left-0 right-0 mt-1.5 py-1.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl shadow-2xl z-50 max-h-60 overflow-y-auto"
     >
       {suggestions.map((item, idx) => {
         const isSelected = idx === selectedIndex

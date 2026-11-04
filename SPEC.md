@@ -176,9 +176,9 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
    - Firefox aur Brave mobile pe YouTube video background mein chalta raha (user ne dono par verify kiya).
    - PWA install ka test local IP/HTTP par nahi ho sakta (HTTPS chahiye), isliye Phase 9 mein deployed HTTPS link par hoga. iPhone testing abhi skipped.
 6. **YouTube Hidden Player Container & Browser Autoplay:** YouTube player container offscreen/1px hone par browsers awaaz rok dete hain. Abhi workaround: container 200x112 par screen ke andar, opacity 0.001, z-index -1. Ye jugaad fragile hai aur YouTube ki official minimum player size (200x200) se chhota hai. Personal use ke liye accepted. Agar background audio kabhi ruke to pehle 200x200 try karo.
-7. **Lyrics Inactive Line Contrast:** Lyrics ki inactive line ka contrast abhi 2.74:1 hai (dim design). Phase 5 mein asli lyrics ke saath 3:1 tak badhana hai.
-8. **Browser CORS on Public Search Proxies:** Browser se public instances CORS se block hain; dev mein Vite proxy chalta hai, deploy ke waqt (Phase 10) serverless proxy chahiye.
-9. **Official Video Resolver Heuristics & Search Proxy:** Official video resolver heuristic hai (label channels + gates). Galat video bhi mil sakti hai ya official nahi mile to audio chalta hai; dock ke 'Wrong video?' menu se badal sakte ho. Live test mein 8 mein se 7 public search instances fail hue; search dev proxy ke zariye chalta hai.
+7. **Browser CORS on Public Search Proxies:** Browser se public instances CORS se block hain; dev mein Vite proxy chalta hai, deploy ke waqt (Phase 10) serverless proxy chahiye.
+8. **Official Video Resolver Heuristics & Search Proxy:** Official video resolver heuristic hai (label channels + gates). Galat video bhi mil sakti hai ya official nahi mile to audio chalta hai; dock ke 'Wrong video?' menu se badal sakte ho. Live test mein 8 mein se 7 public search instances fail hue; search dev proxy ke zariye chalta hai.
+9. **Lyrics Instrumental Interlude Heuristics:** Lyrics instrumental interlude is estimated and approximate using character-duration thresholds (`INTERLUDE_GAP_THRESHOLD = 10s`, `CHAR_SING_DURATION = 0.12s`, `MIN_LINE_SING_DURATION = 4s`), as LRCLIB does not provide explicit instrumental tags.
 
 ---
 

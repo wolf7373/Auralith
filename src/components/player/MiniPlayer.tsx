@@ -33,6 +33,8 @@ export function MiniPlayer({ onOpenNowPlaying }: MiniPlayerProps) {
     if (nextTrack) void playTrack(nextTrack)
   }
 
+  if (!currentTrack) return null
+
   return (
     <div
       onClick={onOpenNowPlaying}

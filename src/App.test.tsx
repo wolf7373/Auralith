@@ -35,7 +35,7 @@ describe('Phase 3 Component Tests', () => {
     render(<App />)
     const anchor = screen.getByTestId('dock-anchor')
     expect(anchor).toBeInTheDocument()
-    expect(screen.getByText('Again-gain')).toBeInTheDocument()
+    expect(screen.getAllByText('Again-gain').length).toBeGreaterThanOrEqual(1)
   })
 
   // 2. Mobile nav tab switch

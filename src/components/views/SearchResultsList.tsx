@@ -1,5 +1,7 @@
+import { useEffect, useRef } from 'react'
 import type { Track as TrackType } from '../../types'
 import type { SearchResult } from '../../services/search'
+import { usePlayerStore } from '../../stores/playerStore'
 import { Track } from './Track'
 
 interface SearchResultsListProps {
@@ -19,6 +21,26 @@ export function SearchResultsList({
   onAddToQueue,
   onPlayNext,
 }: SearchResultsListProps) {
+  const currentTrack = usePlayerStore((s) => s.currentTrack)
+  const userScrolledAtRef = useRef<number>(0)
+  const activeTrackRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    const handleScroll = () => {
+      userScrolledAtRef.current = Date.now()
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
+  useEffect(() => {
+    if (!currentTrackId) return
+    const timeSinceScroll = Date.now() - userScrolledAtRef.current
+    if (timeSinceScroll > 4000 && typeof activeTrackRef.current?.scrollIntoView === 'function') {
+      activeTrackRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
+  }, [currentTrackId])
+
   if (results.length === 0) return null
 
   return (
@@ -33,19 +55,30 @@ export function SearchResultsList({
       </div>
 
       <div className="space-y-2">
-        {results.map((track, i) => (
-          <Track
-            key={`${track.id}-${i}`}
-            track={track}
-            index={i}
-            isActive={currentTrackId === track.id}
-            onPlay={() => onPlayIndex(i)}
-            onAddToQueue={onAddToQueue}
-            onPlayNext={onPlayNext}
-          />
-        ))}
+        {results.map((track, i) => {
+          const isActive = currentTrackId === track.id
+          const resolvedTrack =
+            isActive && currentTrack?.id === track.id && currentTrack.duration > 0
+              ? { ...track, duration: currentTrack.duration }
+              : track
+
+          return (
+            <div
+              key={`${track.id}-${i}`}
+              ref={isActive ? activeTrackRef : null}
+            >
+              <Track
+                track={resolvedTrack}
+                index={i}
+                isActive={isActive}
+                onPlay={() => onPlayIndex(i)}
+                onAddToQueue={onAddToQueue}
+                onPlayNext={onPlayNext}
+              />
+            </div>
+          )
+        })}
       </div>
     </div>
   )
 }
-

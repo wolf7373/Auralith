@@ -115,7 +115,7 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     }
   }
 
-  async load(track: Track): Promise<void> {
+  async load(track: Track, startSeconds = 0): Promise<void> {
     this.isDestroyed = false
     this.cleanupUrl()
 
@@ -125,7 +125,7 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     } else if (track.sourceUrl) {
       this.audio.src = track.sourceUrl
     } else {
-      throw new Error('LocalAudioAdapter: No localFile or sourceUrl provided on track')
+      throw new Error('Local audio file expired on refresh. Please re-select the file from Library.')
     }
 
     this.audio.load()
@@ -133,6 +133,13 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     return new Promise<void>((resolve, reject) => {
       const onCanPlay = () => {
         cleanup()
+        if (startSeconds > 0 && isFinite(startSeconds)) {
+          try {
+            this.audio.currentTime = startSeconds
+          } catch {
+            // Ignore seek error during initial load
+          }
+        }
         resolve()
       }
       const onError = () => {

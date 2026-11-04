@@ -18,7 +18,7 @@ export class PlaybackAdapterManager {
     return this.currentGeneration
   }
 
-  async playTrack(track: Track): Promise<void> {
+  async playTrack(track: Track, startSeconds?: number): Promise<void> {
     // Increment generation token so all pending callbacks from prior tracks/adapters are invalidated
     this.currentGeneration += 1
     const token = this.currentGeneration
@@ -80,9 +80,9 @@ export class PlaybackAdapterManager {
       usePlayerStore.getState().setCurrentTrack(track)
       usePlayerStore.getState().setStatus('loading')
       usePlayerStore.getState().setErrorMessage(null)
-      usePlayerStore.getState().setCurrentTime(0)
+      usePlayerStore.getState().setCurrentTime(startSeconds || 0)
 
-      await adapter.load(track)
+      await adapter.load(track, startSeconds)
 
       if (this.currentGeneration !== token) {
         adapter.pause()

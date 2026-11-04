@@ -38,7 +38,9 @@ export function Seekbar() {
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (duration <= 0) return
-    e.currentTarget.setPointerCapture(e.pointerId)
+    if (typeof e.currentTarget.setPointerCapture === 'function') {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
     setIsDragging(true)
     const newTime = calculateTimeFromPointer(e.clientX)
     setDragTime(newTime)
@@ -92,7 +94,7 @@ export function Seekbar() {
         onPointerUp={handlePointerUp}
         onPointerCancel={() => setIsDragging(false)}
         onKeyDown={handleKeyDown}
-        className="relative flex-1 h-6 flex items-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]/60 rounded"
+        className="relative flex-1 h-6 flex items-center cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] rounded-full"
       >
         {/* Background track */}
         <div className="relative w-full h-1 bg-[var(--border-subtle)] rounded-full overflow-hidden">

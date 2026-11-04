@@ -21,6 +21,7 @@ import { usePlayerStore } from '../stores/playerStore'
 import { useLibraryStore } from '../stores/libraryStore'
 import { useQueueStore } from '../stores/queueStore'
 import { useUIStore } from '../stores/uiStore'
+import { useLyricsStore } from '../stores/lyricsStore'
 import type { Track } from '../types'
 
 describe('Phase 3c Design Integration Tests', () => {
@@ -242,9 +243,14 @@ describe('Phase 3c Design Integration Tests', () => {
 
   // 8. Lyrics empty state renders honest empty state without fake lyrics
   it('renders honest lyrics empty state and contains no dummy lyric lines', () => {
+    useLyricsStore.setState({
+      currentTrackId: dummyTrack.id,
+      status: 'none',
+      lines: [],
+    })
     render(<LyricsView showHeader />)
 
-    expect(screen.getByText('Synced lyrics Phase 5 mein aayengi')).toBeInTheDocument()
+    expect(screen.getByText('Lyrics nahi mili')).toBeInTheDocument()
     expect(screen.queryByText(/Previous lyric line/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/Active lyric line/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/Next lyric line/i)).not.toBeInTheDocument()
@@ -342,13 +348,13 @@ describe('Phase 3c Design Integration Tests', () => {
     const img = screen.getByAltText('Design Flow')
     expect(img).toBeInTheDocument()
 
-    // No track selected -> music note icon, no img
+    // No track selected -> bar is hidden when no track (Phase 5a fix 1)
     act(() => {
       usePlayerStore.setState({ currentTrack: null })
     })
     rerender(<PlayerBar isVideoMode={false} onToggleVideoMode={vi.fn()} />)
     expect(screen.queryByAltText('Design Flow')).toBeNull()
-    expect(screen.getByText('No Track Selected')).toBeInTheDocument()
+    expect(screen.queryByText('No Track Selected')).toBeNull()
   })
 
   // 13. time clamp

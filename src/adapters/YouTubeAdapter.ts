@@ -222,7 +222,7 @@ export class YouTubeAdapter implements PlaybackAdapter {
     this.events?.onError(message)
   }
 
-  async load(track: Track): Promise<void> {
+  async load(track: Track, startSeconds = 0): Promise<void> {
     this.isDestroyed = false
     await this.ensurePlayer()
 
@@ -239,7 +239,7 @@ export class YouTubeAdapter implements PlaybackAdapter {
 
     // STRICT RULE: Reuse existing singleton player and iframe; never recreate or destroy iframe
     try {
-      this.player.loadVideoById(track.youtubeVideoId, 0)
+      this.player.loadVideoById(track.youtubeVideoId, startSeconds || 0)
       this.extractMetadata()
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)

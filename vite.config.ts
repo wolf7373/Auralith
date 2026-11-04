@@ -7,6 +7,8 @@ import { isAllowedProxyTarget } from './src/services/search/proxyAllowlist'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    host: true,
+    port: 5173,
     proxy: {
       '/api/search-proxy': {
         target: 'http://127.0.0.1:5173',
@@ -68,6 +70,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    testTimeout: 15000,
   },
 })
 

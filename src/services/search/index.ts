@@ -7,4 +7,5 @@ export * from './searchService'
 export * from './fuzzy'
 export * from './suggestionsService'
 export * from './proxyUrl'
+export * from './videoDetails'
 

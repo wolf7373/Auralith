@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { SearchInput, Search } from '../ui'
 import { SearchSuggestionsDropdown } from './SearchSuggestionsDropdown'
 
@@ -19,15 +19,40 @@ export function SearchInputBar({
 }: SearchInputBarProps) {
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const [isOpen, setIsOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setIsOpen(suggestions.length > 0)
     setSelectedIndex(-1)
   }, [suggestions])
 
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false)
+      }
+    }
+    const handleScroll = () => {
+      setIsOpen(false)
+    }
+
+    document.addEventListener('mousedown', handleOutsideClick)
+    document.addEventListener('touchstart', handleOutsideClick, { passive: true })
+    window.addEventListener('scroll', handleScroll, { passive: true })
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick)
+      document.removeEventListener('touchstart', handleOutsideClick)
+      window.removeEventListener('scroll', handleScroll)
+    }
+  }, [])
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!isOpen || suggestions.length === 0) {
-      if (e.key === 'Enter') onSearch(query)
+      if (e.key === 'Enter') {
+        setIsOpen(false)
+        onSearch(query)
+      }
       return
     }
     if (e.key === 'ArrowDown') {
@@ -46,13 +71,16 @@ export function SearchInputBar({
   }
 
   return (
-    <div className="relative space-y-2.5" onKeyDown={handleKeyDown}>
+    <div ref={containerRef} className="relative space-y-2.5" onKeyDown={handleKeyDown}>
       <div className="flex gap-2">
         <div className="flex-1">
           <SearchInput
             value={query}
             onChange={onChangeQuery}
-            onPressEnter={() => selectedIndex < 0 && onSearch(query)}
+            onPressEnter={() => {
+              setIsOpen(false)
+              if (selectedIndex < 0) onSearch(query)
+            }}
             placeholder="Search tracks, artists, or paste YouTube/Spotify link..."
           />
         </div>

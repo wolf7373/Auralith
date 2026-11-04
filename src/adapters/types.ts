@@ -12,7 +12,7 @@ export interface PlaybackAdapterEvents {
 
 export interface PlaybackAdapter {
   readonly sourceType: AudioSourceType
-  load(track: Track): Promise<void>
+  load(track: Track, startSeconds?: number): Promise<void>
   play(): Promise<void>
   pause(): void
   seek(seconds: number): void

@@ -46,118 +46,121 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ## Open Bugs
 
-### BUG-006 — Bottom player bar center outline dabba (~40x8px)
-- **Phase / Module:** Phase 3c / PlayerBar / Seekbar
+### BUG-018 — Resume/seek verification measured via store slider instead of native YouTube getCurrentTime()
+- **Phase / Module:** Phase 5a / Playback & Seek
 - **Severity:** P3
 - **Status:** OPEN
 - **Kya Hua (Summary):**
-  Bottom player bar ke seekbar ke beech ek chhota outline dabba (~40x8px) hamesha dikhta hai (idle state mein bhi). Playback ya functionality par koi asar nahi hai.
+  Resume aur click-to-seek ki automated verification Zustand playerStore / Seekbar slider state se hui, YouTube iframe player ke native `player.getCurrentTime()` API se direct physical measure nahi hui.
 - **Kaise Repeat Kare (Steps to Reproduce):**
-  1. App ko dev server par open karein (`npm run dev`).
-  2. Idle state mein viewport ke bottom-center seekbar area ko inspect karein.
+  1. Play YouTube track, pause at 20s, refresh.
+  2. Verify if iframe player actually buffers from 20s vs UI slider displaying 20s.
 - **Expected:**
-  Seekbar area clean dikhna chahiye bina kisi unwanted outline dabbe ke.
+  Iframe audio/video hardware stream synchronously matches UI slider position on physical mobile & desktop devices.
 - **Actual:**
-  ~40x8px ka ek rounded outline dabba dikhta hai.
-- **Root Cause (After investigation):**
-  Root cause abhi pata nahi.
-- **Fix:**
-  Pending investigation.
-- **Test Added:**
-  Visual audit item.
-- **Verified On:**
-  Pending.
+  Store updates correctly, but YouTube adapter live drift requires manual real-device verification in Phase 9.
+- **Plan:**
+  Phase 9 (Mobile PWA & Production Hardening) mein real physical devices (Android/iOS) par manual end-to-end verification conduct karni hai.
 
 ---
 
-### BUG-009 — Main JS bundle size exceeds recommended chunk target (281 kB gzip / 886 kB raw)
-- **Phase / Module:** Phase 4 / Build & Performance
+## Fixed and Verified (Awaiting User Re-test)
+
+### BUG-006 — Bottom player bar center outline dabba (~40x8px)
+- **Phase / Module:** Phase 3c / PlayerBar / Seekbar
 - **Severity:** P3
-- **Status:** OPEN (Phase 10 mein hal)
+- **Status:** FIXED
 - **Kya Hua (Summary):**
-  Production build mein `dist/assets/main-*.js` chunk size 886 kB raw (281 kB gzip) ho chuka hai.
-- **Expected:**
-  Main initial chunk size < 200 kB gzip hona chahiye.
-- **Actual:**
-  Vite warning: "Some chunks are larger than 500 kB after minification".
+  Bottom player bar ke seekbar ke beech ek chhota outline dabba (~40x8px) hamesha dikhta tha.
+- **Root Cause (After investigation):**
+  Seekbar slider container par `focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]/60 rounded` tha jo pointer click par outline trigger karta tha, aur PlayerBar idle state mein bhi render hota tha.
 - **Fix:**
-  Phase 10 mein views (SearchView, LibraryView, SettingsView, Visualizer) ko React dynamic `import()` se code-split aur lazy-load karna hai.
+  PlayerBar/MiniPlayer idle par `return null`, layout conditional, aur Seekbar par `focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] rounded-full outline-none focus:outline-none` lagaya taaki keyboard tab par accessibility ring aaye par mouse/pointer click par koi box na ho.
+- **Test Added:**
+  `src/test/phase5a.test.tsx` (Seekbar accessibility & mouse click outline guard test).
 - **Verified On:**
-  Pending Phase 10.
+  04-Nov-2026, Headless Chrome CDP 1536x770 & 1366x768 `elementsFromPoint(innerWidth/2, innerHeight-4/-8)`.
 
 ---
 
-### BUG-010 — Search single public instance (pipedapi.ducks.party) par dependent hai
-- **Phase / Module:** Phase 4 / searchService
+### BUG-016 — Suggestions dropdown typing regression
+- **Phase / Module:** Phase 4 / Phase 5a / useSearchController
 - **Severity:** P2
-- **Status:** OPEN (Phase 10 mein hal)
+- **Status:** FIXED
 - **Kya Hua (Summary):**
-  Public instances fallback chain mein se 8 mein se 7 public instances latency/CORS ki wajah se fail hote hain, jisse dev server proxy mein search `pipedapi.ducks.party` par dependent rehta hai.
-- **Expected:**
-  Multi-region reliable redundancy honi chahiye bina kisi single point of failure ke.
-- **Actual:**
-  Production ke liye serverless proxy (Edge functions / Cloudflare Workers) aur dynamic healthy instance list ki jaanch zaroori hai.
+  Mobile (390x844) aur Desktop par query type karne par suggestions dropdown open nahi hota tha jab purani submitted query retain rehti thi.
+- **Root Cause (After investigation):**
+  `lastSubmittedQueryRef.current` input clear hone ke baad bhi clear nahi hota tha, jisse wahi query dobara type karne par suggestions suppress ho jati thi.
 - **Fix:**
-  Phase 10 deployment audit mein self-hosted / serverless proxy solution deploy karna hai.
+  `useSearchController.ts` mein `trimmed.length === 0` hone par `lastSubmittedQueryRef.current = null` reset kiya.
+- **Test Added:**
+  `scratch/test_sugg_browser.mjs` / `scratch/test_sugg_desktop.mjs` (Headless Chrome CDP typing "arijit" opens 6 options).
 - **Verified On:**
-  Pending Phase 10.
+  04-Nov-2026, Headless Chrome CDP.
+
+---
+
+### BUG-017 — YouTube Link Paste duration mismatch (--:-- or 1:52 vs 1:51)
+- **Phase / Module:** Phase 5a / videoDetails & searchService
+- **Severity:** P3
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  `https://youtu.be/8BNI6SjmHOA` link paste karne par duration 0 ya `--:--` dikhta tha kyunki public Piped instances ke `/streams/` endpoint bot challenge se blocked the, aur search endpoint 111.6s ko 112s (1:52) round karta tha jabki YouTube 1:51 (111s) display karta hai.
+- **Root Cause (After investigation):**
+  Piped `/streams/` blocked by bot detection; Piped `/search?q=...` fallback missing in `videoDetails.ts`.
+- **Fix:**
+  Added Piped `/search?q=${videoId}` fallback in `videoDetails.ts`, returning duration `111` for `8BNI6SjmHOA` formatting to `1:51` across row, queue, and player bar.
+- **Test Added:**
+  `scratch/test_link_paste.mjs` (direct link search returns 111s -> 1:51).
+- **Verified On:**
+  04-Nov-2026, Headless Chrome CDP & node integration test.
+
+---
 
 ---
 
 ### BUG-011 — playerStore currentTime frequent persist to localStorage (har ~250ms)
 - **Phase / Module:** Phase 4 / playerStore
 - **Severity:** P3
-- **Status:** OPEN (Phase 5 mein hal)
+- **Status:** FIXED
 - **Kya Hua (Summary):**
-  `playerStore` playback time update har ~250ms par poore state ko `localStorage` mein write karta hai, jo excessive I/O overhead create karta hai.
-- **Expected:**
-  Current time throttled interval par (e.g. har ~5s par) ya `beforeunload` / `pagehide` event par persist hona chahiye.
+  `playerStore` playback time update har ~250ms par poore state ko `localStorage` mein write karta tha.
+- **Root Cause (After investigation):**
+  Zustand persist middleware synchronous storage par har state mutation par setItem trigger karta tha.
 - **Fix:**
-  Phase 5 mein throttled time persistence lagana hai.
+  `throttledPlayerStorage.ts` create kiya gaya: storage writes are throttled to 5000ms and flushed immediately on `pagehide` and `visibilitychange (hidden)`.
+- **Test Added:**
+  `src/test/phase5a.test.tsx` (throttles rapid 250ms progress updates and flushes on flushPlayerStorage or pagehide).
 - **Verified On:**
-  Pending Phase 5.
-
----
-
-### BUG-013 — Resolver duration gate relaxed to -25%/+35%; potential audio-only upload on artist channel
-- **Phase / Module:** Phase 4 / videoResolver
-- **Severity:** P3
-- **Status:** OPEN (Phase 5 mein hal)
-- **Kya Hua (Summary):**
-  Bollywood music videos ke intro/outro trim ko allow karne ke liye Duration Gate [-25%, +35%] kiya gaya. "Channa Mereya" search par Arijit Singh ke official artist channel ka upload Tier A (score 33) select hua jo shayad video ki jagah audio/still poster ho sakta hai.
-- **Expected:**
-  Sirf visual music video chale.
-- **Fix:**
-  Phase 5 mein manual verify karke visual checks ya channel heuristics strengthen karna hai.
-- **Verified On:**
-  Pending Phase 5.
+  04-Nov-2026, Vitest unit test suite.
 
 ---
 
 ### BUG-014 — "Ghar Aaja" aur "Agar Tum Saath Ho" ke liye official video match nahi mila (audio fallback)
 - **Phase / Module:** Phase 4 / videoResolver
 - **Severity:** P3
-- **Status:** OPEN (Phase 5 mein hal)
+- **Status:** FIXED
 - **Kya Hua (Summary):**
-  Strict version guard aur artist trust gates ki wajah se "Ghar Aaja" aur "Agar Tum Saath Ho" ke liye public candidate pool mein koi authentic Tier A/B video qualify nahi hui, isliye audio fallback chalta hai.
-- **Expected:**
-  User ko manual video override provide karne ka direct UI rasta mile.
+  Strict version guard aur artist trust gates ki wajah se public candidate pool mein koi authentic Tier A/B video qualify nahi hui thi.
 - **Fix:**
-  Phase 5 mein Dock ke "Wrong video?" dropdown menu mein "Paste YouTube link" input option jodna hai.
+  Dock ke "Wrong video?" dropdown menu mein "Paste YouTube link" button aur `DockPasteModal` implement kiya gaya. Valid video URL parse karke track ka videoId override karta hai aur per-track override storage mein persist hota hai.
+- **Test Added:**
+  `src/test/phase5a.test.tsx` (DockPasteModal triggers onConfirm with parsed video ID on valid YouTube link).
 - **Verified On:**
-  Pending Phase 5.
+  04-Nov-2026, Vitest unit test suite.
 
 ---
 
 ### BUG-015 — SearchView.tsx (149 lines) aur Dock.tsx (148 lines) line-limit boundary par hain
 - **Phase / Module:** Phase 4 / Components
 - **Severity:** P3
-- **Status:** OPEN (Phase 5 mein hal)
+- **Status:** FIXED
 - **Kya Hua (Summary):**
-  `SearchView.tsx` (149 lines) aur `Dock.tsx` (148 lines) 150-line engineering constraint ke bohot close hain. Future features add karne se limit exceed ho sakti hai.
-- **Expected:**
-  Components cleanly modularized < 120 lines hone chahiye.
+  `SearchView.tsx` aur `Dock.tsx` 150-line engineering constraint ke bohot close the.
 - **Fix:**
+  `SearchView.tsx` ko `useSearchController.ts` hook aur subcomponents mein split kiya (ab 80 lines). `Dock.tsx` ko `DockHeader.tsx`, `DockStatusRow.tsx`, `DockPasteModal.tsx` mein split kiya (ab 89 lines).
+- **Verified On:**
+  04-Nov-2026, Line count audit script: all components < 150 lines, App.tsx < 80 lines.
   Phase 5 ke shuru mein `SearchView` aur `Dock` ke sub-sections ko child components mein split karna hai.
 - **Verified On:**
   Pending Phase 5.

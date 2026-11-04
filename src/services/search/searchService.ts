@@ -5,6 +5,7 @@ import { queryInvidiousInstance } from './invidiousProvider'
 import { queryYouTubeDataApi } from './youtubeApiProvider'
 import { filterAndDedupeResults, type RawTrackCandidate } from './filter'
 import { parseLinkUrl, fetchPlaylistTracks, fetchSpotifyTrackMeta } from './linkParser'
+import { fetchVideoDetails } from './videoDetails'
 import { normalizeQuery, rerankByRelevance } from './fuzzy'
 import { fetchSearchSuggestions } from './suggestionsService'
 
@@ -63,11 +64,12 @@ export async function executeSearch(
   if (parsed.type === 'rejected') throw new Error(parsed.message || 'Link not supported')
   if (parsed.type === 'error') throw new Error(parsed.message || 'Invalid link or search query')
   if (parsed.type === 'video' && parsed.videoId) {
+    const details = await fetchVideoDetails(parsed.videoId)
     const single: SearchResult = {
       id: `yt-${parsed.videoId}`,
-      title: 'YouTube Track',
-      artist: 'YouTube Video',
-      duration: 180,
+      title: details?.title || 'YouTube video',
+      artist: details?.author || 'YouTube video',
+      duration: details?.duration && details.duration > 0 ? details.duration : 0,
       sourceType: 'youtube',
       youtubeVideoId: parsed.videoId,
       thumbnailUrl: `https://i.ytimg.com/vi/${parsed.videoId}/mqdefault.jpg`,

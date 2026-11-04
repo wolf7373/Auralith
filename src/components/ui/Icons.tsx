@@ -32,5 +32,7 @@ export {
   Shuffle,
   Repeat,
   MoreVertical,
+  Loader2,
+  Check,
 } from 'lucide-react'
 

@@ -26,7 +26,8 @@
 | **Phase 3b** | Motion & Polish Layer | APPROVED |
 | **Phase 3c** | Apply Design | APPROVED |
 | **Phase 4** | Search & Provider Fallback Chain | APPROVED |
-| **Phase 5** | Synced Lyrics & Queue Controls | NOT STARTED |
+| **Phase 5a** | Synced Lyrics & Cleanup | APPROVED |
+| **Phase 5b** | Queue Controls & Playback Polish (shuffle, repeat, previous, sleep timer, crossfade) | NOT STARTED |
 | **Phase 6** | Library & Offline Vault (IndexedDB) | NOT STARTED |
 | **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |
 | **Phase 8** | 3D Visualizer Studio (Three.js) | NOT STARTED |
@@ -114,12 +115,17 @@
 
 ---
 
-### Phase 5 — Synced Lyrics & Queue Controls
-*Scope:* LRCLIB lyrics integration, title sanitization, auto-scroll & click-to-seek, Queue store, Shuffle/Repeat logic, Sleep timer, Local crossfade.
+### Phase 5a — Synced Lyrics & Cleanup
+*Scope:* SearchView & Dock modular splitting, throttled currentTime persistence, Paste YouTube link override, LRCLIB client & title cleaner, LRC parser & binary search active line index, lyricsStore with caching & generation tokens, shared LyricsView with auto-scroll & click-to-seek, sync offset adjustment, and contrast compliance.
 - [ ] 3 alag-alag tracks ke liye synced lyrics screen par line-by-line highlight aur scroll hoti hain.
 - [ ] Lyrics ki kisi bhi line par click karne par audio us exact timestamp par seek hota hai.
 - [ ] Fast track skip (10 baar quickly) karne par current song ki hi lyrics render hoti hain, stale data overwrite nahi hota.
 - [ ] Gaane ki lyrics na milne par "Lyrics unavailable" message dikhta hai, playback normal chalta hai.
+
+---
+
+### Phase 5b — Queue Controls & Playback Polish
+*Scope:* Queue store, Shuffle/Repeat logic, Previous button behavior, Sleep timer, Local crossfade.
 - [ ] Queue mein tracks add, delete, reorder aur drag-and-drop smooth hai.
 - [ ] Shuffle mode ek complete cycle mein kisi track ko repeat nahi karta; Repeat off/all/one strictly follow hota hai.
 - [ ] Previous button: > 3 seconds chal chuka ho to restart kare, warna previous song par jaye.

@@ -1,14 +1,15 @@
 import { DEFAULT_SEARCH_INSTANCES } from './instances'
 
-export const ALLOWED_HOSTS = new Set(
-  DEFAULT_SEARCH_INSTANCES.map((inst) => {
+export const ALLOWED_HOSTS = new Set([
+  ...DEFAULT_SEARCH_INSTANCES.map((inst) => {
     try {
       return new URL(inst.url).hostname.toLowerCase()
     } catch {
       return ''
     }
-  }).filter(Boolean)
-)
+  }).filter(Boolean),
+  'lrclib.net',
+])
 
 /**
  * Validates that an upstream proxy target URL belongs strictly to known
@@ -33,10 +34,13 @@ export function isAllowedProxyTarget(target: string): boolean {
       pathname.startsWith('/streams/') ||
       pathname === '/api/v1/search' ||
       pathname.startsWith('/api/v1/search/') ||
-      pathname.startsWith('/api/v1/videos/')
+      pathname.startsWith('/api/v1/videos/') ||
+      pathname === '/api/get' ||
+      pathname === '/api/search'
 
     return isAllowedPath
   } catch {
     return false
   }
 }
+

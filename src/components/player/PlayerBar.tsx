@@ -44,6 +44,8 @@ export function PlayerBar({
     }
   }
 
+  if (!currentTrack) return null
+
   return (
     <footer
       className="hidden md:grid grid-cols-[1fr_auto_1fr] h-[88px] px-6 bg-[var(--bg-base)]/90 backdrop-blur-xl border-t border-[var(--border-subtle)] items-center gap-4 z-40 select-none"

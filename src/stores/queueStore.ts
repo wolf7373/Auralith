@@ -15,6 +15,7 @@ interface QueueState {
   setUpcomingQueue: (tracks: Track[]) => void
   setCurrentIndex: (index: number) => void
   updateTrackMeta: (id: string, meta: { title?: string; artist?: string }) => void
+  updateTrackDuration: (id: string, duration: number) => void
   next: () => Track | null
   clearQueue: () => void
 }
@@ -68,6 +69,14 @@ export const useQueueStore = create<QueueState>()(
                   ...(meta.title ? { title: meta.title } : {}),
                   ...(meta.artist ? { artist: meta.artist } : {}),
                 }
+              : t
+          ),
+        })),
+      updateTrackDuration: (id, duration) =>
+        set((state) => ({
+          queue: state.queue.map((t) =>
+            t.id === id || (t.youtubeVideoId && t.youtubeVideoId === id)
+              ? { ...t, duration }
               : t
           ),
         })),
