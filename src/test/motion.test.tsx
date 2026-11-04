@@ -105,7 +105,7 @@ describe('Phase 3b Motion & Polish Tests', () => {
 
   // 5. extractDominantColor returns fallback safely for null or invalid input
   it('extractDominantColor returns fallback color safely for null or empty input', async () => {
-    const fallbackColor = 'rgba(124, 92, 255, 0.18)'
+    const fallbackColor = 'rgba(123, 97, 255, 0.25)'
 
     const nullResult = await extractDominantColor(null)
     expect(nullResult).toBe(fallbackColor)
@@ -145,7 +145,7 @@ describe('Phase 3b Motion & Polish Tests', () => {
     expect(screen.getByText('Aurora Night')).toBeInTheDocument()
 
     render(<Queue />)
-    expect(screen.getByText(/Queue is empty/i)).toBeInTheDocument()
+    expect(screen.getByText(/No upcoming tracks in queue/i)).toBeInTheDocument()
   })
 
   // 8. Seekbar renders with tabular-nums and accessibility label

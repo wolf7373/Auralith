@@ -12,7 +12,7 @@ export function EqualizerIndicator() {
       {[0.4, 0.8, 0.5, 0.9].map((height, i) => (
         <motion.span
           key={i}
-          className="w-0.5 bg-[#7C5CFF] rounded-full"
+          className="w-0.5 bg-[var(--accent-primary)] rounded-full"
           animate={
             isPlaying
               ? {

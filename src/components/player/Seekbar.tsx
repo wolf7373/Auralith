@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
-import { Slider } from '../ui'
+import { useUIStore } from '../../stores/uiStore'
 
 function formatTime(seconds: number): string {
   if (!isFinite(seconds) || seconds < 0) return '0:00'
@@ -12,45 +12,126 @@ function formatTime(seconds: number): string {
 export function Seekbar() {
   const currentTime = usePlayerStore((s) => s.currentTime)
   const duration = usePlayerStore((s) => s.duration)
+  const isPlaying = usePlayerStore((s) => s.isPlaying)
   const seek = usePlayerStore((s) => s.seek)
+  const isLowTier = useUIStore((s) => s.performanceTier === 'low')
 
   const [isDragging, setIsDragging] = useState(false)
-  const [dragValue, setDragValue] = useState(0)
+  const [dragTime, setDragTime] = useState(0)
+  const trackRef = useRef<HTMLDivElement>(null)
 
-  const displayTime = isDragging ? dragValue : currentTime
+  const clampedCurrent = duration > 0 ? Math.min(currentTime, duration) : currentTime
+  const displayTime = isDragging ? dragTime : clampedCurrent
   const max = duration > 0 ? duration : 100
+  const progressPercent = Math.max(0, Math.min(100, (displayTime / max) * 100))
+  const showWave = isPlaying && !isLowTier
 
-  const handleChange = (val: number) => {
+  const calculateTimeFromPointer = useCallback(
+    (clientX: number): number => {
+      if (!trackRef.current || duration <= 0) return 0
+      const rect = trackRef.current.getBoundingClientRect()
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
+      return ratio * duration
+    },
+    [duration]
+  )
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (duration <= 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
     setIsDragging(true)
-    setDragValue(val)
+    const newTime = calculateTimeFromPointer(e.clientX)
+    setDragTime(newTime)
   }
 
-  const handleChangeComplete = (val: number) => {
-    setIsDragging(false)
-    seek(val)
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging || duration <= 0) return
+    const newTime = calculateTimeFromPointer(e.clientX)
+    setDragTime(newTime)
   }
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging) return
+    const commitTime = calculateTimeFromPointer(e.clientX)
+    setIsDragging(false)
+    seek(commitTime)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (duration <= 0) return
+    const step = 5
+    let newTime = displayTime
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') newTime = Math.max(0, displayTime - step)
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') newTime = Math.min(duration, displayTime + step)
+    else if (e.key === 'Home') newTime = 0
+    else if (e.key === 'End') newTime = duration
+    else return
+    e.preventDefault()
+    seek(newTime)
+  }
+
+  const waveD = 'M 0 6 Q 10 0, 20 6 T 40 6 T 60 6 T 80 6 T 100 6 T 120 6 T 140 6 T 160 6 T 180 6 T 200 6 T 220 6 T 240 6 T 260 6 T 280 6 T 300 6 T 320 6 T 340 6 T 360 6 T 380 6 T 400 6 T 420 6 T 440 6 T 460 6 T 480 6 T 500 6 T 520 6 T 540 6 T 560 6 T 580 6 T 600 6'
 
   return (
-    <div className="flex items-center gap-3 w-full max-w-xl">
-      <span className="text-xs text-neutral-400 tabular-nums w-10 text-right select-none">
+    <div className="flex items-center gap-3 w-full max-w-xl select-none group">
+      <span className="text-xs text-[var(--text-secondary)] tabular-nums w-10 text-right font-medium">
         {formatTime(displayTime)}
       </span>
-      <div className="flex-1">
-        <Slider
-          value={displayTime}
-          min={0}
-          max={max}
-          step={0.5}
-          disabled={duration <= 0}
-          tooltip={{
-            formatter: (v) => formatTime(v ?? 0),
+
+      <div
+        ref={trackRef}
+        role="slider"
+        tabIndex={0}
+        aria-label="Track seekbar"
+        aria-valuemin={0}
+        aria-valuemax={max}
+        aria-valuenow={Math.round(displayTime)}
+        aria-valuetext={`${formatTime(displayTime)} of ${formatTime(duration)}`}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={() => setIsDragging(false)}
+        onKeyDown={handleKeyDown}
+        className="relative flex-1 h-6 flex items-center cursor-pointer outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]/60 rounded"
+      >
+        {/* Background track */}
+        <div className="relative w-full h-1 bg-[var(--border-subtle)] rounded-full overflow-hidden">
+          {/* Played progress fill */}
+          <div
+            className="h-full bg-gradient-to-r from-[var(--color-primary)] to-[var(--accent-primary)] rounded-full transition-[width] duration-75"
+            style={{ width: `${progressPercent}%` }}
+          />
+        </div>
+
+        {/* Wavy SVG overlay in playing mode */}
+        {showWave && (
+          <div
+            className="absolute inset-0 pointer-events-none flex items-center overflow-hidden"
+            style={{ clipPath: `inset(0 ${100 - progressPercent}% 0 0)` }}
+          >
+            <svg
+              className="w-[600px] h-3 animate-wave stroke-[var(--color-primary)] flex-shrink-0"
+              viewBox="0 0 600 12"
+              fill="none"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            >
+              <path d={waveD} />
+            </svg>
+          </div>
+        )}
+
+        {/* Thumb Knob */}
+        <div
+          className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[var(--text-primary)] border-2 border-[var(--accent-primary)] shadow-sm transition-transform duration-100 ease-out pointer-events-none group-hover:scale-125"
+          style={{
+            left: `calc(${progressPercent}% - 7px)`,
+            transform: isDragging ? 'translateY(-50%) scale(1.3)' : undefined,
           }}
-          onChange={handleChange}
-          onChangeComplete={handleChangeComplete}
-          ariaLabel="Track seekbar"
         />
       </div>
-      <span className="text-xs text-neutral-500 tabular-nums w-10 select-none">
+
+      <span className="text-xs text-[var(--text-muted)] tabular-nums w-10 font-medium">
         {formatTime(duration)}
       </span>
     </div>
@@ -59,4 +140,3 @@ export function Seekbar() {
 
 // Backwards compatibility alias
 export const SeekSlider = Seekbar
-

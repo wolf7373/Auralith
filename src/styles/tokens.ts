@@ -54,20 +54,23 @@ export const blurTokens = {
 
 // Elevation Tokens (4 levels, dynamic shadows with artwork accent)
 export const elevationTokens = {
-  level1: '0 2px 8px -2px var(--accent-glow-subtle, rgba(124, 92, 255, 0.12)), 0 1px 3px 0 rgba(0, 0, 0, 0.4)',
-  level2: '0 4px 16px -4px var(--accent-glow, rgba(124, 92, 255, 0.2)), 0 2px 6px -1px rgba(0, 0, 0, 0.5)',
-  level3: '0 8px 24px -6px var(--accent-glow, rgba(124, 92, 255, 0.25)), 0 4px 12px -2px rgba(0, 0, 0, 0.6)',
-  level4: '0 16px 40px -8px var(--accent-glow-strong, rgba(124, 92, 255, 0.35)), 0 8px 20px -4px rgba(0, 0, 0, 0.7)',
+  level1: '0 2px 8px -2px var(--accent-glow-subtle, rgba(123, 97, 255, 0.12)), 0 1px 3px 0 rgba(0, 0, 0, 0.4)',
+  level2: '0 4px 16px -4px var(--accent-glow, rgba(123, 97, 255, 0.2)), 0 2px 6px -1px rgba(0, 0, 0, 0.5)',
+  level3: '0 8px 24px -6px var(--accent-glow, rgba(123, 97, 255, 0.25)), 0 4px 12px -2px rgba(0, 0, 0, 0.6)',
+  level4: '0 16px 40px -8px var(--accent-glow-strong, rgba(123, 97, 255, 0.35)), 0 8px 20px -4px rgba(0, 0, 0, 0.7)',
 } as const
 
-// Motion Tokens (fast 200ms, base 300ms, slow 500ms; easing cubic-bezier(0.16, 1, 0.3, 1); spring stiffness 300, damping 24)
+// Motion Tokens (instant 100ms, fast 200ms, base 300ms, slow 500ms, cinematic 800ms)
 export const motionTokens = {
   duration: {
+    instant: 0.1,
     fast: 0.2,
     base: 0.3,
     slow: 0.5,
+    cinematic: 0.8,
   },
   easing: [0.16, 1, 0.3, 1] as const,
+  overshootEasing: [0.34, 1.56, 0.64, 1] as const,
   spring: {
     stiffness: 300,
     damping: 24,
@@ -80,28 +83,30 @@ export const motionTokens = {
 
 // Theme Slots (v1 dark active, amoled and light token slots defined for future toggle)
 export const themeSlots = {
-  dark: '#0B0B10',
+  dark: '#0B0A12',
   amoled: '#000000',
-  light: '#F7F7FA',
+  light: '#F4F1FA',
 } as const
 
-// Color Tokens (Dark glass + Aurora accent)
+// Color Tokens (Real design values: background #0B0A12, surface #1A1726, border #3A3550, primary #FF5C8A, accent #7B61FF fallback, success #3DD6C6, text-primary #F4F1FA, text-secondary #CFC8E0)
 export const colorTokens = {
-  bgBase: '#0B0B10',
-  bgSurface: '#12121A',
-  bgElevated: '#181824',
-  bgGlass: 'rgba(18, 18, 26, 0.75)',
-  borderSubtle: 'rgba(255, 255, 255, 0.08)',
-  borderHover: 'rgba(255, 255, 255, 0.16)',
-  textPrimary: '#F7F7FA',
-  textSecondary: '#A1A1B2',
-  textMuted: '#6B6B7F',
-  accentPrimary: '#7C5CFF',
-  accentHover: '#6845EF',
-  accentGlow: 'rgba(124, 92, 255, 0.25)',
-  accentGlowSubtle: 'rgba(124, 92, 255, 0.12)',
-  accentGlowStrong: 'rgba(124, 92, 255, 0.35)',
-  error: '#ef4444',
+  bgBase: '#0B0A12',
+  bgSurface: '#1A1726',
+  bgElevated: '#242036',
+  bgGlass: 'rgba(26, 23, 38, 0.75)',
+  borderSubtle: '#3A3550',
+  borderHover: 'rgba(207, 200, 224, 0.25)',
+  textPrimary: '#F4F1FA',
+  textSecondary: '#CFC8E0',
+  textMuted: '#8D87A0',
+  primary: '#FF5C8A',
+  accentPrimary: '#7B61FF',
+  accentHover: '#684EF2',
+  accentGlow: 'rgba(123, 97, 255, 0.25)',
+  accentGlowSubtle: 'rgba(123, 97, 255, 0.12)',
+  accentGlowStrong: 'rgba(123, 97, 255, 0.35)',
+  success: '#3DD6C6',
+  error: '#FF5C8A',
   warning: '#f59e0b',
 } as const
 

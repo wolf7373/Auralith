@@ -1,4 +1,4 @@
-const DEFAULT_GLOW = 'rgba(124, 92, 255, 0.18)'
+const DEFAULT_GLOW = 'rgba(123, 97, 255, 0.25)'
 
 export async function extractDominantColor(imageUrl?: string | null): Promise<string> {
   if (!imageUrl || typeof window === 'undefined') {
@@ -31,8 +31,8 @@ export async function extractDominantColor(imageUrl?: string | null): Promise<st
           ctx.drawImage(img, 0, 0, size, size)
           const data = ctx.getImageData(0, 0, size, size).data
 
-          let bestR = 124
-          let bestG = 92
+          let bestR = 123
+          let bestG = 97
           let bestB = 255
           let maxScore = -1
 

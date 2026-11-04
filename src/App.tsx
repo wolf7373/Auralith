@@ -18,7 +18,7 @@ export function App() {
 
   return (
     <AppConfigProvider>
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-[#0B0B10] text-[#F7F7FA] font-sans antialiased relative">
+      <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans antialiased relative">
         <AmbientBackground />
 
         {/* Desktop 3-Column Workspace / Mobile View */}
@@ -53,13 +53,15 @@ export function App() {
         {/* Mobile Bottom Navigation (<768px) */}
         <MobileNavBar />
 
-        {/* Mobile Fullscreen Now Playing Drawer */}
-        <NowPlayingDrawer
-          open={isDrawerOpen}
-          onOpenChange={setIsDrawerOpen}
-          isVideoMode={isVideoMode}
-          onToggleVideoMode={toggleVideoMode}
-        />
+        {/* Mobile/Desktop Now Playing Drawer */}
+        {isDrawerOpen && (
+          <NowPlayingDrawer
+            open={isDrawerOpen}
+            onOpenChange={setIsDrawerOpen}
+            isVideoMode={isVideoMode}
+            onToggleVideoMode={toggleVideoMode}
+          />
+        )}
       </div>
     </AppConfigProvider>
   )

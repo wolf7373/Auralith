@@ -176,6 +176,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
    - Firefox aur Brave mobile pe YouTube video background mein chalta raha (user ne dono par verify kiya).
    - PWA install ka test local IP/HTTP par nahi ho sakta (HTTPS chahiye), isliye Phase 9 mein deployed HTTPS link par hoga. iPhone testing abhi skipped.
 6. **YouTube Hidden Player Container & Browser Autoplay:** YouTube player container offscreen/1px hone par browsers awaaz rok dete hain. Abhi workaround: container 200x112 par screen ke andar, opacity 0.001, z-index -1. Ye jugaad fragile hai aur YouTube ki official minimum player size (200x200) se chhota hai. Personal use ke liye accepted. Agar background audio kabhi ruke to pehle 200x200 try karo.
+7. **Lyrics Inactive Line Contrast:** Lyrics ki inactive line ka contrast abhi 2.74:1 hai (dim design). Phase 5 mein asli lyrics ke saath 3:1 tak badhana hai.
 
 ---
 

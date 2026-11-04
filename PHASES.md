@@ -24,6 +24,7 @@
 | **Phase 2** | Playback Engine & Adapter Architecture | APPROVED |
 | **Phase 3** | Core UI Shell & Responsive Layout | APPROVED |
 | **Phase 3b** | Motion & Polish Layer | APPROVED |
+| **Phase 3c** | Apply Design | APPROVED |
 | **Phase 4** | Search & Provider Fallback Chain | NOT STARTED |
 | **Phase 5** | Synced Lyrics & Queue Controls | NOT STARTED |
 | **Phase 6** | Library & Offline Vault (IndexedDB) | NOT STARTED |

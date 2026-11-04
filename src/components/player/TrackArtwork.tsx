@@ -1,0 +1,67 @@
+import { useState, useEffect } from 'react'
+import type { Track } from '../../types'
+import { getTrackArtwork, type ArtworkSize } from '../../utils/trackArtwork'
+import { Music } from '../ui'
+
+export interface TrackArtworkProps {
+  track?: Partial<Track> | null
+  thumbnailUrl?: string
+  alt?: string
+  className?: string
+  iconSize?: 'sm' | 'md' | 'lg'
+  size?: ArtworkSize
+}
+
+export function TrackArtwork({
+  track,
+  thumbnailUrl,
+  alt = '',
+  className = '',
+  iconSize = 'md',
+  size = 'mq',
+}: TrackArtworkProps) {
+  const initialUrl = track ? getTrackArtwork(track, size) : thumbnailUrl
+  const [imgSrc, setImgSrc] = useState<string | undefined>(initialUrl)
+  const [hasError, setHasError] = useState(false)
+
+  // Reset loaded/error state immediately whenever track identity or url changes
+  const trackKey = track?.id || track?.youtubeVideoId || thumbnailUrl
+  useEffect(() => {
+    const nextUrl = track ? getTrackArtwork(track, size) : thumbnailUrl
+    setImgSrc(nextUrl)
+    setHasError(false)
+  }, [trackKey, size, track, thumbnailUrl])
+
+  const handleError = () => {
+    if (imgSrc?.includes('/hq720.jpg')) {
+      // Fallback from hq720 to mqdefault (16:9)
+      setImgSrc(imgSrc.replace('/hq720.jpg', '/mqdefault.jpg'))
+    } else if (imgSrc?.includes('/mqdefault.jpg')) {
+      // Fallback from mqdefault to hqdefault
+      setImgSrc(imgSrc.replace('/mqdefault.jpg', '/hqdefault.jpg'))
+    } else {
+      setHasError(true)
+    }
+  }
+
+  if (!imgSrc || hasError) {
+    const iconClass =
+      iconSize === 'sm' ? 'w-3.5 h-3.5' : iconSize === 'lg' ? 'w-8 h-8' : 'w-5 h-5'
+    return (
+      <div
+        className={`w-full h-full flex items-center justify-center bg-[var(--bg-elevated)] text-[var(--text-secondary)] ${className}`}
+      >
+        <Music className={iconClass} />
+      </div>
+    )
+  }
+
+  return (
+    <img
+      src={imgSrc}
+      alt={alt}
+      onError={handleError}
+      className={`w-full h-full object-cover scale-[1.02] ${className}`}
+    />
+  )
+}

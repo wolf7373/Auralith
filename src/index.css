@@ -3,21 +3,23 @@
 :root {
   --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  --bg-base: #0B0B10;
-  --bg-surface: #12121A;
-  --bg-elevated: #181824;
-  --bg-glass: rgba(18, 18, 26, 0.75);
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-hover: rgba(255, 255, 255, 0.16);
-  --text-primary: #F7F7FA;
-  --text-secondary: #A1A1B2;
-  --text-muted: #6B6B7F;
-  --accent-primary: #7C5CFF;
-  --accent-hover: #6845EF;
-  --accent-glow: rgba(124, 92, 255, 0.25);
-  --accent-glow-subtle: rgba(124, 92, 255, 0.12);
-  --accent-glow-strong: rgba(124, 92, 255, 0.35);
-  --error: #ef4444;
+  --bg-base: #0B0A12;
+  --bg-surface: #1A1726;
+  --bg-elevated: #242036;
+  --bg-glass: rgba(26, 23, 38, 0.75);
+  --border-subtle: #3A3550;
+  --border-hover: rgba(207, 200, 224, 0.25);
+  --text-primary: #F4F1FA;
+  --text-secondary: #CFC8E0;
+  --text-muted: #8D87A0;
+  --color-primary: #FF5C8A;
+  --accent-primary: #7B61FF;
+  --accent-hover: #684EF2;
+  --accent-glow: rgba(123, 97, 255, 0.25);
+  --accent-glow-subtle: rgba(123, 97, 255, 0.12);
+  --accent-glow-strong: rgba(123, 97, 255, 0.35);
+  --success: #3DD6C6;
+  --error: #FF5C8A;
   --warning: #f59e0b;
 
   --radius-sm: 8px;
@@ -53,6 +55,30 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Custom Dark Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-subtle) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-subtle);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
 #yt-player-container iframe {
   width: 100% !important;
   height: 100% !important;
@@ -72,6 +98,19 @@ body {
   to {
     transform: rotate(360deg);
   }
+}
+
+@keyframes wave-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-40px);
+  }
+}
+
+.animate-wave {
+  animation: wave-scroll 2s linear infinite;
 }
 
 /* Performance Tier Overrides */

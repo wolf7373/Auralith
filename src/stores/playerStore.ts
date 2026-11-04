@@ -23,6 +23,7 @@ interface PlayerState {
   setDuration: (duration: number) => void
   setVolume: (volume: number) => void
   setIsMuted: (isMuted: boolean) => void
+  updateTrackMeta: (id: string, meta: { title?: string; artist?: string }) => void
 
   // Playback control actions delegated to PlaybackAdapterManager
   playTrack: (track: Track) => Promise<void>
@@ -56,6 +57,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setIsMuted: (isMuted) => {
     set({ isMuted })
     playbackManager.setMuted(isMuted)
+  },
+  updateTrackMeta: (id, meta) => {
+    const current = get().currentTrack
+    if (current && current.id === id) {
+      set({
+        currentTrack: {
+          ...current,
+          ...(meta.title ? { title: meta.title } : {}),
+          ...(meta.artist ? { artist: meta.artist } : {}),
+        },
+      })
+    }
   },
 
   playTrack: async (track: Track) => {

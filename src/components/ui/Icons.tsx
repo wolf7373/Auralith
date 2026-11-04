@@ -23,5 +23,13 @@ export {
   AlertCircle,
   FileAudio,
   Radio,
+  Heart,
+  Settings,
+  GripVertical,
+  Disc,
+  Clock,
+  Download,
+  Shuffle,
+  Repeat,
 } from 'lucide-react'
 

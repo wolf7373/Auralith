@@ -11,6 +11,7 @@ interface QueueState {
   setQueue: (tracks: Track[]) => void
   addToQueue: (track: Track) => void
   setCurrentIndex: (index: number) => void
+  updateTrackMeta: (id: string, meta: { title?: string; artist?: string }) => void
   next: () => Track | null
   clearQueue: () => void
 }
@@ -22,14 +23,22 @@ export const useQueueStore = create<QueueState>((set, get) => ({
   repeatMode: 'off',
   setQueue: (queue) => set({ queue, currentIndex: queue.length > 0 ? 0 : -1 }),
   addToQueue: (track) =>
-    set((state) => {
-      const newQueue = [...state.queue, track]
-      return {
-        queue: newQueue,
-        currentIndex: state.currentIndex === -1 ? 0 : state.currentIndex,
-      }
-    }),
+    set((state) => ({
+      queue: [...state.queue, track],
+    })),
   setCurrentIndex: (currentIndex) => set({ currentIndex }),
+  updateTrackMeta: (id, meta) =>
+    set((state) => ({
+      queue: state.queue.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              ...(meta.title ? { title: meta.title } : {}),
+              ...(meta.artist ? { artist: meta.artist } : {}),
+            }
+          : t
+      ),
+    })),
   next: () => {
     const { queue, currentIndex } = get()
     if (currentIndex + 1 < queue.length) {

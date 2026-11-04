@@ -45,7 +45,52 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 ---
 
 ## Open Bugs
-*(None yet)*
+
+### BUG-006 — Bottom player bar center outline dabba (~40x8px)
+- **Phase / Module:** Phase 3c / PlayerBar / Seekbar
+- **Severity:** P3
+- **Status:** OPEN
+- **Kya Hua (Summary):**
+  Bottom player bar ke seekbar ke beech ek chhota outline dabba (~40x8px) hamesha dikhta hai (idle state mein bhi). Playback ya functionality par koi asar nahi hai.
+- **Kaise Repeat Kare (Steps to Reproduce):**
+  1. App ko dev server par open karein (`npm run dev`).
+  2. Idle state mein viewport ke bottom-center seekbar area ko inspect karein.
+- **Expected:**
+  Seekbar area clean dikhna chahiye bina kisi unwanted outline dabbe ke.
+- **Actual:**
+  ~40x8px ka ek rounded outline dabba dikhta hai.
+- **Root Cause (After investigation):**
+  Root cause abhi pata nahi.
+- **Fix:**
+  Pending investigation.
+- **Test Added:**
+  Visual audit item.
+- **Verified On:**
+  Pending.
+
+---
+
+### BUG-008 — Queued unplayed tracks show fallback title "YouTube video" due to browser CORS on oEmbed
+- **Phase / Module:** Phase 3c / Phase 4 / youtubeOEmbed
+- **Severity:** P3
+- **Status:** OPEN (Phase 4 mein hal)
+- **Kya Hua (Summary):**
+  Queue mein pade (abhi chale nahi) gaano ka title "YouTube video" aur artist "YouTube" dikhta hai kyunki YouTube public oEmbed endpoint browser direct client calls mein CORS block karta hai. Jab gaana chalta hai to YouTubeAdapter IFrame API se asli title update ho jata hai.
+- **Kaise Repeat Kare (Steps to Reproduce):**
+  1. Quick Play input se koi video URL ya ID enter karke "+ Queue" dabayein.
+  2. Queue tab kholein bina us track ko play kiye.
+- **Expected:**
+  Gaane ka asli title queue mein dikhe bina gaana chalaye.
+- **Actual:**
+  Browser CORS block ki wajah se fallback title "YouTube video" dikhta hai.
+- **Root Cause (After investigation):**
+  `https://www.youtube.com/oembed` does not return `Access-Control-Allow-Origin: *` headers for browser direct client fetches.
+- **Fix:**
+  Phase 4 search results & metadata pipeline se asli title aayega.
+- **Test Added:**
+  `src/test/phase3c.test.tsx` (Test 15 & 17 for graceful fallback on CORS block).
+- **Verified On:**
+  Pending (Phase 4 milestone).
 
 ---
 
@@ -180,6 +225,32 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
   Connected `activeError = inputError || playerError` and set `setInputError(err.message)` on catch.
 - **Test Added:**
   `src/adapters/__tests__/playback.test.ts` (test for playerStore error state).
+- **Verified On:**
+  Pending user verification.
+
+---
+
+### BUG-007 — addToQueue set currentIndex to 0 hiding first track from Up next
+- **Phase / Module:** Phase 3c / queueStore / Queue
+- **Severity:** P2
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  Home ke Sample Track cards ya Quick Play ke "+ Queue" dabane par dock ka "Up next (N)" count 0 hi rehta tha aur queue khali dikhti thi ("No upcoming tracks in queue").
+- **Kaise Repeat Kare (Steps to Reproduce):**
+  1. Empty queue state mein kisi sample track ke "+ Queue" button par click karein.
+  2. Dock ke "Up next" tab mein dekhein.
+- **Expected:**
+  Queue tab par "Up next (1)" dikhna chahiye aur added track list mein dikhna chahiye.
+- **Actual:**
+  "Up next (0)" dikhta tha aur track invisible rehta tha.
+- **Evidence / Output:**
+  `queueStore.getState().currentIndex` became 0 immediately upon adding track 1, causing `queue.slice(currentIndex + 1)` (`queue.slice(1)`) to evaluate to `[]`.
+- **Root Cause (After investigation):**
+  `addToQueue` contained `currentIndex: state.currentIndex === -1 ? 0 : state.currentIndex`. Setting `currentIndex` to 0 treated the first queued track as already current/played instead of upcoming.
+- **Fix:**
+  `addToQueue` ab `currentIndex` ko nahi chhedta, sirf `queue` array mein track append karta hai.
+- **Test Added:**
+  `src/test/phase3c.test.tsx` (Test 19: regression test for "+ Queue" updating count and Queue render, and `updateTrackMeta` preserving queue).
 - **Verified On:**
   Pending user verification.
 

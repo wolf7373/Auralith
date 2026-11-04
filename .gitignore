@@ -19,3 +19,7 @@ reference/
 
 # Spike folder
 spike/
+
+# Temp & scratch artifacts
+tmp/
+scratch/

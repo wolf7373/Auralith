@@ -1,5 +1,7 @@
 import type { Track, AudioSourceType, YTPlayer, YTPlayerState } from '../types'
 import type { PlaybackAdapter, PlaybackAdapterEvents } from './types'
+import { usePlayerStore } from '../stores/playerStore'
+import { useQueueStore } from '../stores/queueStore'
 
 export class YouTubeAdapter implements PlaybackAdapter {
   readonly sourceType: AudioSourceType = 'youtube'
@@ -8,6 +10,7 @@ export class YouTubeAdapter implements PlaybackAdapter {
   private readyPromise: Promise<void> | null = null
   private pollInterval: number | null = null
   private isDestroyed = false
+  private currentTrack: Track | null = null
 
   constructor() {
     // Eagerly pre-initialize YouTube player on browser load so it is ready before user click
@@ -113,6 +116,7 @@ export class YouTubeAdapter implements PlaybackAdapter {
 
     switch (state) {
       case 1: // PLAYING
+        this.extractMetadata()
         this.events?.onStateChange('playing')
         this.startPolling()
         break
@@ -121,6 +125,7 @@ export class YouTubeAdapter implements PlaybackAdapter {
         this.events?.onStateChange('paused')
         break
       case 3: // BUFFERING
+        this.extractMetadata()
         this.events?.onStateChange('loading')
         break
       case 0: // ENDED
@@ -130,8 +135,42 @@ export class YouTubeAdapter implements PlaybackAdapter {
         break
       case -1: // UNSTARTED
       case 5: // CUED
+        this.extractMetadata()
         this.stopPolling()
         break
+    }
+  }
+
+  private extractMetadata(): void {
+    if (this.isDestroyed || !this.player) return
+    try {
+      const data = (this.player as unknown as {
+        getVideoData?: () => { title?: string; author?: string; video_id?: string }
+      })?.getVideoData?.()
+      if (data?.title) {
+        const meta = {
+          title: data.title,
+          author: data.author || 'YouTube Stream',
+          videoId: data.video_id || this.currentTrack?.youtubeVideoId,
+        }
+        this.events?.onMetadata?.(meta)
+
+        // Only update currentTrack and queue if videoId strictly matches
+        if (
+          this.currentTrack &&
+          (!meta.videoId || this.currentTrack.youtubeVideoId === meta.videoId)
+        ) {
+          const trackId = this.currentTrack.id
+          usePlayerStore
+            .getState()
+            .updateTrackMeta(trackId, { title: meta.title, artist: meta.author })
+          useQueueStore
+            .getState()
+            .updateTrackMeta(trackId, { title: meta.title, artist: meta.author })
+        }
+      }
+    } catch {
+      // Ignore transient errors
     }
   }
 
@@ -195,11 +234,13 @@ export class YouTubeAdapter implements PlaybackAdapter {
       throw new Error('YouTubeAdapter: Player instance could not be initialized')
     }
 
+    this.currentTrack = track
     this.stopPolling()
 
     // STRICT RULE: Reuse existing singleton player and iframe; never recreate or destroy iframe
     try {
       this.player.loadVideoById(track.youtubeVideoId, 0)
+      this.extractMetadata()
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       throw new Error(`Failed to load YouTube video: ${msg}`)

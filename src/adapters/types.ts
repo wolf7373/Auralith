@@ -7,6 +7,7 @@ export interface PlaybackAdapterEvents {
   onTimeUpdate: (currentTime: number, duration: number) => void
   onEnded: () => void
   onError: (error: Error | string) => void
+  onMetadata?: (meta: { title: string; author: string; videoId?: string }) => void
 }
 
 export interface PlaybackAdapter {

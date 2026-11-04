@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-export type ActiveTab = 'home' | 'search' | 'library' | 'visualizer'
+export type ActiveTab = 'home' | 'search' | 'library' | 'visualizer' | 'settings'
 export type PerformanceTier = 'low' | 'medium' | 'high'
 
 const getDefaultPerformanceTier = (): PerformanceTier => {

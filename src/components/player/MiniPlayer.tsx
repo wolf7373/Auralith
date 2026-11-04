@@ -1,6 +1,7 @@
 import { usePlayerStore } from '../../stores/playerStore'
 import { useQueueStore } from '../../stores/queueStore'
-import { Play, Pause, SkipForward, Music, PressScale } from '../ui'
+import { Play, Pause, SkipForward, PressScale } from '../ui'
+import { TrackArtwork } from './TrackArtwork'
 
 interface MiniPlayerProps {
   onOpenNowPlaying?: () => void
@@ -35,13 +36,13 @@ export function MiniPlayer({ onOpenNowPlaying }: MiniPlayerProps) {
   return (
     <div
       onClick={onOpenNowPlaying}
-      className="md:hidden relative h-14 bg-[#12121A]/90 backdrop-blur-xl border-t border-white/5 px-4 flex items-center justify-between gap-3 cursor-pointer select-none z-30"
+      className="md:hidden relative h-14 bg-[var(--bg-surface)]/90 backdrop-blur-xl border-t border-[var(--border-subtle)] px-4 flex items-center justify-between gap-3 cursor-pointer select-none z-30"
       aria-label="Mobile Mini Player"
     >
       {/* Top accent seek line indicator */}
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/10">
+      <div className="absolute top-0 left-0 right-0 h-[2px] bg-[var(--border-subtle)]">
         <div
-          className="h-full bg-[#7C5CFF] transition-all duration-150"
+          className="h-full bg-[var(--color-primary)] transition-all duration-150"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
@@ -49,20 +50,22 @@ export function MiniPlayer({ onOpenNowPlaying }: MiniPlayerProps) {
       {/* Track Info */}
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <div
-          className="w-10 h-10 rounded-full bg-neutral-900 border border-white/10 flex-shrink-0 overflow-hidden flex items-center justify-center animate-[vinyl-spin_16s_linear_infinite]"
+          className="w-10 h-10 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex-shrink-0 overflow-hidden flex items-center justify-center animate-[vinyl-spin_16s_linear_infinite]"
           style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
         >
-          {currentTrack?.thumbnailUrl ? (
-            <img src={currentTrack.thumbnailUrl} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <Music className="w-4 h-4 text-neutral-400" />
-          )}
+          <TrackArtwork
+            key={currentTrack?.id || 'empty'}
+            track={currentTrack}
+            alt={currentTrack?.title}
+            iconSize="sm"
+            className="rounded-full"
+          />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-[#F7F7FA] truncate">
+          <p className="text-xs font-medium text-[var(--text-primary)] truncate">
             {currentTrack?.title || 'No Track Selected'}
           </p>
-          <p className="text-[11px] text-[#A1A1B2] truncate">
+          <p className="text-[11px] text-[var(--text-secondary)] truncate">
             {currentTrack?.artist || 'Idle'}
           </p>
         </div>
@@ -74,7 +77,7 @@ export function MiniPlayer({ onOpenNowPlaying }: MiniPlayerProps) {
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-[#F7F7FA] hover:bg-white/20 transition-colors"
+            className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--accent-glow-subtle)] transition-colors"
             aria-label={isPlaying ? 'MiniPlayer Pause' : 'MiniPlayer Play'}
           >
             {isPlaying ? (
@@ -88,7 +91,7 @@ export function MiniPlayer({ onOpenNowPlaying }: MiniPlayerProps) {
           <button
             type="button"
             onClick={handleNext}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[#A1A1B2] hover:text-[#F7F7FA] transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
             aria-label="Next Track"
           >
             <SkipForward className="w-4 h-4" />
@@ -98,4 +101,3 @@ export function MiniPlayer({ onOpenNowPlaying }: MiniPlayerProps) {
     </div>
   )
 }
-
