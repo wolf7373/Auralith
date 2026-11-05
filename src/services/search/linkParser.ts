@@ -45,10 +45,26 @@ export function parseLinkUrl(input: string): LinkParseResult {
 
     // 5. Spotify Links
     if (host.includes('spotify.com')) {
-      if (path.includes('/playlist/') || path.includes('/album/')) {
-        return {
-          type: 'rejected',
-          message: 'Spotify playlists and albums are not supported (v1 mein sirf track links).',
+      if (path.includes('/playlist/')) {
+        const id = path.split('/playlist/')[1]?.split('?')[0]?.split('/')[0]
+        if (id) {
+          return {
+            type: 'spotify_collection',
+            spotifyCollectionType: 'playlist',
+            spotifyCollectionId: id,
+            query: urlString,
+          }
+        }
+      }
+      if (path.includes('/album/')) {
+        const id = path.split('/album/')[1]?.split('?')[0]?.split('/')[0]
+        if (id) {
+          return {
+            type: 'spotify_collection',
+            spotifyCollectionType: 'album',
+            spotifyCollectionId: id,
+            query: urlString,
+          }
         }
       }
       if (path.includes('/track/')) {
@@ -56,7 +72,7 @@ export function parseLinkUrl(input: string): LinkParseResult {
       }
       return {
         type: 'rejected',
-        message: 'Unsupported Spotify link. v1 mein sirf track links supported hain.',
+        message: 'Unsupported Spotify link. Please paste a track, playlist, or album link.',
       }
     }
 

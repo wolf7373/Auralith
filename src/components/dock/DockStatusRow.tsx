@@ -25,6 +25,7 @@ export function DockStatusRow({
 
   const isOfficial = currentTrack.resolvedFrom === 'official'
   const isTierB = currentTrack.dockTier === 'B'
+  const isTierC = currentTrack.dockTier === 'C'
 
   return (
     <div className="px-4 pb-2 flex items-center justify-between text-[11px] flex-shrink-0">
@@ -33,16 +34,20 @@ export function DockStatusRow({
         className={`px-2 py-0.5 rounded-full font-medium border ${
           !isOfficial
             ? 'bg-white/5 text-[var(--text-secondary)] border-white/10'
-            : isTierB
-              ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-              : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : isTierC
+              ? 'bg-purple-500/15 text-purple-400 border-purple-500/30'
+              : isTierB
+                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
+                : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
         }`}
       >
         {!isOfficial
           ? 'Audio only'
-          : isTierB
-            ? 'Official video (unverified)'
-            : 'Official video'}
+          : isTierC
+            ? 'Lyric video'
+            : isTierB
+              ? 'Official video (unverified)'
+              : 'Official video'}
       </span>
       <Dropdown items={menuItems}>
         <button

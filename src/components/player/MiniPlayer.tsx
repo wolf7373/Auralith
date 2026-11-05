@@ -5,9 +5,10 @@ import { TrackArtwork } from './TrackArtwork'
 
 interface MiniPlayerProps {
   onOpenNowPlaying?: () => void
+  isDrawerOpen?: boolean
 }
 
-export function MiniPlayer({ onOpenNowPlaying }: MiniPlayerProps) {
+export function MiniPlayer({ onOpenNowPlaying, isDrawerOpen }: MiniPlayerProps) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const isPlaying = usePlayerStore((s) => s.isPlaying)
   const currentTime = usePlayerStore((s) => s.currentTime)
@@ -33,7 +34,7 @@ export function MiniPlayer({ onOpenNowPlaying }: MiniPlayerProps) {
     if (nextTrack) void playTrack(nextTrack)
   }
 
-  if (!currentTrack) return null
+  if (!currentTrack || isDrawerOpen) return null
 
   return (
     <div

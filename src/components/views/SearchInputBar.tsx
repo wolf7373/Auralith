@@ -19,37 +19,51 @@ export function SearchInputBar({
 }: SearchInputBarProps) {
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const [isOpen, setIsOpen] = useState(false)
+  const isTypingRef = useRef(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    setIsOpen(suggestions.length > 0)
+    if (isTypingRef.current && suggestions.length > 0) {
+      setIsOpen(true)
+    } else {
+      setIsOpen(false)
+    }
     setSelectedIndex(-1)
   }, [suggestions])
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        isTypingRef.current = false
         setIsOpen(false)
       }
     }
     const handleScroll = () => {
+      isTypingRef.current = false
+      setIsOpen(false)
+    }
+    const handleHash = () => {
+      isTypingRef.current = false
       setIsOpen(false)
     }
 
     document.addEventListener('mousedown', handleOutsideClick)
     document.addEventListener('touchstart', handleOutsideClick, { passive: true })
     window.addEventListener('scroll', handleScroll, { passive: true })
+    window.addEventListener('hashchange', handleHash)
 
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick)
       document.removeEventListener('touchstart', handleOutsideClick)
       window.removeEventListener('scroll', handleScroll)
+      window.removeEventListener('hashchange', handleHash)
     }
   }, [])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!isOpen || suggestions.length === 0) {
       if (e.key === 'Enter') {
+        isTypingRef.current = false
         setIsOpen(false)
         onSearch(query)
       }
@@ -63,11 +77,24 @@ export function SearchInputBar({
       setSelectedIndex((p) => (p > 0 ? p - 1 : suggestions.length - 1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
+      isTypingRef.current = false
       setIsOpen(false)
       onSearch(selectedIndex >= 0 ? suggestions[selectedIndex] : query)
     } else if (e.key === 'Escape') {
+      isTypingRef.current = false
       setIsOpen(false)
     }
+  }
+
+  const handleChange = (val: string) => {
+    isTypingRef.current = true
+    onChangeQuery(val)
+  }
+
+  const triggerSearch = (target?: string) => {
+    isTypingRef.current = false
+    setIsOpen(false)
+    onSearch(target)
   }
 
   return (
@@ -76,20 +103,16 @@ export function SearchInputBar({
         <div className="flex-1">
           <SearchInput
             value={query}
-            onChange={onChangeQuery}
+            onChange={handleChange}
             onPressEnter={() => {
-              setIsOpen(false)
-              if (selectedIndex < 0) onSearch(query)
+              if (selectedIndex < 0) triggerSearch(query)
             }}
             placeholder="Search tracks, artists, or paste YouTube/Spotify link..."
           />
         </div>
         <button
           type="button"
-          onClick={() => {
-            setIsOpen(false)
-            onSearch(query)
-          }}
+          onClick={() => triggerSearch(query)}
           disabled={isLoading || !query.trim()}
           className="px-5 rounded-lg bg-[var(--color-primary)] hover:opacity-90 disabled:opacity-40 text-[var(--text-primary)] text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] transition-opacity"
         >
@@ -102,10 +125,7 @@ export function SearchInputBar({
         suggestions={suggestions}
         isOpen={isOpen}
         selectedIndex={selectedIndex}
-        onSelect={(item) => {
-          setIsOpen(false)
-          onSearch(item)
-        }}
+        onSelect={(item) => triggerSearch(item)}
       />
     </div>
   )

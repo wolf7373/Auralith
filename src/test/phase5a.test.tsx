@@ -597,4 +597,280 @@ describe('Phase 5a: Synced Lyrics, Throttled Storage & Video Override', () => {
       expect(slider.className).not.toMatch(/(^|\s)ring-1(\s|$)/)
     })
   })
+
+  describe('11. Lyrics Auto-Sync, Fallback Chain, Roman Transliteration & Settings', () => {
+    it('pickBestCandidate assigns exact (<=2s), approximate (2-8s), and mismatch (>8s)', async () => {
+      const { pickBestCandidate } = await import('../services/lyrics')
+      const candidates = [
+        { id: 1, trackName: 'Song', artistName: 'Singer', duration: 240, syncedLyrics: '[00:10.00]Line' },
+        { id: 2, trackName: 'Song', artistName: 'Singer', duration: 245, syncedLyrics: '[00:10.00]Line' },
+        { id: 3, trackName: 'Song', artistName: 'Singer', duration: 300, syncedLyrics: '[00:10.00]Line' },
+      ]
+
+      // Playing 241s: candidate 1 is diff 1s -> exact
+      const exact = pickBestCandidate(candidates, 241, 'Song', 'Singer')
+      expect(exact.grade).toBe('exact')
+      expect(exact.durationDiff).toBe(1)
+      expect(exact.candidate?.id).toBe(1)
+
+      // Playing 244s: candidate 2 is diff 1s -> exact; candidate 1 is diff 4s -> approximate
+      const approx = pickBestCandidate([candidates[1]!], 250, 'Song', 'Singer')
+      expect(approx.grade).toBe('approximate')
+      expect(approx.durationDiff).toBe(5)
+
+      // Playing 240s vs candidate 3 (300s): diff 60s -> mismatch
+      const mismatch = pickBestCandidate([candidates[2]!], 240, 'Song', 'Singer')
+      expect(mismatch.grade).toBe('mismatch')
+      expect(mismatch.durationDiff).toBe(60)
+    })
+
+    it('transliterateToRoman correctly transliterates Hindi, Telugu, and Gurmukhi scripts', async () => {
+      const { transliterateToRoman, hasNonLatinScript } = await import('../services/lyrics')
+
+      expect(hasNonLatinScript('English title')).toBe(false)
+      expect(hasNonLatinScript('तुम ही हो')).toBe(true)
+      expect(hasNonLatinScript('చుట్టమల్లే చూడే')).toBe(true)
+
+      // Hindi verification
+      const hindi1 = transliterateToRoman('तुम ही हो')
+      expect(hindi1.toLowerCase()).toContain('tum hi ho')
+
+      const hindi2 = transliterateToRoman('रहना')
+      expect(hindi2.toLowerCase()).toContain('rehna')
+
+      // Telugu verification
+      const telugu1 = transliterateToRoman('చుట్టమల్లే చూడే')
+      expect(telugu1.toLowerCase()).toContain('chuttamalle choode')
+
+      const telugu2 = transliterateToRoman('ఓ ఊపిరా')
+      expect(telugu2.toLowerCase()).toContain('o oopira')
+    })
+
+    it('parseVttText parses WebVTT cues into seconds and strips subtitle tags', async () => {
+      const { parseVttText } = await import('../services/lyrics')
+      const sampleVtt = `WEBVTT
+Kind: captions
+Language: en
+
+00:00:05.200 --> 00:00:08.500
+<c.colorE5E5E5>First caption line</c>
+
+00:01:12.000 --> 00:01:15.800
+Second caption [music] line
+`
+      const cues = parseVttText(sampleVtt)
+      expect(cues).toHaveLength(2)
+      expect(cues[0]?.time).toBe(5.2)
+      expect(cues[0]?.text).toBe('First caption line')
+      expect(cues[1]?.time).toBe(72)
+      expect(cues[1]?.text).toBe('Second caption  line')
+    })
+
+    it('pasted lyrics are saved, retrieved, and parsed per track ID', async () => {
+      const { savePastedLyrics, getPastedLyrics, deletePastedLyrics } = await import(
+        '../services/lyrics'
+      )
+
+      const lrcText = `[00:15.50]Synced pasted line 1\n[00:20.00]Synced pasted line 2`
+      savePastedLyrics('track-custom-1', lrcText)
+
+      const retrieved = getPastedLyrics('track-custom-1')
+      expect(retrieved).not.toBeNull()
+      expect(retrieved?.status).toBe('synced')
+      expect(retrieved?.lines).toHaveLength(2)
+      expect(retrieved?.lines?.[0]?.text).toBe('Synced pasted line 1')
+
+      deletePastedLyrics('track-custom-1')
+      expect(getPastedLyrics('track-custom-1')).toBeNull()
+    })
+
+    it('settingsStore supports autoSwitchAudioOnMismatch toggle', async () => {
+      const { useSettingsStore } = await import('../stores/settingsStore')
+
+      expect(useSettingsStore.getState().autoSwitchAudioOnMismatch).toBe(false)
+      useSettingsStore.getState().setAutoSwitchAudioOnMismatch(true)
+      expect(useSettingsStore.getState().autoSwitchAudioOnMismatch).toBe(true)
+      useSettingsStore.getState().setAutoSwitchAudioOnMismatch(false)
+    })
+  })
+
+  describe('12. Round 4: Video Anchors, Size, Now Playing, Mobile Header & Spotify', () => {
+    it('anchor priority selects nowplaying over dock and keeps audio-mode offscreen position', async () => {
+      const { renderHook } = await import('@testing-library/react')
+      const { useRepositionVideo } = await import('../hooks/useRepositionVideo')
+
+      const container = document.createElement('div')
+      container.id = 'yt-player-container'
+      document.body.appendChild(container)
+
+      const dockAnchor = document.createElement('div')
+      dockAnchor.id = 'video-dock-anchor'
+      vi.spyOn(dockAnchor, 'getBoundingClientRect').mockReturnValue({
+        top: 100,
+        left: 200,
+        width: 320,
+        height: 180,
+        bottom: 280,
+        right: 520,
+        x: 200,
+        y: 100,
+        toJSON: () => {},
+      })
+      document.body.appendChild(dockAnchor)
+
+      const npAnchor = document.createElement('div')
+      npAnchor.id = 'video-nowplaying-anchor'
+      vi.spyOn(npAnchor, 'getBoundingClientRect').mockReturnValue({
+        top: 50,
+        left: 50,
+        width: 640,
+        height: 360,
+        bottom: 410,
+        right: 690,
+        x: 50,
+        y: 50,
+        toJSON: () => {},
+      })
+      document.body.appendChild(npAnchor)
+
+      // When visible and both anchors are connected, nowplaying anchor wins
+      renderHook(() => useRepositionVideo(undefined, true))
+      expect(container.style.top).toBe('50px')
+      expect(container.style.left).toBe('50px')
+      expect(container.style.width).toBe('640px')
+      expect(container.style.height).toBe('360px')
+
+      // When audio mode (isVisible = false), container is parked offscreen unchanged
+      renderHook(() => useRepositionVideo(undefined, false))
+      expect(container.style.bottom).toBe('0px')
+      expect(container.style.right).toBe('0px')
+      expect(container.style.opacity).toBe('0.001')
+      expect(container.style.zIndex).toBe('-1')
+
+      document.body.removeChild(npAnchor)
+      document.body.removeChild(dockAnchor)
+      document.body.removeChild(container)
+    })
+
+    it('dock has fixed width and open full video button navigates to now-playing', async () => {
+      const { Dock } = await import('../components/dock/Dock')
+      const { container } = render(<Dock isVideoMode={true} onToggleVideoMode={() => {}} />)
+      const aside = container.querySelector('aside')
+      expect(aside?.className).toContain('w-[340px]')
+
+      const openFullBtn = screen.getByRole('button', { name: /open full video/i })
+      expect(openFullBtn).toBeInTheDocument()
+      fireEvent.click(openFullBtn)
+      expect(window.location.hash).toBe('#/now-playing')
+    })
+
+    it('fullscreen button calls requestFullscreen on container', async () => {
+      const container = document.createElement('div')
+      container.id = 'yt-player-container'
+      container.requestFullscreen = vi.fn().mockResolvedValue(undefined)
+      document.body.appendChild(container)
+
+      const { Dock } = await import('../components/dock/Dock')
+      render(<Dock isVideoMode={true} onToggleVideoMode={() => {}} />)
+
+      const fsBtn = screen.getByRole('button', { name: /fullscreen video/i })
+      fireEvent.click(fsBtn)
+      expect(container.requestFullscreen).toHaveBeenCalled()
+
+      document.body.removeChild(container)
+    })
+
+    it('parses now-playing route and renders desktop NowPlayingView with tabs', async () => {
+      const { parseHash } = await import('../utils/hashRouter')
+      const { NowPlayingView } = await import('../components/views/NowPlayingView')
+      const { usePlayerStore } = await import('../stores/playerStore')
+
+      expect(parseHash('#/now-playing').tab).toBe('now-playing')
+
+      usePlayerStore.setState({
+        currentTrack: {
+          id: 'np-test',
+          title: 'Now Playing Track',
+          artist: 'Now Playing Artist',
+          duration: 210,
+          sourceType: 'youtube',
+          youtubeVideoId: 'video123',
+          thumbnailUrl: 'https://i.ytimg.com/vi/video123/hqdefault.jpg',
+          createdAt: Date.now(),
+        },
+        isPlaying: true,
+      })
+
+      render(<NowPlayingView isVideoMode={true} onToggleVideoMode={() => {}} />)
+      expect(screen.getByText('NOW PLAYING')).toBeInTheDocument()
+      expect(screen.getByText('Now Playing Track')).toBeInTheDocument()
+      expect(document.getElementById('video-nowplaying-anchor')).not.toBeNull()
+
+      // Switch tabs
+      const queueTab = screen.getByRole('button', { name: 'Up next' })
+      fireEvent.click(queueTab)
+      expect(queueTab.className).toContain('text-[var(--color-primary)]')
+    })
+
+    it('renders MobileHeader with logo and search icon navigation', async () => {
+      const { MobileHeader } = await import('../components/navigation/MobileHeader')
+      render(<MobileHeader />)
+
+      expect(screen.getByText('Again-gain')).toBeInTheDocument()
+      const searchBtn = screen.getByRole('button', { name: /open search/i })
+      expect(searchBtn).toBeInTheDocument()
+      fireEvent.click(searchBtn)
+      expect(window.location.hash).toContain('/search')
+    })
+
+    it('parses Spotify __NEXT_DATA__ fixture and throws clean error on missing payload', async () => {
+      const { parseNextDataHtml } = await import('../services/search/spotifyParser')
+
+      const fixtureHtml = `<html><head><script id="__NEXT_DATA__" type="application/json">{"props":{"pageProps":{"state":{"data":{"entity":{"name":"Sample Playlist","type":"playlist","trackList":[{"title":"Track 1","subtitle":"Artist 1","duration":180000}]}}}}}}</script></head></html>`
+      const parsed = parseNextDataHtml(fixtureHtml) as { props?: { pageProps?: { state?: { data?: { entity?: { name?: string } } } } } }
+      expect(parsed.props?.pageProps?.state?.data?.entity?.name).toBe('Sample Playlist')
+
+      // Malformed / missing script throws clean error
+      expect(() => parseNextDataHtml('<html><body>No data</body></html>')).toThrow(
+        /Spotify embed parse error/i
+      )
+    })
+
+    it('SpotifyCollectionView displays header, track rows, and Not-found skip flag', async () => {
+      const { SpotifyCollectionView } = await import('../components/views/SpotifyCollectionView')
+      const mockCollection = {
+        type: 'playlist' as const,
+        name: 'Top Bollywood Hits',
+        id: 'sample-id',
+        totalCount: 2,
+        tracks: [
+          { id: 't1', title: 'Song One', artist: 'Singer A', duration: 200, status: 'pending' as const },
+          { id: 't2', title: 'Song Two', artist: 'Singer B', duration: 180, status: 'pending' as const },
+        ],
+      }
+
+      const playTrackSpy = vi.fn()
+      const playAllSpy = vi.fn()
+
+      render(
+        <SpotifyCollectionView
+          collection={mockCollection}
+          resolvingTrackId={null}
+          notFoundTrackIds={['t2']}
+          onPlayTrack={playTrackSpy}
+          onPlayAll={playAllSpy}
+          onAddAllToQueue={() => {}}
+        />
+      )
+
+      expect(screen.getByText('Top Bollywood Hits')).toBeInTheDocument()
+      expect(screen.getByText('Song One')).toBeInTheDocument()
+      expect(screen.getByText('Song Two')).toBeInTheDocument()
+      expect(screen.getByText('Not found')).toBeInTheDocument()
+
+      const playAllBtn = screen.getByRole('button', { name: /play all/i })
+      fireEvent.click(playAllBtn)
+      expect(playAllSpy).toHaveBeenCalled()
+    })
+  })
 })

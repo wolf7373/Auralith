@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Play, GripVertical } from '../ui'
 import { TrackArtwork } from './TrackArtwork'
 import { cleanArtistName } from '../../utils/cleanArtist'
@@ -9,11 +10,12 @@ interface QueueTrackItemProps {
   showDragHandle?: boolean
 }
 
-export function QueueTrackItem({ track, onPlay, showDragHandle = false }: QueueTrackItemProps) {
+export const QueueTrackItem = memo(function QueueTrackItem({ track, onPlay, showDragHandle = false }: QueueTrackItemProps) {
   return (
     <div
       onClick={onPlay}
       className="group flex items-center gap-2.5 p-2 rounded-xl hover:bg-[var(--bg-elevated)] border border-transparent hover:border-[var(--border-subtle)] cursor-pointer text-xs transition-colors"
+      style={{ contentVisibility: 'auto', containIntrinsicSize: '48px' }}
     >
       {showDragHandle && (
         <span
@@ -44,4 +46,4 @@ export function QueueTrackItem({ track, onPlay, showDragHandle = false }: QueueT
       </button>
     </div>
   )
-}
+})

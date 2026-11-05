@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { Track } from '../types'
 import { playbackManager } from '../adapters'
 import { useQueueStore } from './queueStore'
+import { useLyricsStore } from './lyricsStore'
 import {
   resolveOfficialVideo,
   prefetchOfficialVideo,
@@ -95,6 +96,7 @@ export const usePlayerStore = create<PlayerState>()(
           set({ currentTrack: updated })
           useQueueStore.getState().updateTrackDuration(current.id, duration)
         }
+        useLyricsStore.getState().updatePlayingDuration(duration)
       },
       setVolume: (volume) => {
         const clamped = Math.max(0, Math.min(1, volume))

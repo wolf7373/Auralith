@@ -1,8 +1,11 @@
 import type { Track } from '../../types'
-import type { LyricsData } from './types'
+import type { LyricsData, LyricsGrade } from './types'
 import { cleanLyricsTitle, cleanLyricsArtist } from './titleCleaner'
 import { parseLrc } from './lrcParser'
 import { proxifyUrl } from '../search/proxyUrl'
+import { fetchVideoCaptions } from './captionsClient'
+import { getPastedLyrics } from './pastedLyrics'
+import { hasNonLatinScript } from './transliterate'
 
 export interface LrclibResponse {
   id?: number
@@ -18,9 +21,15 @@ export interface LrclibResponse {
 
 const LRCLIB_BASE_URL = 'https://lrclib.net'
 
+function splitArtists(artist: string): string[] {
+  return artist
+    .split(/[,&/]|feat\.|\bft\b/i)
+    .map((a) => a.trim())
+    .filter((a) => a.length > 0)
+}
+
 /**
  * Computes match score between query track and candidate lyrics from LRCLIB.
- * Duration within +-3s receives a major bonus.
  */
 export function scoreLyricsCandidate(
   originalTitle: string,
@@ -48,7 +57,7 @@ export function scoreLyricsCandidate(
     score += 20
   }
 
-  // Duration match (must check original audio duration, not video duration)
+  // Duration match
   if (originalDuration && originalDuration > 0 && candidate.duration && candidate.duration > 0) {
     const diff = Math.abs(originalDuration - candidate.duration)
     if (diff <= 3) {
@@ -68,16 +77,226 @@ export function scoreLyricsCandidate(
   return score
 }
 
-function splitArtists(artist: string): string[] {
-  return artist
-    .split(/[,&/]|feat\.|\bft\b/i)
-    .map((a) => a.trim())
-    .filter((a) => a.length > 0)
+/**
+ * Fetches candidate pool from LRCLIB using multiple query variants.
+ * Deduplicates and returns up to 20 candidates.
+ */
+export async function fetchLyricsCandidatesPool(
+  track: Track,
+  timeoutMs = 6000
+): Promise<LrclibResponse[]> {
+  const title = cleanLyricsTitle(track.title)
+  const artist = cleanLyricsArtist(track.artist)
+  if (!title) return []
+
+  const artists = splitArtists(artist)
+  const primaryArtist = artists[0] || artist
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+
+  const candidateMap = new Map<string, LrclibResponse>()
+
+  const addCandidates = (list: LrclibResponse[]) => {
+    for (const c of list) {
+      if (!c.syncedLyrics && !c.plainLyrics) continue
+      const key = c.id
+        ? `id:${c.id}`
+        : `${(c.trackName || c.name || '').toLowerCase()}::${(c.artistName || '').toLowerCase()}::${c.duration || 0}`
+      if (!candidateMap.has(key)) {
+        candidateMap.set(key, c)
+      }
+    }
+  }
+
+  try {
+    // Exact lookup: /api/get with track_name, artist_name, and duration
+    try {
+      const getParams = new URLSearchParams({ track_name: title, artist_name: primaryArtist })
+      if (track.duration && track.duration > 0) {
+        getParams.set('duration', String(Math.round(track.duration)))
+      }
+      const res = await fetch(proxifyUrl(`${LRCLIB_BASE_URL}/api/get?${getParams.toString()}`), {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      })
+      if (res.ok) {
+        const data = await res.json()
+        if (Array.isArray(data)) {
+          addCandidates(data)
+        } else if (data && typeof data === 'object') {
+          addCandidates([data as LrclibResponse])
+        }
+      }
+    } catch {
+      // Continue to search variants
+    }
+
+    // Variant 1: /api/search with track_name and artist_name
+    for (const art of artists.slice(0, 3)) {
+      if (candidateMap.size >= 20) break
+      try {
+        const p = new URLSearchParams({ track_name: title, artist_name: art })
+        const res = await fetch(proxifyUrl(`${LRCLIB_BASE_URL}/api/search?${p.toString()}`), {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        })
+        if (res.ok) {
+          const data = await res.json()
+          if (Array.isArray(data)) {
+            addCandidates(data)
+          } else if (data && typeof data === 'object') {
+            addCandidates([data as LrclibResponse])
+          }
+        }
+      } catch {
+        // Continue to next variant
+      }
+    }
+
+    // Variant 2: /api/search with q="cleanTitle primaryArtist" and q="cleanTitle"
+    const searchQueries = [`${title} ${primaryArtist}`, title]
+    if (track.title !== title) {
+      searchQueries.push(track.title)
+    }
+
+    for (const q of searchQueries) {
+      if (candidateMap.size >= 20) break
+      try {
+        const res = await fetch(
+          proxifyUrl(`${LRCLIB_BASE_URL}/api/search?q=${encodeURIComponent(q)}`),
+          {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+          }
+        )
+        if (res.ok) {
+          const data = await res.json()
+          if (Array.isArray(data)) {
+            addCandidates(data)
+          } else if (data && typeof data === 'object') {
+            addCandidates([data as LrclibResponse])
+          }
+        }
+      } catch {
+        // Continue to next query
+      }
+    }
+  } finally {
+    clearTimeout(timeoutId)
+  }
+
+  return Array.from(candidateMap.values()).slice(0, 20)
 }
 
 /**
- * Searches LRCLIB for up to 8 matching lyric candidates.
- * Used by the manual "Find lyrics" modal.
+ * Evaluates candidate pool against the currently playing duration and returns best match.
+ * Synced > plain, minimal duration diff, fuzzy title/artist match.
+ */
+export function pickBestCandidate(
+  candidates: LrclibResponse[],
+  playingDuration: number | undefined,
+  title: string,
+  artist: string,
+  preferRoman = false
+): {
+  candidate: LrclibResponse | null
+  grade: LyricsGrade
+  durationDiff: number
+} {
+  const valid = candidates.filter((c) => c.syncedLyrics || c.plainLyrics)
+  if (valid.length === 0) {
+    return { candidate: null, grade: 'mismatch', durationDiff: 0 }
+  }
+
+  const cleanTitle = cleanLyricsTitle(title).toLowerCase()
+  const cleanArtist = cleanLyricsArtist(artist).toLowerCase()
+  const artists = splitArtists(cleanArtist)
+
+  const scored = valid.map((c) => {
+    let score = 0
+    const candTitle = (c.trackName || c.name || '').toLowerCase()
+    const candArtist = (c.artistName || '').toLowerCase()
+
+    // 1. Prefer synced lyrics strongly
+    if (c.syncedLyrics && c.syncedLyrics.trim().length > 0) {
+      score += 100
+    }
+
+    // 2. Duration match relative to playing duration
+    if (playingDuration && playingDuration > 0 && c.duration && c.duration > 0) {
+      const diff = Math.abs(playingDuration - c.duration)
+      if (diff <= 2) {
+        score += 80 - diff * 5
+      } else if (diff <= 8) {
+        score += 40 - diff * 2
+      } else if (diff <= 20) {
+        score += 10 - (diff - 8)
+      } else {
+        score -= Math.min(50, (diff - 20) * 2)
+      }
+    }
+
+    // 3. Title match
+    if (candTitle === cleanTitle) {
+      score += 40
+    } else if (candTitle.includes(cleanTitle) || cleanTitle.includes(candTitle)) {
+      score += 20
+    }
+
+    // 4. Artist match
+    const hasArtistMatch = artists.some(
+      (a) => a.length > 0 && (candArtist.includes(a) || a.includes(candArtist))
+    )
+    if (hasArtistMatch) {
+      score += 30
+    }
+
+    // 5. Roman script preference bonus if requested or South Indic query with Latin synced within duration tolerance
+    const isSouthIndic = /[\u0B80-\u0D7F]/.test(title + ' ' + artist)
+    const lrcText = c.syncedLyrics || c.plainLyrics || ''
+    const isLatinLyrics = lrcText.length > 0 && !hasNonLatinScript(lrcText)
+    const candDiff =
+      playingDuration && playingDuration > 0 && c.duration && c.duration > 0
+        ? Math.abs(playingDuration - c.duration)
+        : 0
+
+    if (isSouthIndic && isLatinLyrics && Boolean(c.syncedLyrics) && candDiff <= 8) {
+      score += 25
+    } else if (preferRoman && isLatinLyrics) {
+      score += 15
+    }
+
+    return { candidate: c, score }
+  })
+
+  scored.sort((a, b) => b.score - a.score)
+  const best = scored[0]?.candidate || null
+
+  if (!best) {
+    return { candidate: null, grade: 'mismatch', durationDiff: 0 }
+  }
+
+  const diff =
+    playingDuration && playingDuration > 0 && best.duration && best.duration > 0
+      ? Math.abs(playingDuration - best.duration)
+      : 0
+
+  let grade: LyricsGrade = 'exact'
+  if (playingDuration && playingDuration > 0 && best.duration && best.duration > 0) {
+    if (diff <= 2) {
+      grade = 'exact'
+    } else if (diff <= 8) {
+      grade = 'approximate'
+    } else {
+      grade = 'mismatch'
+    }
+  }
+
+  return { candidate: best, grade, durationDiff: diff }
+}
+
+/**
+ * Searches LRCLIB for matching candidates for manual lookup.
  */
 export async function searchLrclibCandidates(
   query: string,
@@ -107,162 +326,100 @@ export async function searchLrclibCandidates(
 }
 
 /**
- * Fetches lyrics for a track from LRCLIB using the query variants chain:
- * primary artist -> all artists individually -> clean title -> /api/search?q=title artist -> q=title.
- * Duration gate: +-15%. If diff > 8s, marked as approximate.
+ * Fetches lyrics through the fallback chain:
+ * 1. Saved per-track pasted lyrics (localStorage)
+ * 2. LRCLIB candidate pool + auto-sync selection
+ * 3. Video captions (YouTube captions parsed to VTT)
+ * 4. Empty state (none)
  */
 export async function fetchLyricsFromLrclib(
   track: Track,
+  playingDuration?: number,
   timeoutMs = 6000
 ): Promise<LyricsData> {
-  const title = cleanLyricsTitle(track.title)
-  const artist = cleanLyricsArtist(track.artist)
-  const duration = track.duration
-
-  if (!title) {
-    return { status: 'none', lines: [] }
+  // 1. Check pasted lyrics
+  const pasted = getPastedLyrics(track.id)
+  if (pasted) {
+    return pasted
   }
 
-  const artists = splitArtists(artist)
-  const primaryArtist = artists[0] || artist
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+  const title = cleanLyricsTitle(track.title)
+  const artist = cleanLyricsArtist(track.artist)
+  const duration = playingDuration && playingDuration > 0 ? playingDuration : track.duration
 
-  try {
-    let candidate: LrclibResponse | null = null
+  // 2. Fetch LRCLIB candidates pool
+  const candidates = await fetchLyricsCandidatesPool(track, timeoutMs)
 
-    // 1. Try /api/get for each artist with duration, then without duration
-    for (const art of artists) {
-      if (candidate) break
-      if (duration && duration > 0) {
-        try {
-          const p = new URLSearchParams({ track_name: title, artist_name: art, duration: String(Math.round(duration)) })
-          const res = await fetch(proxifyUrl(`${LRCLIB_BASE_URL}/api/get?${p.toString()}`), { signal: controller.signal })
-          if (res.ok) {
-            const data = (await res.json()) as LrclibResponse
-            if (data?.syncedLyrics || data?.plainLyrics) candidate = data
+  if (candidates.length > 0) {
+    const { candidate, grade, durationDiff } = pickBestCandidate(
+      candidates,
+      duration,
+      title,
+      artist
+    )
+
+    if (candidate) {
+      const isApprox = grade !== 'exact'
+      if (candidate.syncedLyrics && candidate.syncedLyrics.trim().length > 0) {
+        const lines = parseLrc(candidate.syncedLyrics)
+        if (lines.length > 0) {
+          return {
+            status: 'synced',
+            lines,
+            plainText: candidate.plainLyrics || undefined,
+            trackName: candidate.trackName || candidate.name,
+            artistName: candidate.artistName,
+            duration: candidate.duration,
+            approximate: isApprox,
+            grade,
+            source: 'lrclib',
+            durationDiff,
           }
-        } catch {
-          // Ignore individual artist get error
         }
       }
 
-      if (!candidate) {
-        try {
-          const p = new URLSearchParams({ track_name: title, artist_name: art })
-          const res = await fetch(proxifyUrl(`${LRCLIB_BASE_URL}/api/get?${p.toString()}`), { signal: controller.signal })
-          if (res.ok) {
-            const data = (await res.json()) as LrclibResponse
-            if (data?.syncedLyrics || data?.plainLyrics) candidate = data
-          }
-        } catch {
-          // Ignore get fallback error
-        }
-      }
-    }
-
-    // 2. Try /api/search with track_name and artist_name
-    if (!candidate) {
-      for (const art of artists) {
-        if (candidate) break
-        try {
-          const p = new URLSearchParams({ track_name: title, artist_name: art })
-          const res = await fetch(proxifyUrl(`${LRCLIB_BASE_URL}/api/search?${p.toString()}`), { signal: controller.signal })
-          if (res.ok) {
-            const list = (await res.json()) as LrclibResponse[]
-            if (Array.isArray(list) && list.length > 0) {
-              const withLrc = list.filter((x) => x.syncedLyrics || x.plainLyrics)
-              if (withLrc.length > 0) {
-                if (duration && duration > 0) {
-                  withLrc.sort((a, b) => Math.abs((a.duration || 0) - duration) - Math.abs((b.duration || 0) - duration))
-                }
-                candidate = withLrc[0] || null
-              }
-            }
-          }
-        } catch {
-          // Ignore search error
-        }
-      }
-    }
-
-    // 3. Fallback to /api/search with q
-    if (!candidate) {
-      const queries = [`${title} ${primaryArtist}`, title]
-      for (const q of queries) {
-        if (candidate) break
-        try {
-          const res = await fetch(proxifyUrl(`${LRCLIB_BASE_URL}/api/search?q=${encodeURIComponent(q)}`), { signal: controller.signal })
-          if (res.ok) {
-            const list = (await res.json()) as LrclibResponse[]
-            if (Array.isArray(list) && list.length > 0) {
-              const withLrc = list.filter((x) => x.syncedLyrics || x.plainLyrics)
-              if (withLrc.length > 0) {
-                if (duration && duration > 0) {
-                  withLrc.sort((a, b) => Math.abs((a.duration || 0) - duration) - Math.abs((b.duration || 0) - duration))
-                }
-                candidate = withLrc[0] || null
-              }
-            }
-          }
-        } catch {
-          // Ignore query search error
-        }
-      }
-    }
-
-    if (!candidate) return { status: 'none', lines: [] }
-
-    const candArtist = (candidate.artistName || '').toLowerCase()
-    const candDuration = candidate.duration
-    let isApproximate = false
-
-    // Artist verification: candidate must match at least one artist in the query list
-    const hasArtistMatch = artists.some((art) => {
-      const a = art.toLowerCase().trim()
-      return a.length > 0 && (candArtist.includes(a) || a.includes(candArtist))
-    })
-
-    if (!hasArtistMatch) {
-      isApproximate = true
-    }
-
-    if (duration && duration > 0 && candDuration && candDuration > 0) {
-      const diff = Math.abs(duration - candDuration)
-      if (diff > 8) isApproximate = true
-    }
-
-    if (candidate.syncedLyrics && candidate.syncedLyrics.trim().length > 0) {
-      const lines = parseLrc(candidate.syncedLyrics)
-      if (lines.length > 0) {
+      if (candidate.plainLyrics && candidate.plainLyrics.trim().length > 0) {
         return {
-          status: 'synced',
-          lines,
-          plainText: candidate.plainLyrics || undefined,
+          status: 'plain',
+          lines: [],
+          plainText: candidate.plainLyrics,
           trackName: candidate.trackName || candidate.name,
           artistName: candidate.artistName,
           duration: candidate.duration,
-          approximate: isApproximate,
+          approximate: isApprox,
+          grade,
+          source: 'lrclib',
+          durationDiff,
         }
       }
     }
-
-    if (candidate.plainLyrics && candidate.plainLyrics.trim().length > 0) {
-      return {
-        status: 'plain',
-        lines: [],
-        plainText: candidate.plainLyrics,
-        trackName: candidate.trackName || candidate.name,
-        artistName: candidate.artistName,
-        duration: candidate.duration,
-        approximate: isApproximate,
-      }
-    }
-
-    return { status: 'none', lines: [] }
-  } catch {
-    return { status: 'none', lines: [] }
-  } finally {
-    clearTimeout(timeoutId)
   }
+
+  // 3. Fallback: YouTube video captions
+  const videoId = track.youtubeVideoId || track.audioVideoId
+  if (videoId) {
+    try {
+      const captions = await fetchVideoCaptions(videoId, Math.min(timeoutMs, 4000))
+      if (captions && captions.lines.length >= 3) {
+        return {
+          status: 'synced',
+          lines: captions.lines,
+          plainText: captions.lines.map((l) => l.text).join('\n'),
+          trackName: track.title,
+          artistName: track.artist,
+          duration,
+          approximate: true,
+          grade: 'approximate',
+          source: 'captions',
+          durationDiff: 0,
+          captionsLabel: captions.label,
+        }
+      }
+    } catch {
+      // Ignore captions error
+    }
+  }
+
+  // 4. No lyrics found
+  return { status: 'none', lines: [] }
 }

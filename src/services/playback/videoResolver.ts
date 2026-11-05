@@ -11,10 +11,12 @@ export interface ResolvedOfficialVideo {
   channel: string
   duration: number
   score: number
-  tier?: 'A' | 'B'
+  tier?: 'A' | 'B' | 'C'
   channelVerified?: boolean
   rejectedCandidates?: Array<{ title: string; channel: string; reason: string }>
 }
+
+import { useSettingsStore } from '../../stores/settingsStore'
 
 export interface CandidateItem {
   videoId: string
@@ -26,13 +28,26 @@ export interface CandidateItem {
 
 export type ResolverOverride =
   | { mode: 'audio' }
-  | { mode: 'video'; videoId: string; title?: string; channel?: string; tier?: 'A' | 'B' }
+  | { mode: 'video'; videoId: string; title?: string; channel?: string; tier?: 'A' | 'B' | 'C' }
 
 const CACHE_STORAGE_KEY = 'again-gain-video-resolver-cache'
 const OVERRIDES_STORAGE_KEY = 'again-gain-video-resolver-overrides'
 
 export const OFFICIAL_VIDEO_INDICATOR =
   /\b(official\s*(music\s*)?video|full\s*video\s*(song)?|video\s*song)\b/i
+
+export const TIER_B_FORBIDDEN_CHANNELS = [
+  'lyrics',
+  'lyrical',
+  'lyric',
+  'karaoke',
+  'cover',
+  'fan',
+  'status',
+  'edits',
+  'mix',
+  'reels',
+] as const
 
 export const VERSION_GUARD_WORDS = [
   'jhankar',
@@ -252,7 +267,7 @@ export function evaluateCandidate(
   candidate: CandidateItem,
   track: Track,
   cleanTitle: string
-): { pass: boolean; score: number; tier?: 'A' | 'B'; rejectReason?: string } {
+): { pass: boolean; score: number; tier?: 'A' | 'B' | 'C'; rejectReason?: string } {
   const baseAudioId =
     track.audioVideoId || track.youtubeVideoId || track.id.replace(/^yt-/, '')
   if (candidate.videoId === baseAudioId) {
@@ -303,18 +318,39 @@ export function evaluateCandidate(
   )
   score += Math.min(20, Math.round(rel / 5))
 
+  const chLower = candidate.channel.toLowerCase()
+  const isForbiddenBChannel = TIER_B_FORBIDDEN_CHANNELS.some((w) => {
+    const pattern = new RegExp(`(^|[^a-z0-9])${w}($|[^a-z0-9])`, 'i')
+    return pattern.test(chLower)
+  })
+
   if (tr.pass) {
-    return { pass: true, score, tier: 'A' }
+    if (!isForbiddenBChannel || isRecognizedLabelOrArtist(candidate.channel, '')) {
+      return { pass: true, score, tier: 'A' }
+    }
   }
 
-  if (OFFICIAL_VIDEO_INDICATOR.test(candidate.title)) {
+  // Tier B requires no forbidden words in channel AND official video indicator
+  if (!isForbiddenBChannel && OFFICIAL_VIDEO_INDICATOR.test(candidate.title)) {
     return { pass: true, score, tier: 'B' }
+  }
+
+  // Tier C fallback check: lyric video / visualizer when user setting enables it
+  const fallbackSetting = useSettingsStore.getState().officialVideoFallback
+  if (fallbackSetting === 'allow_lyric_video') {
+    const isLyricOrVisualizer = /\b(lyric|lyrics|lyrical|visualizer)\b/i.test(candidate.title)
+    const isKaraokeOrCover = /\b(karaoke|instrumental|cover|originally performed)\b/i.test(candidate.title)
+    if (isLyricOrVisualizer && !isKaraokeOrCover) {
+      return { pass: true, score: score - 10, tier: 'C' }
+    }
   }
 
   return {
     pass: false,
     score: -100,
-    rejectReason: tr.reason || 'Trust Gate failed without official video indicator',
+    rejectReason: isForbiddenBChannel
+      ? `Channel name contains forbidden keyword for official video: "${candidate.channel}"`
+      : tr.reason || 'Trust Gate failed without official video indicator',
   }
 }
 

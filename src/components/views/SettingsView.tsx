@@ -1,6 +1,7 @@
 import { useUIStore, type PerformanceTier } from '../../stores/uiStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { AlertCircle } from '../ui'
+import { SettingsVideoFallbackSection } from './SettingsVideoFallbackSection'
 
 const TIERS: { id: PerformanceTier; label: string; desc: string }[] = [
   { id: 'low', label: 'Low', desc: 'Static aurora, animations disabled' },
@@ -13,6 +14,8 @@ export function SettingsView() {
   const setPerformanceTier = useUIStore((s) => s.setPerformanceTier)
   const queueRemaining = useSettingsStore((s) => s.queueRemainingOnSearchClick)
   const setQueueRemaining = useSettingsStore((s) => s.setQueueRemainingOnSearchClick)
+  const autoSwitchAudio = useSettingsStore((s) => s.autoSwitchAudioOnMismatch)
+  const setAutoSwitchAudio = useSettingsStore((s) => s.setAutoSwitchAudioOnMismatch)
 
   return (
     <div className="p-6 max-w-2xl mx-auto space-y-6 select-none">
@@ -45,9 +48,7 @@ export function SettingsView() {
                   <span className="text-xs font-bold">{tier.label}</span>
                   {isSelected && <span className="w-2 h-2 rounded-full bg-[var(--color-primary)]" />}
                 </div>
-                <p className="text-[10px] text-[var(--text-muted)] mt-1 line-clamp-2 leading-tight">
-                  {tier.desc}
-                </p>
+                <p className="text-[10px] text-[var(--text-muted)] mt-1 line-clamp-2 leading-tight">{tier.desc}</p>
               </button>
             )
           })}
@@ -63,9 +64,7 @@ export function SettingsView() {
         <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
           <div className="pr-4">
             <p className="text-xs font-semibold text-[var(--text-primary)]">Search click: queue the rest of the results</p>
-            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-              When playing a track from search results, add remaining results to Up next
-            </p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">When playing a track from search results, add remaining results to Up next</p>
           </div>
           <button
             type="button"
@@ -77,14 +76,39 @@ export function SettingsView() {
               queueRemaining ? 'bg-[var(--color-primary)]' : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)]'
             }`}
           >
-            <span
-              className={`w-5 h-5 rounded-full bg-white transition-transform ${
-                queueRemaining ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
+            <span className={`w-5 h-5 rounded-full bg-white transition-transform ${queueRemaining ? 'translate-x-5' : 'translate-x-0'}`} />
           </button>
         </div>
       </section>
+
+      {/* Lyrics Auto-Sync Settings */}
+      <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Lyrics Sync</h2>
+          <p className="text-xs text-[var(--text-secondary)]">Manage automatic audio fallback on lyrics mismatch</p>
+        </div>
+        <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
+          <div className="pr-4">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">Lyrics match na ho to audio version khud chalao</p>
+            <p className="text-[11px] text-[var(--text-muted)] mt-0.5">If video duration differs significantly from lyrics, automatically switch to studio audio version</p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoSwitchAudio}
+            aria-label="Auto switch to audio on lyrics mismatch toggle"
+            onClick={() => setAutoSwitchAudio(!autoSwitchAudio)}
+            className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 cursor-pointer flex-shrink-0 ${
+              autoSwitchAudio ? 'bg-[var(--color-primary)]' : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)]'
+            }`}
+          >
+            <span className={`w-5 h-5 rounded-full bg-white transition-transform ${autoSwitchAudio ? 'translate-x-5' : 'translate-x-0'}`} />
+          </button>
+        </div>
+      </section>
+
+      {/* Video Fallback Mode */}
+      <SettingsVideoFallbackSection />
 
       {/* Playback Settings */}
       <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">

@@ -1,20 +1,10 @@
-import { useUIStore } from '../../stores/uiStore'
-import { Music, Radio } from '../ui'
+import { Music, Search } from '../ui'
+import { navigateTo } from '../../utils/hashRouter'
 
 export function MobileHeader() {
-  const activeTab = useUIStore((s) => s.activeTab)
-
-  const tabLabels: Record<string, string> = {
-    home: 'Home',
-    search: 'Search',
-    library: 'Library',
-    settings: 'Settings',
-    visualizer: '3D Studio',
-  }
-
   return (
     <header
-      className="md:hidden h-13 max-h-[56px] border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-xl px-4 flex items-center justify-between z-30 select-none flex-shrink-0 pt-[env(safe-area-inset-top,0px)]"
+      className="md:hidden h-14 max-h-[56px] border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-xl px-4 flex items-center justify-between z-30 select-none flex-shrink-0 pt-[env(safe-area-inset-top,0px)]"
       aria-label="Mobile App Header"
     >
       <div className="flex items-center gap-2.5 min-w-0">
@@ -26,10 +16,14 @@ export function MobileHeader() {
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-white/[0.04] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)]">
-        <Radio className="w-3 h-3 text-[var(--color-primary)] animate-pulse" />
-        <span className="capitalize">{tabLabels[activeTab] || 'Music'}</span>
-      </div>
+      <button
+        type="button"
+        onClick={() => navigateTo('search')}
+        className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+        aria-label="Open Search"
+      >
+        <Search className="w-4 h-4" />
+      </button>
     </header>
   )
 }

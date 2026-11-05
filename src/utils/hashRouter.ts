@@ -16,6 +16,7 @@ export function parseHash(hash: string): ParsedRoute {
   else if (pathPart === 'library') tab = 'library'
   else if (pathPart === 'settings') tab = 'settings'
   else if (pathPart === 'studio' || pathPart === 'visualizer') tab = 'visualizer'
+  else if (pathPart === 'now-playing') tab = 'now-playing'
 
   const query = params.get('q') || ''
   // mode= param is intentionally ignored per specification

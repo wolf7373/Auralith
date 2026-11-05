@@ -9,6 +9,7 @@ export const ALLOWED_HOSTS = new Set([
     }
   }).filter(Boolean),
   'lrclib.net',
+  'open.spotify.com',
 ])
 
 /**
@@ -35,8 +36,13 @@ export function isAllowedProxyTarget(target: string): boolean {
       pathname === '/api/v1/search' ||
       pathname.startsWith('/api/v1/search/') ||
       pathname.startsWith('/api/v1/videos/') ||
+      pathname.startsWith('/api/v1/captions') ||
       pathname === '/api/get' ||
-      pathname === '/api/search'
+      pathname === '/api/search' ||
+      pathname.startsWith('/embed/playlist') ||
+      pathname.startsWith('/embed/album') ||
+      pathname.startsWith('/embed/track') ||
+      pathname === '/oembed'
 
     return isAllowedPath
   } catch {

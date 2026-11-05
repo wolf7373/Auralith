@@ -60,6 +60,10 @@ export function TrackArtwork({
     <img
       src={imgSrc}
       alt={alt}
+      width={40}
+      height={40}
+      loading="lazy"
+      decoding="async"
       onError={handleError}
       className={`w-full h-full object-cover scale-[1.02] ${className}`}
     />

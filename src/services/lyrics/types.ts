@@ -4,6 +4,8 @@ export interface LyricLine {
 }
 
 export type LyricsStatus = 'idle' | 'loading' | 'synced' | 'plain' | 'none' | 'error'
+export type LyricsGrade = 'exact' | 'approximate' | 'mismatch'
+export type LyricsSource = 'lrclib' | 'captions' | 'pasted'
 
 export interface LyricsData {
   status: 'synced' | 'plain' | 'none'
@@ -13,5 +15,9 @@ export interface LyricsData {
   artistName?: string
   duration?: number
   approximate?: boolean
+  grade?: LyricsGrade
+  source?: LyricsSource
+  durationDiff?: number
+  captionsLabel?: string
 }
 

@@ -146,3 +146,20 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Fullscreen video styling */
+#yt-player-container:fullscreen {
+  width: 100vw !important;
+  height: 100vh !important;
+  top: 0 !important;
+  left: 0 !important;
+  border-radius: 0 !important;
+  z-index: 999999 !important;
+  background: black !important;
+}
+
+#yt-player-container:fullscreen iframe {
+  width: 100% !important;
+  height: 100% !important;
+}
+

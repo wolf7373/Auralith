@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { memo, useMemo } from 'react'
 import type { LyricLine } from '../../services/lyrics'
 
 interface LyricsLineItemProps {
@@ -10,7 +10,7 @@ interface LyricsLineItemProps {
   lineRef?: React.Ref<HTMLDivElement>
 }
 
-export function LyricsLineItem({
+export const LyricsLineItem = memo(function LyricsLineItem({
   line,
   isActive,
   lineDuration,
@@ -93,5 +93,5 @@ export function LyricsLineItem({
       )}
     </div>
   )
-}
+})
 

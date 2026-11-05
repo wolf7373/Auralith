@@ -69,17 +69,17 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 ### BUG-006 — Bottom player bar center outline dabba (~40x8px)
 - **Phase / Module:** Phase 3c / PlayerBar / Seekbar
 - **Severity:** P3
-- **Status:** FIXED
+- **Status:** INVALID (external overlay)
 - **Kya Hua (Summary):**
-  Bottom player bar ke seekbar ke beech ek chhota outline dabba (~40x8px) hamesha dikhta tha.
+  Bottom player bar ke seekbar ke beech ek chhota outline dabba (~40x8px) hamesha dikhta tha. Investigation & confirmation se clear hua ki ye Again-gain application ka bug nahi tha, balki user ke desktop par chal rahe external application (Wispr Flow) ka screen overlay tha.
 - **Root Cause (After investigation):**
-  Seekbar slider container par `focus-visible:ring-1 focus-visible:ring-[var(--accent-primary)]/60 rounded` tha jo pointer click par outline trigger karta tha, aur PlayerBar idle state mein bhi render hota tha.
+  External desktop overlay (Wispr Flow). App code mein koi persistent dabba nahi tha.
 - **Fix:**
-  PlayerBar/MiniPlayer idle par `return null`, layout conditional, aur Seekbar par `focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] rounded-full outline-none focus:outline-none` lagaya taaki keyboard tab par accessibility ring aaye par mouse/pointer click par koi box na ho.
+  Bug marked as INVALID. Seekbar accessibility preserved (mouse/touch click par no outline, Tab focus-visible par patli inside ring).
 - **Test Added:**
   `src/test/phase5a.test.tsx` (Seekbar accessibility & mouse click outline guard test).
 - **Verified On:**
-  04-Nov-2026, Headless Chrome CDP 1536x770 & 1366x768 `elementsFromPoint(innerWidth/2, innerHeight-4/-8)`.
+  04-Nov-2026 / 05-Nov-2026, Headless Chrome CDP.
 
 ---
 

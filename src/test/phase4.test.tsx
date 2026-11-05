@@ -133,16 +133,19 @@ describe('Phase 4: Search & Provider Fallback Chain', () => {
       })
     })
 
-    it('identifies Spotify track links and rejects Spotify playlist/album links with a clean message', () => {
+    it('identifies Spotify track, playlist, and album links', () => {
       const track = parseLinkUrl('https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT')
       expect(track.type).toBe('spotify_track')
 
       const playlist = parseLinkUrl('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M')
-      expect(playlist.type).toBe('rejected')
-      expect(playlist.message).toContain('v1 mein sirf track links')
+      expect(playlist.type).toBe('spotify_collection')
+      expect(playlist.spotifyCollectionType).toBe('playlist')
+      expect(playlist.spotifyCollectionId).toBe('37i9dQZF1DXcBWIGoYBM5M')
 
       const album = parseLinkUrl('https://open.spotify.com/album/1DFixLWuPkv3KT3TnV35m3')
-      expect(album.type).toBe('rejected')
+      expect(album.type).toBe('spotify_collection')
+      expect(album.spotifyCollectionType).toBe('album')
+      expect(album.spotifyCollectionId).toBe('1DFixLWuPkv3KT3TnV35m3')
     })
 
     it('returns error for invalid or unrecognized URLs and routes normal text as query', () => {

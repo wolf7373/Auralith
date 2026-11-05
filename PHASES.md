@@ -26,7 +26,7 @@
 | **Phase 3b** | Motion & Polish Layer | APPROVED |
 | **Phase 3c** | Apply Design | APPROVED |
 | **Phase 4** | Search & Provider Fallback Chain | APPROVED |
-| **Phase 5a** | Synced Lyrics & Cleanup | APPROVED |
+| **Phase 5a** | Synced Lyrics & Cleanup | READY FOR REVIEW |
 | **Phase 5b** | Queue Controls & Playback Polish (shuffle, repeat, previous, sleep timer, crossfade) | NOT STARTED |
 | **Phase 6** | Library & Offline Vault (IndexedDB) | NOT STARTED |
 | **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |

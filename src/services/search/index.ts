@@ -8,4 +8,5 @@ export * from './fuzzy'
 export * from './suggestionsService'
 export * from './proxyUrl'
 export * from './videoDetails'
+export * from './spotifyParser'
 

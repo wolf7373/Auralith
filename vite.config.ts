@@ -33,8 +33,8 @@ export default defineConfig({
             const upstream = await fetch(target, {
               headers: {
                 'User-Agent':
-                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-                Accept: 'application/json',
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                Accept: (req.headers['accept'] as string) || 'text/html,application/json,*/*',
               },
               signal: controller.signal,
             })
@@ -62,6 +62,16 @@ export default defineConfig({
       input: {
         main: 'index.html',
         harness: 'harness.html',
+      },
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/antd') || id.includes('@ant-design') || id.includes('node_modules/rc-')) {
+            return 'antd-vendor'
+          }
+          if (id.includes('node_modules/framer-motion')) {
+            return 'motion-vendor'
+          }
+        },
       },
     },
   },

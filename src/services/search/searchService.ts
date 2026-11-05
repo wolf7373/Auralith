@@ -1,10 +1,11 @@
 import type { SearchResponse, SearchResult, SearchMode } from './types'
 import { getSearchInstances } from './instances'
-import { queryPipedInstance } from './pipedProvider'
+import { queryPipedWithNextPage, queryPipedNextPage } from './pipedProvider'
 import { queryInvidiousInstance } from './invidiousProvider'
 import { queryYouTubeDataApi } from './youtubeApiProvider'
 import { filterAndDedupeResults, type RawTrackCandidate } from './filter'
 import { parseLinkUrl, fetchPlaylistTracks, fetchSpotifyTrackMeta } from './linkParser'
+import { fetchSpotifyCollection } from './spotifyParser'
 import { fetchVideoDetails } from './videoDetails'
 import { normalizeQuery, rerankByRelevance } from './fuzzy'
 import { fetchSearchSuggestions } from './suggestionsService'
@@ -22,12 +23,24 @@ async function searchDirect(
 
   const promises = instances.map(async (inst) => {
     try {
-      const candidates: RawTrackCandidate[] =
-        inst.type === 'piped'
-          ? await queryPipedInstance(inst.url, query, timeoutMs, mode)
-          : await queryInvidiousInstance(inst.url, query, timeoutMs, mode)
+      let candidates: RawTrackCandidate[]
+      let nextpage: string | undefined
+      if (inst.type === 'piped') {
+        const res = await queryPipedWithNextPage(inst.url, query, timeoutMs, mode)
+        candidates = res.candidates
+        nextpage = res.nextpage
+      } else {
+        candidates = await queryInvidiousInstance(inst.url, query, timeoutMs, mode)
+      }
       const filtered = filterAndDedupeResults(candidates, mode)
-      if (filtered.length > 0) return { results: filtered, provider: `${inst.type} (${inst.url})` }
+      if (filtered.length > 0) {
+        return {
+          results: filtered,
+          provider: `${inst.type} (${inst.url})`,
+          nextpage,
+          instanceUrl: inst.url,
+        }
+      }
       throw new Error(`Empty from ${inst.url}`)
     } catch (err) {
       failedProviders.push(inst.url)
@@ -38,7 +51,13 @@ async function searchDirect(
   try {
     const winner = await Promise.any(promises)
     console.info(`[Search] Provider won race: ${winner.provider}`)
-    return { results: rerankByRelevance(winner.results, query, mode), provider: winner.provider, failedProviders }
+    return {
+      results: rerankByRelevance(winner.results, query, mode),
+      provider: winner.provider,
+      failedProviders,
+      nextPageToken: winner.nextpage,
+      providerInstanceUrl: winner.instanceUrl,
+    }
   } catch {
     console.warn('[Search] All public instances failed, checking YouTube Data API v3 fallback...')
     try {
@@ -50,6 +69,30 @@ async function searchDirect(
       // Fallback API failure ignored
     }
     return { results: [], provider: 'none', failedProviders }
+  }
+}
+
+export async function loadMoreSearchResults(
+  query: string,
+  nextPageToken: string,
+  instanceUrl?: string,
+  mode: SearchMode = 'songs'
+): Promise<{ results: SearchResult[]; nextPageToken?: string }> {
+  if (!nextPageToken) return { results: [] }
+  const url =
+    instanceUrl ||
+    getSearchInstances().find((i) => i.type === 'piped')?.url ||
+    'https://pipedapi.ducks.party'
+  try {
+    const res = await queryPipedNextPage(url, nextPageToken, query, 5000, mode)
+    const filtered = filterAndDedupeResults(res.candidates, mode)
+    return {
+      results: rerankByRelevance(filtered, query, mode),
+      nextPageToken: res.nextpage,
+    }
+  } catch (err) {
+    console.warn('[Search] loadMoreSearchResults failed:', err)
+    return { results: [] }
   }
 }
 
@@ -83,6 +126,15 @@ export async function executeSearch(
   if (parsed.type === 'spotify_track' && parsed.query) {
     const meta = await fetchSpotifyTrackMeta(parsed.query)
     return executeSearch(meta?.title || trimmed, mode)
+  }
+  if (parsed.type === 'spotify_collection' && parsed.spotifyCollectionId && parsed.spotifyCollectionType) {
+    const collection = await fetchSpotifyCollection(parsed.spotifyCollectionId, parsed.spotifyCollectionType)
+    return {
+      results: [],
+      provider: `spotify-${collection.type}`,
+      failedProviders: [],
+      spotifyCollection: collection,
+    }
   }
 
   const normalized = normalizeQuery(trimmed)

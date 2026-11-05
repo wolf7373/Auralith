@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Search } from '../ui'
 
 interface LyricsControlsProps {
@@ -17,81 +18,100 @@ export function LyricsControls({
   onReset,
   onOpenFindModal,
 }: LyricsControlsProps) {
+  const [isOpen, setIsOpen] = useState(false)
   const formatted = `${offset >= 0 ? '+' : ''}${offset.toFixed(2)}s`
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] select-none">
-      <div className="flex items-center gap-1.5">
-        <span className="font-mono text-[10px] text-[var(--text-muted)]">SYNC</span>
-        <span className="font-mono font-medium text-[var(--text-primary)]" data-testid="lyrics-offset-display">
-          {formatted}
-        </span>
-        {onOpenFindModal && (
+    <div className="relative flex-shrink-0 bg-[var(--bg-elevated)] border-b border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] select-none">
+      <div className="flex items-center justify-between px-3 py-1.5">
+        <div className="flex items-center gap-1.5">
+          <span className="font-mono text-[10px] text-[var(--text-muted)]">SYNC</span>
           <button
             type="button"
-            onClick={onOpenFindModal}
-            className="ml-1 p-1 rounded hover:bg-[var(--bg-base)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-            title="Search lyrics manually on LRCLIB"
+            onClick={() => setIsOpen(!isOpen)}
+            className="font-mono font-medium text-[var(--text-primary)] hover:text-[var(--color-primary)] px-1.5 py-0.5 rounded bg-[var(--bg-base)] border border-[var(--border-subtle)] cursor-pointer transition-colors"
+            data-testid="lyrics-offset-display"
+            title="Click to toggle sync adjustment controls"
           >
-            <Search className="w-3 h-3" />
+            {formatted}
           </button>
-        )}
+          {onOpenFindModal && (
+            <button
+              type="button"
+              onClick={onOpenFindModal}
+              className="p-1 rounded hover:bg-[var(--bg-base)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              title="Search lyrics manually on LRCLIB"
+            >
+              <Search className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsOpen(!isOpen)}
+          className="text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer px-1.5 py-0.5"
+        >
+          {isOpen ? 'Hide controls' : 'Adjust sync'}
+        </button>
       </div>
 
-      <div className="flex items-center gap-1">
-        <button
-          type="button"
-          onClick={() => onAdjust(-2)}
-          className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer active:scale-95 transition-transform"
-          title="Delay lyrics (-2s)"
-        >
-          -2s
-        </button>
-        <button
-          type="button"
-          onClick={() => onAdjust(-0.5)}
-          className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer active:scale-95 transition-transform"
-          title="Delay lyrics (-0.5s)"
-        >
-          -0.5s
-        </button>
-        <button
-          type="button"
-          onClick={() => onAdjust(0.5)}
-          className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer active:scale-95 transition-transform"
-          title="Advance lyrics (+0.5s)"
-        >
-          +0.5s
-        </button>
-        <button
-          type="button"
-          onClick={() => onAdjust(2)}
-          className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-base)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer active:scale-95 transition-transform"
-          title="Advance lyrics (+2s)"
-        >
-          +2s
-        </button>
-        <button
-          type="button"
-          onClick={onReset}
-          className="px-1.5 py-0.5 rounded text-[10px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer"
-          title="Reset sync"
-        >
-          Reset
-        </button>
-        <button
-          type="button"
-          onClick={onToggleAlign}
-          className={`ml-1 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer transition-colors ${
-            isAlignMode
-              ? 'bg-[var(--color-primary)] text-[var(--text-inverse)] shadow-sm'
-              : 'bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--color-primary)] hover:border-[var(--color-primary)]'
-          }`}
-          title="Tap Align, then tap the active lyric line you hear right now to sync"
-        >
-          {isAlignMode ? 'Tap line...' : 'Align'}
-        </button>
-      </div>
+      {(isOpen || isAlignMode) && (
+        <div className="px-3 py-2 bg-[var(--bg-base)] border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-end gap-1">
+          <button
+            type="button"
+            onClick={() => onAdjust(-2)}
+            className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer active:scale-95"
+            title="Delay lyrics (-2s)"
+          >
+            -2s
+          </button>
+          <button
+            type="button"
+            onClick={() => onAdjust(-0.5)}
+            className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer active:scale-95"
+            title="Delay lyrics (-0.5s)"
+          >
+            -0.5s
+          </button>
+          <button
+            type="button"
+            onClick={() => onAdjust(0.5)}
+            className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer active:scale-95"
+            title="Advance lyrics (+0.5s)"
+          >
+            +0.5s
+          </button>
+          <button
+            type="button"
+            onClick={() => onAdjust(2)}
+            className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] cursor-pointer active:scale-95"
+            title="Advance lyrics (+2s)"
+          >
+            +2s
+          </button>
+          <button
+            type="button"
+            onClick={onReset}
+            className="px-1.5 py-0.5 rounded text-[10px] text-[var(--text-muted)] hover:text-[var(--text-secondary)] cursor-pointer"
+            title="Reset sync"
+          >
+            Reset
+          </button>
+          <button
+            type="button"
+            onClick={onToggleAlign}
+            className={`ml-1 px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer transition-colors ${
+              isAlignMode
+                ? 'bg-[var(--color-primary)] text-[var(--text-inverse)] shadow-sm'
+                : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--color-primary)] hover:border-[var(--color-primary)]'
+            }`}
+            title="Tap Align, then tap the active lyric line you hear right now to sync"
+          >
+            {isAlignMode ? 'Tap line...' : 'Align'}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -6,7 +6,9 @@ import { SearchResultsList } from './SearchResultsList'
 import { SearchSkeleton } from './SearchSkeleton'
 import { SearchErrorBanner } from './SearchErrorBanner'
 import { SearchInputBar } from './SearchInputBar'
+import { SpotifyCollectionView } from './SpotifyCollectionView'
 import { useSearchController } from './useSearchController'
+import { useSpotifyImport } from './useSpotifyImport'
 
 export function SearchView() {
   const {
@@ -18,11 +20,21 @@ export function SearchView() {
     results,
     provider,
     correctedQuery,
+    spotifyCollection,
     history,
     suggestions,
     handleSearch,
     handleClearHistory,
   } = useSearchController()
+
+  const {
+    resolvingTrackId,
+    notFoundTrackIds,
+    resolvedThumbs,
+    handlePlaySpotifyTrack,
+    handlePlayAll,
+    handleAddAllToQueue,
+  } = useSpotifyImport()
 
   const queueRemaining = useSettingsStore((s) => s.queueRemainingOnSearchClick)
   const { playTrack, currentTrack } = usePlayerStore()
@@ -43,14 +55,14 @@ export function SearchView() {
         onSearch={handleSearch}
       />
 
-      {correctedQuery && (
+      {correctedQuery && results.length > 0 && !error && (
         <div className="text-xs text-[var(--text-secondary)] px-1 flex items-center gap-1.5 italic">
           <span>Showing results for</span>
           <span className="font-semibold text-[var(--color-primary)]">{correctedQuery}</span>
         </div>
       )}
 
-      {history.length > 0 && results.length === 0 && !isLoading && (
+      {history.length > 0 && results.length === 0 && !spotifyCollection && !isLoading && (
         <SearchHistoryChips
           history={history}
           onSelectQuery={handleSearch}
@@ -61,10 +73,22 @@ export function SearchView() {
       {isLoading && <SearchSkeleton />}
       <SearchErrorBanner error={error} onRetry={() => handleSearch()} />
 
-      {!isLoading && !error && submittedQuery !== null && results.length === 0 && (
+      {!isLoading && !error && submittedQuery !== null && results.length === 0 && !spotifyCollection && (
         <div className="p-8 text-center text-xs text-[var(--text-muted)] rounded-2xl border border-dashed border-[var(--border-subtle)]">
           No music tracks found for &quot;{submittedQuery}&quot;. Try a different query or link.
         </div>
+      )}
+
+      {!isLoading && spotifyCollection && (
+        <SpotifyCollectionView
+          collection={spotifyCollection}
+          resolvingTrackId={resolvingTrackId}
+          notFoundTrackIds={notFoundTrackIds}
+          resolvedThumbs={resolvedThumbs}
+          onPlayTrack={(t) => void handlePlaySpotifyTrack(t, spotifyCollection.tracks)}
+          onPlayAll={() => void handlePlayAll(spotifyCollection)}
+          onAddAllToQueue={() => void handleAddAllToQueue(spotifyCollection)}
+        />
       )}
 
       {!isLoading && results.length > 0 && (

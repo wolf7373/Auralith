@@ -47,7 +47,7 @@ A reliable, cross-device music web application combining full-length YouTube pla
 ### B. Search and Discovery
 - **B1. Music Query Search:** Song ya artist search karne par deduplicated music results aayein aur 1-click par gaana play ho.
 - **B2. YouTube Link Direct Input:** Direct YouTube video ya playlist link paste karne par track/queue load ho; `/shorts/` link detect hone par clear message dekar reject kare.
-- **B3. Spotify Link Resolution:** Spotify track link paste karne par track title aur artist metadata extract karke matched YouTube stream se play kare; match na milne par clean error message dikhaye.
+- **B3. Spotify Link & Playlist/Album Resolution:** Spotify track, playlist, aur album links paste karne par metadata aur tracklist extract kare (__NEXT_DATA__ embed parser); tracks lazy-resolve hokar matched YouTube streams se play hon; match na milne par clean error message dikhaye.
 - **B4. Search Provider Fallback:** Primary public proxy/API down hone par fallback provider activate ho; agar sab fail ho jayein to friendly error message dikhaye, app freeze na ho.
 - **B5. Search History:** Pichhli search queries locally save rahein aur user unhe 1-click se re-run ya clear kar sake.
 

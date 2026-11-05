@@ -20,7 +20,7 @@ export function NowPlayingDrawer({
   isVideoMode,
   onToggleVideoMode,
 }: NowPlayingDrawerProps) {
-  const [activeTab, setActiveTab] = useState<NowPlayingTab>('cover')
+  const [activeTab, setActiveTab] = useState<NowPlayingTab>(isVideoMode ? 'video' : 'cover')
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const isPlaying = usePlayerStore((s) => s.isPlaying)
   const play = usePlayerStore((s) => s.play)
@@ -46,9 +46,9 @@ export function NowPlayingDrawer({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <div className="flex flex-col items-center justify-between min-h-[75vh] text-center max-w-md mx-auto select-none space-y-4 relative">
-        {/* Top Header: PLAYING FROM + Video Toggle on Right */}
-        <div className="w-full flex items-center justify-between px-2 pt-1">
+      <div className="flex flex-col items-center justify-between max-h-[88dvh] overflow-y-auto text-center max-w-md mx-auto select-none space-y-3 p-4 pb-[calc(env(safe-area-inset-bottom,16px)+16px)] relative">
+        {/* Top Header: PLAYING FROM + Video Toggle */}
+        <div className="w-full flex items-center justify-between px-1 pt-1">
           <div className="text-left space-y-0.5">
             <p className="text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
               PLAYING FROM
@@ -60,7 +60,10 @@ export function NowPlayingDrawer({
           <PressScale>
             <button
               type="button"
-              onClick={onToggleVideoMode}
+              onClick={() => {
+                onToggleVideoMode()
+                setActiveTab(isVideoMode ? 'cover' : 'video')
+              }}
               className="min-h-[44px] min-w-[44px] px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer transition-colors"
               aria-label="Toggle Video Mode"
             >
@@ -70,13 +73,13 @@ export function NowPlayingDrawer({
           </PressScale>
         </div>
 
-        {/* Visualizer / Artwork Area */}
+        {/* Visualizer / Artwork / 16:9 Video Area */}
         <NowPlayingVisual activeTab={activeTab} currentTrack={currentTrack} isPlaying={isPlaying} />
 
         {/* Track Title + Heart */}
-        <div className="w-full flex items-center justify-between px-2">
+        <div className="w-full flex items-center justify-between px-1">
           <div className="text-left min-w-0 flex-1 pr-3">
-            <h2 className="text-lg font-bold text-[var(--text-primary)] truncate">
+            <h2 className="text-base font-bold text-[var(--text-primary)] truncate">
               {currentTrack?.title || 'No Track Playing'}
             </h2>
             <p className="text-xs text-[var(--text-secondary)] truncate mt-0.5">
@@ -100,7 +103,7 @@ export function NowPlayingDrawer({
           <Seekbar />
         </div>
 
-        {/* Controls Row & Pill Tabs */}
+        {/* Controls Row & 4 Tabs (Video, Cover, Vinyl, Lyrics) */}
         <NowPlayingControls
           isPlaying={isPlaying}
           hasTrack={!!currentTrack}

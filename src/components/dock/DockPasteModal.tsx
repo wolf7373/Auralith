@@ -96,7 +96,7 @@ export function DockPasteModal({ isOpen, onClose, onConfirm }: DockPasteModalPro
           />
 
           {error && (
-            <p className="text-xs text-[var(--color-error,#ef4444)]" role="alert">
+            <p className="text-xs text-[var(--color-error)]" role="alert">
               {error}
             </p>
           )}

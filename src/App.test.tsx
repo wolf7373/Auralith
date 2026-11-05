@@ -39,7 +39,7 @@ describe('Phase 3 Component Tests', () => {
   })
 
   // 2. Mobile nav tab switch
-  it('switches views when mobile navigation tabs are clicked', () => {
+  it('switches views when mobile navigation tabs are clicked', async () => {
     render(<App />)
 
     // Initially in home view
@@ -51,14 +51,14 @@ describe('Phase 3 Component Tests', () => {
     fireEvent.click(searchBtn)
 
     expect(useUIStore.getState().activeTab).toBe('search')
-    expect(screen.getByText('Search & Discovery')).toBeInTheDocument()
+    expect(await screen.findByText('Search & Discovery')).toBeInTheDocument()
 
     // Click on Library in mobile nav
     const libraryBtn = mobileNav.querySelector('button:nth-child(3)') as HTMLButtonElement
     fireEvent.click(libraryBtn)
 
     expect(useUIStore.getState().activeTab).toBe('library')
-    expect(screen.getByText('Your Music Vault')).toBeInTheDocument()
+    expect(await screen.findByText('Your Music Vault')).toBeInTheDocument()
   })
 
   // 3. Player bar play/pause store action chalata hai

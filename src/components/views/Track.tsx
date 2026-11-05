@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { Track as TrackType } from '../../types'
 import { cleanArtistName } from '../../utils/cleanArtist'
 import { Play, HoverLift, PressScale, Dropdown, MoreVertical, Plus } from '../ui'
@@ -20,7 +21,7 @@ interface TrackProps {
   onPlayNext?: (track: TrackType) => void
 }
 
-export function Track({
+export const Track = memo(function Track({
   track,
   index,
   isActive = false,
@@ -112,7 +113,7 @@ export function Track({
       </div>
     </HoverLift>
   )
-}
+})
 
 // Backwards compatibility alias
 export const TrackRow = Track

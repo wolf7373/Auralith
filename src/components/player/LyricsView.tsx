@@ -1,23 +1,19 @@
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useLyricsStore } from '../../stores/lyricsStore'
-import { findActiveLyricIndex } from '../../services/lyrics'
-import {
-  INTERLUDE_GAP_THRESHOLD,
-  CHAR_SING_DURATION,
-  MIN_LINE_SING_DURATION,
-  PRE_LINE_RESUME_TIME,
-} from '../../services/lyrics/config'
+import { findActiveLyricIndex, hasNonLatinScript, transliterateToRoman } from '../../services/lyrics'
 import { LyricsControls } from './LyricsControls'
-import { LyricsLineItem } from './LyricsLineItem'
 import { LyricsFindModal } from './LyricsFindModal'
+import { LyricsPasteModal } from './LyricsPasteModal'
 import { LyricsLoadingState, LyricsPlainView, LyricsEmptyState } from './LyricsStates'
 import { LyricsHeaderBanner } from './LyricsHeaderBanner'
+import { LyricsSyncedList } from './LyricsSyncedList'
 
 export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const currentTime = usePlayerStore((s) => s.currentTime)
   const seek = usePlayerStore((s) => s.seek)
+  const setAudioOnly = usePlayerStore((s) => s.setAudioOnlyForCurrentTrack)
 
   const {
     status,
@@ -25,40 +21,47 @@ export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
     plainText,
     userOffset,
     isApproximate,
+    grade,
+    source,
+    captionsLabel,
+    scriptPreference,
     fetchLyricsForTrack,
     setUserOffset,
     adjustUserOffset,
     resetUserOffset,
+    setScriptPreference,
+    savePastedLyricsForCurrentTrack,
   } = useLyricsStore()
 
   const [isAlignMode, setIsAlignMode] = useState(false)
   const [isFindModalOpen, setIsFindModalOpen] = useState(false)
-  const scrollContainerRef = useRef<HTMLDivElement>(null)
-  const activeLineRef = useRef<HTMLDivElement>(null)
-  const manualScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [isManualScrolling, setIsManualScrolling] = useState(false)
+  const [isPasteModalOpen, setIsPasteModalOpen] = useState(false)
 
   useEffect(() => {
     void fetchLyricsForTrack(currentTrack)
   }, [currentTrack, fetchLyricsForTrack])
 
-  const activeIndex = useMemo(
-    () => findActiveLyricIndex(lines, currentTime, userOffset),
-    [lines, currentTime, userOffset]
-  )
+  const hasNonLatin = useMemo(() => {
+    if (lines.length > 0) return lines.some((l) => hasNonLatinScript(l.text))
+    return plainText ? hasNonLatinScript(plainText) : false
+  }, [lines, plainText])
 
-  useEffect(() => {
-    if (isManualScrolling || activeIndex === -1) return
-    if (typeof activeLineRef.current?.scrollIntoView === 'function') {
-      activeLineRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  const displayLines = useMemo(() => {
+    if (scriptPreference === 'roman' && hasNonLatin) {
+      return lines.map((l) => ({ ...l, text: transliterateToRoman(l.text) }))
     }
-  }, [activeIndex, isManualScrolling])
+    return lines
+  }, [lines, scriptPreference, hasNonLatin])
 
-  const handleUserScroll = () => {
-    setIsManualScrolling(true)
-    if (manualScrollTimerRef.current) clearTimeout(manualScrollTimerRef.current)
-    manualScrollTimerRef.current = setTimeout(() => setIsManualScrolling(false), 4000)
-  }
+  const displayPlainText = useMemo(() => {
+    if (!plainText) return null
+    return scriptPreference === 'roman' && hasNonLatin ? transliterateToRoman(plainText) : plainText
+  }, [plainText, scriptPreference, hasNonLatin])
+
+  const activeIndex = useMemo(
+    () => findActiveLyricIndex(displayLines, currentTime, userOffset),
+    [displayLines, currentTime, userOffset]
+  )
 
   const handleLineClick = (lineTime: number) => {
     if (isAlignMode) {
@@ -69,77 +72,70 @@ export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
     }
   }
 
-  if (status === 'loading') return <LyricsLoadingState />
-  if (status === 'plain' && plainText) return <LyricsPlainView plainText={plainText} />
-
-  if (status === 'none' || (status === 'synced' && lines.length === 0)) {
+  const renderContent = () => {
+    if (status === 'loading') return <LyricsLoadingState />
+    if (status === 'plain' && displayPlainText) {
+      return (
+        <LyricsPlainView
+          plainText={displayPlainText}
+          onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined}
+        />
+      )
+    }
+    if (status === 'none' || (status === 'synced' && displayLines.length === 0)) {
+      return (
+        <LyricsEmptyState
+          onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined}
+          onPasteLyrics={currentTrack ? () => setIsPasteModalOpen(true) : undefined}
+        />
+      )
+    }
     return (
       <>
-        <LyricsEmptyState onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined} />
-        {currentTrack && (
-          <LyricsFindModal track={currentTrack} isOpen={isFindModalOpen} onClose={() => setIsFindModalOpen(false)} />
-        )}
+        <LyricsControls
+          offset={userOffset}
+          isAlignMode={isAlignMode}
+          onToggleAlign={() => setIsAlignMode(!isAlignMode)}
+          onAdjust={adjustUserOffset}
+          onReset={resetUserOffset}
+          onOpenFindModal={() => setIsFindModalOpen(true)}
+        />
+        <LyricsSyncedList
+          lines={displayLines}
+          activeIndex={activeIndex}
+          currentTime={currentTime}
+          userOffset={userOffset}
+          onSeek={handleLineClick}
+        />
       </>
     )
   }
-
-  const activeLine = activeIndex >= 0 ? lines[activeIndex] : null
-  const nextLine = activeIndex >= 0 ? lines[activeIndex + 1] : null
-  const lineDuration = activeLine && nextLine ? nextLine.time - activeLine.time : 4
-  const effectiveTime = currentTime + userOffset
-  const elapsedInLine = activeLine ? Math.max(0, effectiveTime - activeLine.time) : 0
-
-  const isInterlude =
-    activeLine &&
-    nextLine &&
-    lineDuration >= INTERLUDE_GAP_THRESHOLD &&
-    elapsedInLine > Math.max(MIN_LINE_SING_DURATION, activeLine.text.length * CHAR_SING_DURATION) &&
-    nextLine.time - effectiveTime > PRE_LINE_RESUME_TIME
 
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 select-none">
       <LyricsHeaderBanner
         currentTrack={currentTrack}
         showHeader={showHeader}
+        grade={grade}
+        source={source}
+        captionsLabel={captionsLabel}
         isApproximate={isApproximate}
+        hasNonLatin={hasNonLatin}
+        scriptPreference={scriptPreference}
+        onSelectScriptPreference={setScriptPreference}
         onActivateAlign={() => setIsAlignMode(true)}
+        onSwitchToAudio={() => void setAudioOnly()}
       />
-
-      <LyricsControls
-        offset={userOffset}
-        isAlignMode={isAlignMode}
-        onToggleAlign={() => setIsAlignMode(!isAlignMode)}
-        onAdjust={adjustUserOffset}
-        onReset={resetUserOffset}
-        onOpenFindModal={() => setIsFindModalOpen(true)}
-      />
-
-      <div
-        ref={scrollContainerRef}
-        onScroll={handleUserScroll}
-        onWheel={handleUserScroll}
-        onTouchMove={handleUserScroll}
-        className="flex-1 overflow-y-auto p-4 space-y-2 min-h-0 scroll-smooth"
-      >
-        {lines.map((line, idx) => (
-          <div key={`${line.time}-${idx}`}>
-            <LyricsLineItem
-              line={line}
-              isActive={idx === activeIndex}
-              lineDuration={idx === activeIndex ? lineDuration : 4}
-              elapsedInLine={idx === activeIndex ? elapsedInLine : 0}
-              onSeek={handleLineClick}
-              lineRef={idx === activeIndex ? activeLineRef : undefined}
-            />
-            {idx === activeIndex && isInterlude && (
-              <div className="py-2 text-center text-xs text-[var(--text-muted)] animate-pulse tracking-widest">♪</div>
-            )}
-          </div>
-        ))}
-      </div>
-
+      {renderContent()}
       {currentTrack && (
-        <LyricsFindModal track={currentTrack} isOpen={isFindModalOpen} onClose={() => setIsFindModalOpen(false)} />
+        <>
+          <LyricsFindModal track={currentTrack} isOpen={isFindModalOpen} onClose={() => setIsFindModalOpen(false)} />
+          <LyricsPasteModal
+            isOpen={isPasteModalOpen}
+            onClose={() => setIsPasteModalOpen(false)}
+            onConfirm={(text) => savePastedLyricsForCurrentTrack(text)}
+          />
+        </>
       )}
     </div>
   )

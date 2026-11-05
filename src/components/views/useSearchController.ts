@@ -7,6 +7,7 @@ import {
   clearSearchHistory,
   fetchSearchSuggestions,
   type SearchResult,
+  type SpotifyCollection,
 } from '../../services/search'
 
 export function useSearchController() {
@@ -17,11 +18,13 @@ export function useSearchController() {
   const [results, setResults] = useState<SearchResult[]>([])
   const [provider, setProvider] = useState<string>('')
   const [correctedQuery, setCorrectedQuery] = useState<string | null>(null)
+  const [spotifyCollection, setSpotifyCollection] = useState<SpotifyCollection | null>(null)
   const [history, setHistory] = useState<string[]>([])
   const [suggestions, setSuggestions] = useState<string[]>([])
 
-  const abortRef = useRef<AbortController | null>(null)
+  const suggestionsAbortRef = useRef<AbortController | null>(null)
   const lastSubmittedQueryRef = useRef<string | null>(null)
+  const searchAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     setHistory(getSearchHistory())
@@ -30,7 +33,9 @@ export function useSearchController() {
       const route = parseHash(window.location.hash)
       if (route.tab === 'search' && route.query) {
         setQuery(route.query)
-        void handleSearch(route.query)
+        if (lastSubmittedQueryRef.current !== route.query) {
+          void handleSearch(route.query)
+        }
       }
     }
     onHashChange()
@@ -50,9 +55,9 @@ export function useSearchController() {
       setSuggestions([])
       return
     }
-    abortRef.current?.abort()
+    suggestionsAbortRef.current?.abort()
     const ctrl = new AbortController()
-    abortRef.current = ctrl
+    suggestionsAbortRef.current = ctrl
     const timer = setTimeout(async () => {
       try {
         const items = await fetchSearchSuggestions(trimmed, ctrl.signal, 6)
@@ -73,25 +78,55 @@ export function useSearchController() {
     const q = (targetQuery ?? query).trim()
     if (!q) return
     lastSubmittedQueryRef.current = q
-    abortRef.current?.abort()
+    suggestionsAbortRef.current?.abort()
     setSuggestions([])
+
+    searchAbortRef.current?.abort()
+    const searchCtrl = new AbortController()
+    searchAbortRef.current = searchCtrl
+
     setIsLoading(true)
     setError(null)
     setCorrectedQuery(null)
+    setSpotifyCollection(null)
     setSubmittedQuery(q)
     if (targetQuery !== undefined) setQuery(targetQuery)
-    navigateTo('search', { query: q })
+    const currentRoute = parseHash(window.location.hash)
+    if (currentRoute.tab !== 'search' || currentRoute.query !== q) {
+      navigateTo('search', { query: q })
+    }
     try {
       const res = await executeSearch(q)
-      setResults(res.results)
-      setProvider(res.provider)
-      if (res.correctedQuery) setCorrectedQuery(res.correctedQuery)
-      if (res.results.length > 0) setHistory(addSearchHistory(q))
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      if (searchCtrl.signal.aborted) return
+
+      if (res.spotifyCollection) {
+        setSpotifyCollection(res.spotifyCollection)
+        setResults([])
+        setProvider(res.provider)
+      } else if (res.results.length === 0 && res.provider === 'none' && res.failedProviders && res.failedProviders.length > 0) {
+        setError('Failed to fetch from instances. Please check connection and retry.')
+        setResults([])
+      } else {
+        setResults(res.results)
+        setProvider(res.provider)
+        if (res.correctedQuery && res.results.length > 0) setCorrectedQuery(res.correctedQuery)
+        if (res.results.length > 0) setHistory(addSearchHistory(q))
+      }
+    } catch (err: unknown) {
+      if (searchCtrl.signal.aborted) return
+      if (err instanceof Error) {
+        if (err.name === 'AbortError' || err.message.toLowerCase().includes('aborted')) {
+          return // Silent discard for superseded aborted requests
+        }
+        setError(err.message)
+      } else {
+        setError(String(err))
+      }
       setResults([])
     } finally {
-      setIsLoading(false)
+      if (!searchCtrl.signal.aborted) {
+        setIsLoading(false)
+      }
     }
   }
 
@@ -109,10 +144,10 @@ export function useSearchController() {
     results,
     provider,
     correctedQuery,
+    spotifyCollection,
     history,
     suggestions,
     handleSearch,
     handleClearHistory,
   }
 }
-

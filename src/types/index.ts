@@ -14,7 +14,7 @@ export interface Track {
   youtubeVideoId?: string
   audioVideoId?: string
   resolvedFrom?: 'official' | 'audio'
-  dockTier?: 'A' | 'B'
+  dockTier?: 'A' | 'B' | 'C'
   channelVerified?: boolean
   thumbnailUrl?: string
   localFileId?: string

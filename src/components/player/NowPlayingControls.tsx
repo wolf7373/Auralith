@@ -19,7 +19,7 @@ export function NowPlayingControls({
   onSelectTab,
 }: NowPlayingControlsProps) {
   return (
-    <div className="space-y-4 w-full">
+    <div className="space-y-3 w-full">
       {/* Controls Row: Shuffle, Previous, Play/Pause, Next, Repeat */}
       <div className="flex items-center justify-center gap-4 w-full">
         <button
@@ -69,14 +69,14 @@ export function NowPlayingControls({
         </button>
       </div>
 
-      {/* 3 Tabs: Cover, Vinyl, Lyrics */}
+      {/* 4 Tabs: Video, Cover, Vinyl, Lyrics */}
       <div className="flex items-center justify-center gap-1 p-1 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs w-fit mx-auto">
-        {(['cover', 'vinyl', 'lyrics'] as NowPlayingTab[]).map((tab) => (
+        {(['video', 'cover', 'vinyl', 'lyrics'] as NowPlayingTab[]).map((tab) => (
           <button
             key={tab}
             type="button"
             onClick={() => onSelectTab(tab)}
-            className={`px-4 py-1.5 min-h-[36px] rounded-xl font-medium capitalize transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 min-h-[36px] rounded-xl font-medium capitalize transition-colors cursor-pointer ${
               activeTab === tab
                 ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] font-semibold'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -89,4 +89,3 @@ export function NowPlayingControls({
     </div>
   )
 }
-
