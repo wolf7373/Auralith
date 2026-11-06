@@ -3,6 +3,7 @@ import { useQueueStore } from '../../stores/queueStore'
 import { usePlayerStore } from '../../stores/playerStore'
 import { cleanArtistName } from '../../utils/cleanArtist'
 import { QueueTrackItem } from './QueueTrackItem'
+import { QueueHeader } from './QueueHeader'
 import { TrackArtwork } from './TrackArtwork'
 
 interface QueueProps {
@@ -11,10 +12,16 @@ interface QueueProps {
 
 export function Queue({ onSelectTrack }: QueueProps) {
   const [activeTab, setActiveTab] = useState<'upnext' | 'history'>('upnext')
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null)
+
   const queue = useQueueStore((s) => s.queue)
   const currentIndex = useQueueStore((s) => s.currentIndex)
   const setCurrentIndex = useQueueStore((s) => s.setCurrentIndex)
   const clearQueue = useQueueStore((s) => s.clearQueue)
+  const reorderQueue = useQueueStore((s) => s.reorderQueue)
+  const moveQueueItem = useQueueStore((s) => s.moveQueueItem)
+  const removeFromQueue = useQueueStore((s) => s.removeFromQueue)
+
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const playTrack = usePlayerStore((s) => s.playTrack)
 
@@ -32,44 +39,14 @@ export function Queue({ onSelectTrack }: QueueProps) {
 
   return (
     <div className="flex flex-col h-full p-4 select-none min-h-0 space-y-3">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-        <h3 className="text-sm font-semibold text-[var(--text-primary)]">Queue</h3>
-        <button
-          type="button"
-          onClick={() => clearQueue()}
-          disabled={queue.length === 0}
-          className="text-xs px-2.5 py-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-        >
-          Clear
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex items-center gap-2 p-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-medium">
-        <button
-          type="button"
-          onClick={() => setActiveTab('upnext')}
-          className={`flex-1 py-1.5 rounded-md transition-colors cursor-pointer text-center ${
-            activeTab === 'upnext'
-              ? 'bg-[var(--accent-glow)] text-[var(--text-primary)] font-semibold'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          Up next ({upNextTracks.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('history')}
-          className={`flex-1 py-1.5 rounded-md transition-colors cursor-pointer text-center ${
-            activeTab === 'history'
-              ? 'bg-[var(--accent-glow)] text-[var(--text-primary)] font-semibold'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          History ({historyTracks.length})
-        </button>
-      </div>
+      <QueueHeader
+        queueLength={queue.length}
+        upNextCount={upNextTracks.length}
+        historyCount={historyTracks.length}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onClearQueue={clearQueue}
+      />
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto space-y-3 min-h-0 pr-1">
@@ -110,14 +87,32 @@ export function Queue({ onSelectTrack }: QueueProps) {
                   No upcoming tracks in queue
                 </p>
               ) : (
-                upNextTracks.map((track, i) => (
-                  <QueueTrackItem
-                    key={`${track.id}-${currentIndex + 1 + i}`}
-                    track={track}
-                    showDragHandle
-                    onPlay={() => handlePlayIndex(currentIndex + 1 + i)}
-                  />
-                ))
+                upNextTracks.map((track, i) => {
+                  const absIdx = currentIndex + 1 + i
+                  return (
+                    <QueueTrackItem
+                      key={`${track.id}-${absIdx}`}
+                      track={track}
+                      showDragHandle
+                      isDraggable
+                      isDragging={draggedIndex === absIdx}
+                      onDragStart={() => setDraggedIndex(absIdx)}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault()
+                        if (draggedIndex !== null && draggedIndex !== absIdx) {
+                          reorderQueue(draggedIndex, absIdx)
+                        }
+                        setDraggedIndex(null)
+                      }}
+                      onDragEnd={() => setDraggedIndex(null)}
+                      onMoveUp={i > 0 ? () => moveQueueItem(absIdx, 'up') : undefined}
+                      onMoveDown={i < upNextTracks.length - 1 ? () => moveQueueItem(absIdx, 'down') : undefined}
+                      onRemove={() => removeFromQueue(absIdx)}
+                      onPlay={() => handlePlayIndex(absIdx)}
+                    />
+                  )
+                })
               )}
             </div>
           </>
@@ -135,6 +130,7 @@ export function Queue({ onSelectTrack }: QueueProps) {
                 <QueueTrackItem
                   key={`${track.id}-hist-${idx}`}
                   track={track}
+                  onRemove={() => removeFromQueue(idx)}
                   onPlay={() => handlePlayIndex(idx)}
                 />
               ))

@@ -35,5 +35,7 @@ export {
   Loader2,
   Check,
   ArrowLeft,
+  Moon,
+  Trash2,
 } from 'lucide-react'
 

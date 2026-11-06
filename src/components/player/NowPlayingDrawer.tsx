@@ -26,6 +26,7 @@ export function NowPlayingDrawer({
   const play = usePlayerStore((s) => s.play)
   const pause = usePlayerStore((s) => s.pause)
   const playTrack = usePlayerStore((s) => s.playTrack)
+  const currentTime = usePlayerStore((s) => s.currentTime)
   const likedTrackIds = useLibraryStore((s) => s.likedTrackIds)
   const setLikedTrackIds = useLibraryStore((s) => s.setLikedTrackIds)
 
@@ -40,8 +41,13 @@ export function NowPlayingDrawer({
   }
 
   const handleNext = () => {
-    const nextTrack = useQueueStore.getState().next()
+    const nextTrack = useQueueStore.getState().next(true)
     if (nextTrack) void playTrack(nextTrack)
+  }
+
+  const handlePrevious = () => {
+    const res = useQueueStore.getState().smartPrevious(currentTime)
+    if (res.action === 'play' && res.track) void playTrack(res.track)
   }
 
   return (
@@ -110,6 +116,7 @@ export function NowPlayingDrawer({
           activeTab={activeTab}
           onTogglePlay={() => (isPlaying ? pause() : void play())}
           onNext={handleNext}
+          onPrevious={handlePrevious}
           onSelectTab={setActiveTab}
         />
       </div>

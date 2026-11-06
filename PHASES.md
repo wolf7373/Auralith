@@ -26,8 +26,9 @@
 | **Phase 3b** | Motion & Polish Layer | APPROVED |
 | **Phase 3c** | Apply Design | APPROVED |
 | **Phase 4** | Search & Provider Fallback Chain | APPROVED |
-| **Phase 5a** | Synced Lyrics & Cleanup | READY FOR REVIEW |
-| **Phase 5b** | Queue Controls & Playback Polish (shuffle, repeat, previous, sleep timer, crossfade) | NOT STARTED |
+| **Phase 5a** | Synced Lyrics & Cleanup | APPROVED |
+| **Phase 5a.1** | Phase 5a Fixes & Performance Pass | APPROVED |
+| **Phase 5b** | Playback Controls (Shuffle, Repeat, Smart Previous, Queue Reorder/Remove, Sleep Timer) | APPROVED |
 | **Phase 6** | Library & Offline Vault (IndexedDB) | NOT STARTED |
 | **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |
 | **Phase 8** | 3D Visualizer Studio (Three.js) | NOT STARTED |
@@ -125,22 +126,22 @@
 ---
 
 ### Phase 5b — Queue Controls & Playback Polish
-*Scope:* Queue store, Shuffle/Repeat logic, Previous button behavior, Sleep timer, Local crossfade.
+*Scope:* Queue store, Shuffle/Repeat logic, Previous button behavior, Sleep timer (Local crossfade shifted to Phase 6 with local audio vault).
 - [ ] Queue mein tracks add, delete, reorder aur drag-and-drop smooth hai.
 - [ ] Shuffle mode ek complete cycle mein kisi track ko repeat nahi karta; Repeat off/all/one strictly follow hota hai.
 - [ ] Previous button: > 3 seconds chal chuka ho to restart kare, warna previous song par jaye.
 - [ ] Sleep timer set karne par time khatam hone par playback pause ho jata hai.
-- [ ] Crossfade transition local audio files par smoothly chalta hai aur YouTube streams par disabled rehta hai.
 - [ ] Regression verified: REG-06.
 
 ---
 
 ### Phase 6 — Library & Offline Vault (IndexedDB)
-*Scope:* Playlists store, Liked songs, Play history, IndexedDB local file vault, Storage quota manager.
+*Scope:* Playlists store, Liked songs, Play history, IndexedDB local file vault, Storage quota manager, Local audio crossfade.
 - [ ] Playlist create, rename, delete, aur tracks add/remove bina duplicate ke kaam karta hai.
 - [ ] Liked songs add/remove hote hi instant UI update hoti hai.
 - [ ] Browser hard refresh aur close/reopen karne par poori library intact rehti hai.
 - [ ] Local audio file offline vault (IndexedDB) mein add hoti hai aur browser ka internet disconnect karke bhi normal play hoti hai.
+- [ ] Crossfade transition local audio files par smoothly chalta hai aur YouTube streams par disabled rehta hai.
 - [ ] Used storage aur estimated browser quota meter dikhta hai; quota full condition handled hai.
 - [ ] Offline vault se track delete karne par storage instantly free hoti hai.
 

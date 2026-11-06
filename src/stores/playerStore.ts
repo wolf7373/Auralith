@@ -4,15 +4,6 @@ import type { Track } from '../types'
 import { playbackManager } from '../adapters'
 import { useQueueStore } from './queueStore'
 import { useLyricsStore } from './lyricsStore'
-import {
-  resolveOfficialVideo,
-  prefetchOfficialVideo,
-  setCacheEntry,
-  tryNextCandidate,
-  setOverrideAudioOnly,
-  resetOverrideToAuto,
-  setResolverOverride,
-} from '../services/playback/videoResolver'
 import { throttledPlayerStorage, flushPlayerStorage } from './throttledPlayerStorage'
 
 export type PlaybackStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error'
@@ -26,12 +17,16 @@ export interface PlayerState {
   duration: number
   volume: number
   isMuted: boolean
+  isAutoplayBlocked: boolean
+  consecutiveSkips: number
 
   // Store state setters
   setCurrentTrack: (track: Track | null) => void
   setStatus: (status: PlaybackStatus) => void
   setIsPlaying: (isPlaying: boolean) => void
+  setIsAutoplayBlocked: (isAutoplayBlocked: boolean) => void
   setErrorMessage: (errorMessage: string | null) => void
+  resetConsecutiveSkips: () => void
   setCurrentTime: (time: number) => void
   setDuration: (duration: number) => void
   setVolume: (volume: number) => void
@@ -51,6 +46,14 @@ export interface PlayerState {
 }
 
 let playTrackGeneration = 0
+let watchdogTimerId: ReturnType<typeof setTimeout> | null = null
+
+function clearWatchdogTimer() {
+  if (watchdogTimerId) {
+    clearTimeout(watchdogTimerId)
+    watchdogTimerId = null
+  }
+}
 
 export const usePlayerStore = create<PlayerState>()(
   persist(
@@ -58,6 +61,8 @@ export const usePlayerStore = create<PlayerState>()(
       currentTrack: null,
       status: 'idle',
       isPlaying: false,
+      isAutoplayBlocked: false,
+      consecutiveSkips: 0,
       errorMessage: null,
       currentTime: 0,
       duration: 0,
@@ -65,8 +70,16 @@ export const usePlayerStore = create<PlayerState>()(
       isMuted: false,
 
       setCurrentTrack: (currentTrack) => set({ currentTrack }),
-      setStatus: (status) => set({ status }),
+      setStatus: (status) => {
+        set({ status, isPlaying: status === 'playing' })
+        if (status === 'playing') {
+          clearWatchdogTimer()
+          set({ consecutiveSkips: 0, isAutoplayBlocked: false })
+        }
+      },
       setIsPlaying: (isPlaying) => set({ isPlaying }),
+      setIsAutoplayBlocked: (isAutoplayBlocked) => set({ isAutoplayBlocked }),
+      resetConsecutiveSkips: () => set({ consecutiveSkips: 0 }),
       setErrorMessage: (errorMessage) => {
         set({ errorMessage })
         if (errorMessage) {
@@ -76,7 +89,9 @@ export const usePlayerStore = create<PlayerState>()(
             console.warn(
               `[Playback] Official video embed blocked (${errorMessage}), falling back to audio track: ${current.audioVideoId}`
             )
-            setCacheEntry(current.id || current.youtubeVideoId || '', null)
+            import('../services/playback/videoResolver').then(({ setCacheEntry }) => {
+              setCacheEntry(current.id || current.youtubeVideoId || '', null)
+            }).catch(() => {})
             const fallbackTrack: Track = {
               ...current,
               youtubeVideoId: current.audioVideoId,
@@ -122,11 +137,83 @@ export const usePlayerStore = create<PlayerState>()(
 
       playTrack: async (track: Track, startSeconds?: number) => {
         const genToken = ++playTrackGeneration
-        set({ status: 'loading', errorMessage: null })
+        clearWatchdogTimer()
+        set({ status: 'loading', errorMessage: null, isAutoplayBlocked: false })
+
+        // 8-second watchdog: if status does not become playing, handle autoplay block or auto-skip
+        watchdogTimerId = setTimeout(async () => {
+          const s = get()
+          if (s.status !== 'playing') {
+            const err = s.errorMessage || ''
+            const isBlocked = /notallowed|user gesture|autoplay/i.test(err)
+            if (isBlocked) {
+              set({ isAutoplayBlocked: true })
+              return
+            }
+            const nextSkips = s.consecutiveSkips + 1
+            if (nextSkips >= 3) {
+              set({
+                consecutiveSkips: nextSkips,
+                status: 'error',
+                errorMessage: 'Playback stopped: 3 consecutive tracks failed to play',
+              })
+              void import('../components/ui/Toast').then(({ toast }) => {
+                toast.error('Playback stopped: 3 consecutive tracks failed to play')
+              })
+            } else {
+              set({ consecutiveSkips: nextSkips })
+              void import('../components/ui/Toast').then(({ toast }) => {
+                toast.info(`Skipped: ${track.title}`)
+              })
+              const nextTr = useQueueStore.getState().next(false)
+              if (nextTr) {
+                void get().playTrack(nextTr)
+              }
+            }
+          }
+        }, 8000)
 
         if (track.sourceType === 'local') {
           await playbackManager.playTrack(track, startSeconds)
           return
+        }
+
+        // Resolve tracks with missing youtubeVideoId (e.g. pending Spotify tracks)
+        if (
+          track.sourceType === 'youtube' &&
+          !track.youtubeVideoId
+        ) {
+          try {
+            const query = `${track.title} ${track.artist}`.trim()
+            const [{ executeSearch }, { pickBestAudioFallback }] = await Promise.all([
+              import('../services/search'),
+              import('../services/playback/audioFallbackGuard'),
+            ])
+            const res = await executeSearch(query)
+            if (genToken !== playTrackGeneration) return
+            const best = pickBestAudioFallback(track.title, track.artist, res.results, track.duration)
+            if (best?.youtubeVideoId) {
+              track = {
+                ...track,
+                youtubeVideoId: best.youtubeVideoId,
+                audioVideoId: best.youtubeVideoId,
+                duration: best.duration || track.duration,
+                thumbnailUrl: track.thumbnailUrl || best.thumbnailUrl,
+              }
+              useQueueStore.getState().updateTrackMeta(track.id, {
+                title: track.title,
+                artist: track.artist,
+              })
+              useQueueStore.getState().updateTrackDuration(track.id, track.duration)
+            } else {
+              throw new Error(`No playable YouTube video found for: ${track.title}`)
+            }
+          } catch (err) {
+            if (genToken !== playTrackGeneration) return
+            const msg = err instanceof Error ? err.message : String(err)
+            set({ status: 'error', errorMessage: msg })
+            return
+          }
         }
 
         const baseAudioId =
@@ -141,6 +228,7 @@ export const usePlayerStore = create<PlayerState>()(
 
         if (track.resolvedFrom !== 'official') {
           try {
+            const { resolveOfficialVideo } = await import('../services/playback/videoResolver')
             const resolved = await resolveOfficialVideo(track)
             if (genToken !== playTrackGeneration) return
 
@@ -160,11 +248,23 @@ export const usePlayerStore = create<PlayerState>()(
           targetTrack = track
         }
 
-        await playbackManager.playTrack(targetTrack, startSeconds)
+        if (genToken !== playTrackGeneration) return
+        try {
+          await playbackManager.playTrack(targetTrack, startSeconds)
+        } catch (err) {
+          if (genToken !== playTrackGeneration) return
+          const msg = err instanceof Error ? err.message : String(err)
+          if (/notallowed|user gesture|autoplay/i.test(msg)) {
+            set({ isAutoplayBlocked: true, status: 'paused', errorMessage: msg })
+          } else {
+            set({ status: 'error', errorMessage: msg })
+          }
+        }
 
         // Background prefetch for next 1-2 tracks in queue
         const { queue, currentIndex } = useQueueStore.getState()
         if (currentIndex >= 0 && currentIndex + 1 < queue.length) {
+          const { prefetchOfficialVideo } = await import('../services/playback/videoResolver')
           const next1 = queue[currentIndex + 1]
           if (next1) prefetchOfficialVideo(next1)
           const next2 = queue[currentIndex + 2]
@@ -211,6 +311,7 @@ export const usePlayerStore = create<PlayerState>()(
       tryNextVideoMatch: async () => {
         const current = get().currentTrack
         if (!current) return
+        const { tryNextCandidate } = await import('../services/playback/videoResolver')
         const next = await tryNextCandidate(current)
         if (next) {
           const updated: Track = {
@@ -227,6 +328,7 @@ export const usePlayerStore = create<PlayerState>()(
       setAudioOnlyForCurrentTrack: async () => {
         const current = get().currentTrack
         if (!current) return
+        const { setOverrideAudioOnly } = await import('../services/playback/videoResolver')
         setOverrideAudioOnly(current)
         const updated: Track = {
           ...current,
@@ -240,6 +342,7 @@ export const usePlayerStore = create<PlayerState>()(
       resetCurrentTrackVideoOverride: async () => {
         const current = get().currentTrack
         if (!current) return
+        const { resetOverrideToAuto } = await import('../services/playback/videoResolver')
         resetOverrideToAuto(current)
         await get().playTrack(current)
       },
@@ -247,6 +350,7 @@ export const usePlayerStore = create<PlayerState>()(
       setCustomVideoOverride: async (videoId: string, title?: string, channel?: string) => {
         const current = get().currentTrack
         if (!current) return
+        const { setResolverOverride } = await import('../services/playback/videoResolver')
         setResolverOverride(current, {
           mode: 'video',
           videoId,

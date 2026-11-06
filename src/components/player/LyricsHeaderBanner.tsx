@@ -43,9 +43,7 @@ export function LyricsHeaderBanner({
                 type="button"
                 onClick={() => onSelectScriptPreference('original')}
                 className={`px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
-                  scriptPreference === 'original'
-                    ? 'bg-[var(--color-primary)] text-[var(--text-inverse)] font-medium'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  scriptPreference === 'original' ? 'bg-[var(--color-primary)] text-[var(--text-inverse)] font-medium' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Original
@@ -54,9 +52,7 @@ export function LyricsHeaderBanner({
                 type="button"
                 onClick={() => onSelectScriptPreference('roman')}
                 className={`px-1.5 py-0.5 rounded cursor-pointer transition-colors ${
-                  scriptPreference === 'roman'
-                    ? 'bg-[var(--color-primary)] text-[var(--text-inverse)] font-medium'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  scriptPreference === 'roman' ? 'bg-[var(--color-primary)] text-[var(--text-inverse)] font-medium' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 Roman

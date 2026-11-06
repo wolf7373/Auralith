@@ -79,20 +79,8 @@ export const VERSION_GUARD_WORDS = [
   '- topic',
 ] as const
 
-export function cleanTrackTitle(rawTitle: string): string {
-  if (!rawTitle) return ''
-  return rawTitle
-    .replace(/\s*\([^)]*(?:from|film|movie|album|feat|ft|ost|soundtrack)[^)]*\)/gi, '')
-    .replace(/\s*\[[^\]]*\]/gi, '')
-    .replace(/\s*\((?:official|audio|video|lyric|lyrics|full)\s*[^)]*\)/gi, '')
-    .replace(/\s*(?:feat\.?|ft\.?)\s+.*/gi, '')
-    .trim()
-}
-
-export function cleanArtistName(rawArtist: string): string {
-  if (!rawArtist) return ''
-  return rawArtist.replace(/\s*-\s*Topic$/i, '').trim()
-}
+import { cleanTrackTitle, cleanArtistName, levenshtein } from './cleanUtils'
+export { cleanTrackTitle, cleanArtistName, levenshtein }
 
 export function extractFilmName(rawTitle: string): string | null {
   if (!rawTitle) return null
@@ -101,26 +89,6 @@ export function extractFilmName(rawTitle: string): string | null {
     return m[1].replace(/["'”]/g, '').trim()
   }
   return null
-}
-
-function levenshtein(a: string, b: string): number {
-  if (a === b) return 0
-  const la = a.length
-  const lb = b.length
-  if (la === 0) return lb
-  if (lb === 0) return la
-  const row: number[] = Array.from({ length: lb + 1 }, (_, i) => i)
-  for (let i = 1; i <= la; i++) {
-    let prev = row[0] ?? 0
-    row[0] = i
-    for (let j = 1; j <= lb; j++) {
-      const temp = row[j] ?? 0
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1
-      row[j] = Math.min((row[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1, prev + cost)
-      prev = temp
-    }
-  }
-  return row[lb] ?? 0
 }
 
 export function checkTitleGate(
@@ -156,6 +124,66 @@ export function checkTitleGate(
       }
     }
   }
+
+  // Reject foreign songs that merely contain the core words as a scattered subset:
+  // e.g. "Bhagwan Hai Kahan Re Tu" contains "tu", "hai", "kahan" but starts with completely different song title word "bhagwan"
+  const quotedMatch = candidateTitle.match(/['"“]([^'"”]+)['"”]/)
+  const primaryTitleSection = quotedMatch ? quotedMatch[1] : candidateTitle.split(/\s*[-|–—:]\s*/)[0]
+  if (primaryTitleSection) {
+    const primaryWords = primaryTitleSection
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length > 2)
+
+    const IGNORED_TITLE_TOKENS = new Set([
+      'full',
+      'video',
+      'song',
+      'songs',
+      'music',
+      'official',
+      'audio',
+      'lyric',
+      'lyrics',
+      'lyrical',
+      'version',
+      'soundtrack',
+      'track',
+      'original',
+      'film',
+      'movie',
+      'feat',
+      'featuring',
+      'from',
+      'hindi',
+      'punjabi',
+      'urdu',
+      'tamil',
+      'telugu',
+      'theme',
+    ])
+
+    const film = extractFilmName(originalTitle)
+    const filmWords = film ? film.toLowerCase().split(/\s+/) : []
+    const coreSet = new Set([...coreWords, ...filmWords])
+
+    const firstCoreIdx = primaryWords.findIndex((pw) =>
+      coreWords.some((cw) => cw === pw || levenshtein(cw, pw) <= 1)
+    )
+    if (firstCoreIdx > 0) {
+      const leadingWords = primaryWords
+        .slice(0, firstCoreIdx)
+        .filter((w) => !IGNORED_TITLE_TOKENS.has(w) && !coreSet.has(w))
+      if (leadingWords.length > 0) {
+        return {
+          pass: false,
+          reason: `Title Gate failed: candidate has foreign leading title word "${leadingWords[0]}"`,
+        }
+      }
+    }
+  }
+
   return { pass: true }
 }
 
@@ -167,9 +195,15 @@ export function checkArtistGate(
 ): { pass: boolean; reason?: string } {
   if (isRecognizedLabelOrArtist(candidateChannel, '')) return { pass: true }
 
+  const cleanArt = cleanArtistName(originalArtist).toLowerCase()
+  const chLower = (candidateChannel || '').toLowerCase()
+  if (cleanArt && cleanArt.length > 2 && (chLower.includes(cleanArt) || cleanArt.includes(chLower))) {
+    return { pass: true }
+  }
+
   const targetText = `${candidateTitle} ${candidateChannel}`.toLowerCase()
 
-  // 1. Film name check: if film name present in candidate title AND channel is trusted
+  // 2. Film name check: if film name present in candidate title AND channel is trusted
   const film = extractFilmName(originalTitle)
   if (film) {
     const filmClean = film.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim()
@@ -178,8 +212,7 @@ export function checkArtistGate(
     }
   }
 
-  // 2. All artists check: split by comma, &, feat., ft., and
-  const cleanArt = cleanArtistName(originalArtist)
+  // 3. All artists check: split by comma, &, feat., ft., and
   const artistParts = cleanArt
     .split(/[,&/|]|\s+(?:feat\.?|ft\.?|and)\s+/i)
     .map((s) => s.trim())
@@ -192,14 +225,19 @@ export function checkArtistGate(
       .split(/\s+/)
       .filter((w) => w.length > 1)
 
-    if (tokens.some((tok) => targetText.includes(tok))) {
+    if (
+      tokens.some((tok) => {
+        const pattern = new RegExp(`(^|[^a-z0-9])${tok}($|[^a-z0-9])`, 'i')
+        return pattern.test(targetText)
+      })
+    ) {
       return { pass: true }
     }
   }
 
   return {
     pass: false,
-    reason: `Artist Gate failed: no artist token found from [${artistParts.join(', ')}] in title/channel, and channel not trusted`,
+    reason: `Artist Gate failed: no artist token found from [${artistParts.join(', ')}] in title/channel`,
   }
 }
 

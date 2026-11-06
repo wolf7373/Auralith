@@ -1,4 +1,7 @@
-import { Play, Pause, SkipForward, SkipBack, Shuffle, Repeat, PressScale } from '../ui'
+import { Play, Pause, SkipForward, SkipBack, PressScale } from '../ui'
+import { ShuffleButton } from './ShuffleButton'
+import { RepeatButton } from './RepeatButton'
+import { SleepTimerControl } from './SleepTimerControl'
 import type { NowPlayingTab } from './NowPlayingVisual'
 
 interface NowPlayingControlsProps {
@@ -7,6 +10,7 @@ interface NowPlayingControlsProps {
   activeTab: NowPlayingTab
   onTogglePlay: () => void
   onNext: () => void
+  onPrevious: () => void
   onSelectTab: (tab: NowPlayingTab) => void
 }
 
@@ -16,28 +20,28 @@ export function NowPlayingControls({
   activeTab,
   onTogglePlay,
   onNext,
+  onPrevious,
   onSelectTab,
 }: NowPlayingControlsProps) {
   return (
     <div className="space-y-3 w-full">
       {/* Controls Row: Shuffle, Previous, Play/Pause, Next, Repeat */}
-      <div className="flex items-center justify-center gap-4 w-full">
-        <button
-          type="button"
-          disabled
-          className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--text-muted)] opacity-40 cursor-not-allowed"
-          title="Shuffle (Phase 5)"
-        >
-          <Shuffle className="w-4 h-4" />
-        </button>
-        <button
-          type="button"
-          disabled
-          className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--text-muted)] opacity-40 cursor-not-allowed"
-          title="Previous (Phase 5)"
-        >
-          <SkipBack className="w-4 h-4" />
-        </button>
+      <div className="flex items-center justify-center gap-3 w-full">
+        <ShuffleButton className="w-10 h-10 min-h-[44px] min-w-[44px]" />
+
+        <PressScale>
+          <button
+            type="button"
+            onClick={onPrevious}
+            disabled={!hasTrack}
+            className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+            title="Previous"
+            aria-label="Previous track"
+          >
+            <SkipBack className="w-4 h-4" />
+          </button>
+        </PressScale>
+
         <PressScale>
           <button
             type="button"
@@ -49,6 +53,7 @@ export function NowPlayingControls({
             {isPlaying ? <Pause className="w-6 h-6 fill-current" /> : <Play className="w-6 h-6 fill-current ml-0.5" />}
           </button>
         </PressScale>
+
         <PressScale>
           <button
             type="button"
@@ -59,32 +64,37 @@ export function NowPlayingControls({
             <SkipForward className="w-4 h-4" />
           </button>
         </PressScale>
-        <button
-          type="button"
-          disabled
-          className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--text-muted)] opacity-40 cursor-not-allowed"
-          title="Repeat (Phase 5)"
-        >
-          <Repeat className="w-4 h-4" />
-        </button>
+
+        <RepeatButton className="w-10 h-10 min-h-[44px] min-w-[44px]" />
       </div>
 
-      {/* 4 Tabs: Video, Cover, Vinyl, Lyrics */}
-      <div className="flex items-center justify-center gap-1 p-1 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs w-fit mx-auto">
-        {(['video', 'cover', 'vinyl', 'lyrics'] as NowPlayingTab[]).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            onClick={() => onSelectTab(tab)}
-            className={`px-3 py-1.5 min-h-[36px] rounded-xl font-medium capitalize transition-colors cursor-pointer ${
-              activeTab === tab
-                ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] font-semibold'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
+      {/* Segmented Bottom Tabs: Cover | Video | Vinyl | Lyrics */}
+      <div className="flex items-center justify-between gap-1 p-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-2xl w-full">
+        {(['cover', 'video', 'vinyl', 'lyrics'] as NowPlayingTab[]).map((tab) => {
+          const isActive = activeTab === tab
+          const label =
+            tab === 'cover' ? 'Art' : tab === 'video' ? 'Video' : tab === 'vinyl' ? 'Vinyl' : 'Lyrics'
+
+          return (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => onSelectTab(tab)}
+              className={`flex-1 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${
+                isActive
+                  ? 'bg-[var(--accent-glow)] text-[var(--text-primary)] shadow-sm'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
+
+      {/* Sleep Timer & Ambient Options */}
+      <div className="flex items-center justify-center pt-1">
+        <SleepTimerControl />
       </div>
     </div>
   )

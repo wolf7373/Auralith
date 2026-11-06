@@ -46,21 +46,47 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ## Open Bugs
 
+### BUG-009 — Initial JS bundle size exceeds target (~290 kB gzip transferred)
+- **Phase / Module:** Phase 5a.1 / Performance Pass
+- **Severity:** P3
+- **Status:** OPEN
+- **Kya Hua (Summary):**
+  Cold load par initial JavaScript transferred size ~290 kB gzip hai (target < 200 kB gzip). Isme `antd-vendor` chunk akela ~201 kB gzip leta hai. `playerStore` chunk successfully reduce ho chuka hai (17.2 kB gzip), par antd ko lazy/halka karna Phase 10 mein optimize kiya jayega.
+- **Plan:**
+  Phase 10 (Release Readiness & Bundle Optimization) mein antd components ko modular/lazy tree-shake ya lighter components se replace karna.
+
+---
+
 ### BUG-018 — Resume/seek verification measured via store slider instead of native YouTube getCurrentTime()
 - **Phase / Module:** Phase 5a / Playback & Seek
 - **Severity:** P3
 - **Status:** OPEN
 - **Kya Hua (Summary):**
-  Resume aur click-to-seek ki automated verification Zustand playerStore / Seekbar slider state se hui, YouTube iframe player ke native `player.getCurrentTime()` API se direct physical measure nahi hui.
-- **Kaise Repeat Kare (Steps to Reproduce):**
-  1. Play YouTube track, pause at 20s, refresh.
-  2. Verify if iframe player actually buffers from 20s vs UI slider displaying 20s.
-- **Expected:**
-  Iframe audio/video hardware stream synchronously matches UI slider position on physical mobile & desktop devices.
-- **Actual:**
-  Store updates correctly, but YouTube adapter live drift requires manual real-device verification in Phase 9.
+  Resume, seek aur background audio ki automated verification Zustand playerStore / Seekbar slider state se hui, YouTube iframe player ke native `player.getCurrentTime()` API se direct physical measure nahi hui.
 - **Plan:**
-  Phase 9 (Mobile PWA & Production Hardening) mein real physical devices (Android/iOS) par manual end-to-end verification conduct karni hai.
+  Phase 9 (Mobile PWA & Production Hardening) mein real physical devices (Android/iOS) par manual end-to-end background audio aur seek drift verification conduct karni hai.
+
+---
+
+### BUG-019 — Sleep timer expiry & volume fade verified via simulated clock
+- **Phase / Module:** Phase 5b / Sleep Timer
+- **Severity:** P3
+- **Status:** OPEN
+- **Kya Hua (Summary):**
+  Sleep timer ka smooth fade-out (1.5s volume step-down) aur expiration playback pause logic automated Vitest fake-timers aur simulated time jumps se verify hua hai. Real 15+ minute wall-clock physical background run test pending hai.
+- **Plan:**
+  Phase 9 mein real physical device par phone screen lock karke 15 minute timer test karna hai.
+
+---
+
+### BUG-021 — Official video resolver may classify trusted re-uploaders as official (e.g. "David Dean Burkhart" for "Blinding Lights")
+- **Phase / Module:** Phase 4 / Phase 5b / Video Resolver
+- **Severity:** P3
+- **Status:** OPEN
+- **Kya Hua (Summary):**
+  Official video resolver Tier A heuristics mein agar track non-film ho aur video title exact ho, to high-relevance non-official channels (jaise "David Dean Burkhart" for "Blinding Lights") ko Tier A match mil jata hai jab artist ka apna VEVO/official channel candidate list mein peeche ho.
+- **Plan:**
+  Phase 6 mein Tier A channel-trust rules ko aur tight karna (artist channel matching / official VEVO priority gates).
 
 ---
 

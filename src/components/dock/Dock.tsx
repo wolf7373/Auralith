@@ -1,6 +1,5 @@
 import { useRef, useState, lazy, Suspense } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
-import { useRepositionVideo } from '../../hooks/useRepositionVideo'
 import { navigateTo } from '../../utils/hashRouter'
 import { Queue } from '../player/Queue'
 import { DockHeader } from './DockHeader'
@@ -29,7 +28,6 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
   } = usePlayerStore()
 
   const isYouTube = currentTrack?.sourceType === 'youtube'
-  useRepositionVideo(anchorRef, isVideoMode && isYouTube)
 
   const handleFullscreen = () => {
     const container = document.getElementById('yt-player-container')

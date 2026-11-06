@@ -1,6 +1,6 @@
 /**
  * Rule-based Unicode transliteration engine for Indic scripts to Hinglish-style Latin.
- * Supports Devanagari, Telugu, Tamil, Gurmukhi (Punjabi), and Bengali without external packages.
+ * Supports Devanagari, Gurmukhi (Punjabi), Bengali, Tamil, Telugu, Kannada, and Malayalam without external packages.
  */
 
 export function hasNonLatinScript(text: string): boolean {
@@ -17,7 +17,7 @@ const devanagariVowels: Record<string, string> = {
 }
 
 const devanagariMatras: Record<string, string> = {
-  'ा': 'aa', 'ि': 'i', 'ी': 'ee', 'ु': 'u', 'ू': 'oo', 'ृ': 'ri',
+  'ा': 'aa', 'ਿ': 'i', 'ी': 'ee', 'ु': 'u', 'ੂ': 'oo', 'ृ': 'ri',
   'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au', 'ं': 'n', 'ँ': 'n', 'ः': 'h', '्': ''
 }
 
@@ -25,21 +25,20 @@ const devanagariConsonants: Record<string, string> = {
   'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'ng',
   'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'ny',
   'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n',
-  'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+  'त': 't', 'थ': 'th', 'द': 'd', 'ਧ': 'dh', 'न': 'n',
   'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
   'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v',
   'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h',
-  'क़': 'q', 'ख़': 'kh', 'ग़': 'gh', 'ज़': 'z', 'ड़': 'r', 'ढ़': 'rh', 'फ़': 'f'
+  'क़': 'q', 'ख़': 'kh', 'ग़': 'gh', 'ज़': 'z', 'ੜ': 'r', 'ढ़': 'rh', 'फ़': 'f'
 }
 
 function transliterateDevanagariWord(word: string): string {
-  // Normalize nukta characters
   const normalized = word
     .replace(/\u0915\u093C/g, 'क़')
     .replace(/\u0916\u093C/g, 'ख़')
     .replace(/\u0917\u093C/g, 'ग़')
     .replace(/\u091C\u093C/g, 'ज़')
-    .replace(/\u0921\u093C/g, 'ड़')
+    .replace(/\u0921\u093C/g, 'ੜ')
     .replace(/\u0922\u093C/g, 'ढ़')
     .replace(/\u092B\u093C/g, 'फ़')
 
@@ -57,12 +56,8 @@ function transliterateDevanagariWord(word: string): string {
       res += devanagariConsonants[ch]
       if (next && devanagariMatras[next] !== undefined) {
         // Matra will handle vowel on next iteration
-      } else if (next === '्') {
-        // Virama (halant): consonant cluster, no schwa
-      } else if (i === chars.length - 1) {
-        // Terminal schwa deletion in Hindi
-      } else if (next && devanagariConsonants[next] && i + 2 === chars.length && !chars[i + 2]) {
-        res += 'a'
+      } else if (next === '्' || i === chars.length - 1) {
+        // Terminal schwa deletion
       } else {
         res += 'a'
       }
@@ -84,58 +79,7 @@ function transliterateDevanagariWord(word: string): string {
 }
 
 // -------------------------------------------------------------
-// 2. TELUGU
-// -------------------------------------------------------------
-const teluguVowels: Record<string, string> = {
-  'అ': 'a', 'ఆ': 'aa', 'ఇ': 'i', 'ఈ': 'ee', 'ఉ': 'u', 'ఊ': 'oo', 'ఋ': 'ru',
-  'ఎ': 'e', 'ఏ': 'e', 'ఐ': 'ai', 'ఒ': 'o', 'ఓ': 'o', 'ఔ': 'au', 'అం': 'am'
-}
-
-const teluguMatras: Record<string, string> = {
-  'ా': 'aa', 'ి': 'i', 'ీ': 'ee', 'ు': 'u', 'ూ': 'oo', 'ృ': 'ru',
-  'ె': 'e', 'ే': 'e', 'ై': 'ai', 'ొ': 'o', 'ో': 'o', 'ౌ': 'au',
-  'ం': 'm', 'ః': 'h', '్': ''
-}
-
-const teluguConsonants: Record<string, string> = {
-  'క': 'k', 'ఖ': 'kh', 'గ': 'g', 'ఘ': 'gh', 'ఙ': 'ng',
-  'చ': 'ch', 'ఛ': 'chh', 'జ': 'j', 'ఝ': 'jh', 'ఞ': 'ny',
-  'ట': 't', 'ఠ': 'th', 'డ': 'd', 'ఢ': 'dh', 'ణ': 'n',
-  'త': 't', 'థ': 'th', 'ద': 'd', 'ధ': 'dh', 'న': 'n',
-  'ప': 'p', 'ఫ': 'ph', 'బ': 'b', 'భ': 'bh', 'మ': 'm',
-  'య': 'y', 'ర': 'r', 'ల': 'l', 'వ': 'v', 'శ': 'sh', 'ష': 'sh', 'స': 's', 'హ': 'h',
-  'ళ': 'l', 'ఱ': 'r'
-}
-
-function transliterateTeluguWord(word: string): string {
-  let res = ''
-  const chars = Array.from(word)
-  for (let i = 0; i < chars.length; i++) {
-    const ch = chars[i]
-    if (!ch) continue
-    const next = chars[i + 1]
-    if (teluguVowels[ch]) {
-      res += teluguVowels[ch]
-    } else if (teluguConsonants[ch]) {
-      res += teluguConsonants[ch]
-      if (next && teluguMatras[next] !== undefined) {
-        // Handled on next char
-      } else if (next === '్') {
-        // Virama
-      } else {
-        res += 'a'
-      }
-    } else if (teluguMatras[ch] !== undefined) {
-      res += teluguMatras[ch]
-    } else {
-      res += ch
-    }
-  }
-  return res
-}
-
-// -------------------------------------------------------------
-// 3. GURMUKHI (Punjabi)
+// 2. GURMUKHI (Punjabi)
 // -------------------------------------------------------------
 const gurmukhiVowels: Record<string, string> = {
   'ਅ': 'a', 'ਆ': 'aa', 'ਇ': 'i', 'ਈ': 'ee', 'ਉ': 'u', 'ਊ': 'oo',
@@ -154,16 +98,42 @@ const gurmukhiConsonants: Record<string, string> = {
   'ਤ': 't', 'ਥ': 'th', 'ਦ': 'd', 'ਧ': 'dh', 'ਨ': 'n',
   'ਪ': 'p', 'ਫ': 'ph', 'ਬ': 'b', 'ਭ': 'bh', 'ਮ': 'm',
   'ਯ': 'y', 'ਰ': 'r', 'ਲ': 'l', 'ਵ': 'v', 'ੜ': 'r',
-  'ਸ਼': 'sh', 'ਖ਼': 'kh', 'ਗ਼': 'gh', 'ਜ਼': 'z', 'ਫ਼': 'f', 'ਸ': 's', 'ਹ': 'h'
+  'ਸ਼': 'sh', 'ਖ਼': 'kh', 'ਗ਼': 'gh', 'ਜ਼': 'z', 'ਫ਼': 'f', 'ਸ': 's', 'ਹ': 'h',
+  'ਲ਼': 'l', 'ਃ': 'h'
 }
 
 function transliterateGurmukhiWord(word: string): string {
+  const normalized = word
+    .replace(/ੴ/g, 'Ik Onkar')
+    .replace(/\u0A32\u0A3C/g, 'ਲ਼') // LLA
+    .replace(/\u0A38\u0A3C/g, 'ਸ਼') // SHA
+    .replace(/\u0A16\u0A3C/g, 'ਖ਼') // KHHA
+    .replace(/\u0A17\u0A3C/g, 'ਗ਼') // GHHA
+    .replace(/\u0A1C\u0A3C/g, 'ਜ਼') // ZA
+    .replace(/\u0A2B\u0A3C/g, 'ਫ਼') // FA
+    .replace(/\u0A75/g, 'y')       // Yakash
+
   let res = ''
-  const chars = Array.from(word)
+  const chars = Array.from(normalized)
+
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i]
     if (!ch) continue
     const next = chars[i + 1]
+
+    // Handle Addak ੱ (U+0A71): geminates the following consonant
+    if (ch === 'ੱ' || ch === '\u0A71') {
+      if (next && gurmukhiConsonants[next]) {
+        const nextTrans = gurmukhiConsonants[next]
+        const doubleChar =
+          nextTrans.length > 1 && nextTrans.endsWith('h')
+            ? nextTrans[0]
+            : nextTrans[0] || ''
+        res += doubleChar
+      }
+      continue
+    }
+
     if (gurmukhiVowels[ch]) {
       res += gurmukhiVowels[ch]
     } else if (gurmukhiConsonants[ch]) {
@@ -181,21 +151,113 @@ function transliterateGurmukhiWord(word: string): string {
       res += ch
     }
   }
+
   return res
 }
 
-export type IndicScriptFamily = 'devanagari' | 'south_indic' | 'other_indic' | 'latin'
+// -------------------------------------------------------------
+// 3. BENGALI
+// -------------------------------------------------------------
+const bengaliVowels: Record<string, string> = {
+  'অ': 'o', 'আ': 'aa', 'ই': 'i', 'ঈ': 'ee', 'উ': 'u', 'ঊ': 'oo', 'ঋ': 'ri',
+  'এ': 'e', 'ঐ': 'oi', 'ও': 'o', 'ঔ': 'ou'
+}
 
-export function detectScriptFamily(text: string): IndicScriptFamily {
-  if (!text) return 'latin'
-  if (/[\u0B80-\u0D7F]/.test(text)) return 'south_indic' // Tamil, Telugu, Kannada, Malayalam
-  if (/[\u0900-\u097F]/.test(text)) return 'devanagari' // Hindi, Marathi
-  if (/[\u0980-\u0AFF]/.test(text)) return 'other_indic' // Bengali, Gurmukhi, Gujarati
-  return 'latin'
+const bengaliMatras: Record<string, string> = {
+  'া': 'aa', 'ਿ': 'i', 'ী': 'ee', 'ু': 'u', 'ূ': 'oo', 'ৃ': 'ri',
+  'ে': 'e', 'ৈ': 'oi', 'ো': 'o', 'ৌ': 'ou', 'ং': 'ng', 'ঃ': 'h', 'ঁ': 'n', '্': ''
+}
+
+const bengaliConsonants: Record<string, string> = {
+  'ক': 'k', 'খ': 'kh', 'গ': 'g', 'ঘ': 'gh', 'ঙ': 'ng',
+  'চ': 'ch', 'ছ': 'chh', 'জ': 'j', 'ঝ': 'jh', 'ঞ': 'ny',
+  'ট': 't', 'ঠ': 'th', 'ড': 'd', 'ঢ': 'dh', 'ণ': 'n',
+  'ত': 't', 'থ': 'th', 'দ': 'd', 'ਧ': 'dh', 'ন': 'n',
+  'প': 'p', 'ফ': 'ph', 'ব': 'b', 'ভ': 'bh', 'ম': 'm',
+  'য': 'j', 'র': 'r', 'ল': 'l', 'শ': 'sh', 'ষ': 'sh', 'স': 's', 'হ': 'h',
+  'ড়': 'r', 'ঢ়': 'rh', 'য়': 'y', 'ৎ': 't'
+}
+
+function transliterateBengaliWord(word: string): string {
+  let res = ''
+  const chars = Array.from(word)
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]
+    if (!ch) continue
+    const next = chars[i + 1]
+    if (bengaliVowels[ch]) {
+      res += bengaliVowels[ch]
+    } else if (bengaliConsonants[ch]) {
+      res += bengaliConsonants[ch]
+      if (next && bengaliMatras[next] !== undefined) {
+        // Matra next
+      } else if (next === '্' || i === chars.length - 1) {
+        // Terminal schwa deletion
+      } else {
+        res += 'o'
+      }
+    } else if (bengaliMatras[ch] !== undefined) {
+      res += bengaliMatras[ch]
+    } else {
+      res += ch
+    }
+  }
+  return res
 }
 
 // -------------------------------------------------------------
-// 4. TAMIL
+// 4. TELUGU
+// -------------------------------------------------------------
+const teluguVowels: Record<string, string> = {
+  'అ': 'a', 'ఆ': 'aa', 'ఇ': 'i', 'ఈ': 'ee', 'ఉ': 'u', 'ఊ': 'oo', 'ఋ': 'ru',
+  'ఎ': 'e', 'ఏ': 'e', 'ఐ': 'ai', 'ఒ': 'o', 'ఓ': 'o', 'ఔ': 'au', 'అం': 'am'
+}
+
+const teluguMatras: Record<string, string> = {
+  'ా': 'aa', 'ి': 'i', 'ీ': 'ee', 'ు': 'u', 'ూ': 'oo', 'ృ': 'ru',
+  'ె': 'e', 'ే': 'e', 'ై': 'ai', 'ొ': 'o', 'ో': 'o', 'ౌ': 'au',
+  'ం': 'm', 'ః': 'h', '్': ''
+}
+
+const teluguConsonants: Record<string, string> = {
+  'క': 'k', 'ఖ': 'kh', 'గ': 'g', 'ఘ': 'gh', 'ఙ': 'ng',
+  'చ': 'ch', 'ఛ': 'chh', 'జ': 'j', 'ఝ': 'jh', 'ఞ': 'ny',
+  'ట': 't', 'ఠ': 'th', 'డ': 'd', 'ఢ': 'dh', 'ణ': 'n',
+  'త': 'th', 'థ': 'th', 'ద': 'd', 'ధ': 'dh', 'న': 'n',
+  'ప': 'p', 'ఫ': 'ph', 'బ': 'b', 'భ': 'bh', 'మ': 'm',
+  'య': 'y', 'ర': 'r', 'ల': 'l', 'వ': 'v',
+  'శ': 'sh', 'ష': 'sh', 'స': 's', 'హ': 'h', 'ళ': 'l'
+}
+
+function transliterateTeluguWord(word: string): string {
+  let res = ''
+  const chars = Array.from(word)
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i]
+    if (!ch) continue
+    const next = chars[i + 1]
+    if (teluguVowels[ch]) {
+      res += teluguVowels[ch]
+    } else if (teluguConsonants[ch]) {
+      res += teluguConsonants[ch]
+      if (next && teluguMatras[next] !== undefined) {
+        // Matra next
+      } else if (next === '్') {
+        // Virama
+      } else {
+        res += 'a'
+      }
+    } else if (teluguMatras[ch] !== undefined) {
+      res += teluguMatras[ch]
+    } else {
+      res += ch
+    }
+  }
+  return res
+}
+
+// -------------------------------------------------------------
+// 5. TAMIL
 // -------------------------------------------------------------
 const tamilVowels: Record<string, string> = {
   'அ': 'a', 'ஆ': 'aa', 'இ': 'i', 'ஈ': 'ee', 'உ': 'u', 'ஊ': 'oo',
@@ -243,7 +305,7 @@ function transliterateTamilWord(word: string): string {
 }
 
 // -------------------------------------------------------------
-// 5. KANNADA
+// 6. KANNADA
 // -------------------------------------------------------------
 const kannadaVowels: Record<string, string> = {
   'ಅ': 'a', 'ಆ': 'aa', 'ಇ': 'i', 'ಈ': 'ee', 'ಉ': 'u', 'ಊ': 'oo', 'ಋ': 'ru',
@@ -262,6 +324,7 @@ const kannadaConsonants: Record<string, string> = {
   'ಯ': 'y', 'ರ': 'r', 'ಲ': 'l', 'ವ': 'v', 'ಶ': 'sh', 'ಷ': 'sh', 'ಸ': 's', 'ಹ': 'h',
   'ಳ': 'l'
 }
+
 function transliterateKannadaWord(word: string): string {
   let res = ''
   const chars = Array.from(word)
@@ -290,7 +353,7 @@ function transliterateKannadaWord(word: string): string {
 }
 
 // -------------------------------------------------------------
-// 6. MALAYALAM
+// 7. MALAYALAM
 // -------------------------------------------------------------
 const malayalamVowels: Record<string, string> = {
   'അ': 'a', 'ആ': 'aa', 'ഇ': 'i', 'ഈ': 'ee', 'ഉ': 'u', 'ഊ': 'oo', 'ഋ': 'ru',
@@ -310,6 +373,7 @@ const malayalamConsonants: Record<string, string> = {
   'ള': 'l', 'ഴ': 'zh', 'റ': 'r',
   'ൺ': 'n', 'ൻ': 'n', 'ർ': 'r', 'ൽ': 'l', 'ൾ': 'l', 'ൿ': 'k'
 }
+
 function transliterateMalayalamWord(word: string): string {
   let res = ''
   const chars = Array.from(word)
@@ -337,27 +401,43 @@ function transliterateMalayalamWord(word: string): string {
   return res
 }
 
+export type IndicScriptFamily = 'devanagari' | 'south_indic' | 'other_indic' | 'latin'
+
+export function detectScriptFamily(text: string): IndicScriptFamily {
+  if (!text) return 'latin'
+  if (/[\u0B80-\u0D7F]/.test(text)) return 'south_indic' // Tamil, Telugu, Kannada, Malayalam
+  if (/[\u0900-\u097F]/.test(text)) return 'devanagari'  // Hindi, Marathi
+  if (/[\u0980-\u0AFF]/.test(text)) return 'other_indic' // Bengali, Gurmukhi, Gujarati
+  return 'latin'
+}
+
 // -------------------------------------------------------------
-// 7. MAIN TRANSLITERATION FUNCTION
+// MAIN TRANSLITERATION FUNCTION
 // -------------------------------------------------------------
 export function transliterateToRoman(text: string): string {
   if (!text) return ''
-  return text
+  const transliterated = text
     .split('\n')
     .map((line) => {
       return line
         .split(' ')
         .map((word) => {
           if (/[\u0900-\u097F]/.test(word)) return transliterateDevanagariWord(word)
+          if (/[\u0980-\u09FF]/.test(word)) return transliterateBengaliWord(word)
+          if (/[\u0A00-\u0A7F]/.test(word)) return transliterateGurmukhiWord(word)
           if (/[\u0B80-\u0BFF]/.test(word)) return transliterateTamilWord(word)
           if (/[\u0C00-\u0C7F]/.test(word)) return transliterateTeluguWord(word)
           if (/[\u0C80-\u0CFF]/.test(word)) return transliterateKannadaWord(word)
           if (/[\u0D00-\u0D7F]/.test(word)) return transliterateMalayalamWord(word)
-          if (/[\u0A00-\u0A7F]/.test(word)) return transliterateGurmukhiWord(word)
           return word
         })
         .join(' ')
     })
     .join('\n')
-}
 
+  // Universal Final Safety Guarantee:
+  // All Indic characters (U+0900 to U+0D7F) are stripped if any unmapped marks remained
+  return transliterated
+    .replace(/[\u0900-\u0D7F]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+}

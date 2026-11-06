@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import type { SpotifyCollection, SpotifyImportTrack } from '../../services/search/types'
 import { executeSearch } from '../../services/search'
 import { pickBestAudioFallback } from '../../services/playback/audioFallbackGuard'
+import { getCachedThumb, setCachedThumb, fetchTrackThumbnail } from '../../services/search/spotifyThumbResolver'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useQueueStore } from '../../stores/queueStore'
+import { toast } from '../ui'
 import type { Track } from '../../types'
 
 export function useSpotifyImport() {
@@ -18,6 +20,7 @@ export function useSpotifyImport() {
       const best = pickBestAudioFallback(t.title, t.artist, res.results, t.duration)
       if (best) {
         if (best.thumbnailUrl) {
+          setCachedThumb(t.id, best.thumbnailUrl)
           setResolvedThumbs((prev) => ({ ...prev, [t.id]: best.thumbnailUrl! }))
         }
         return {
@@ -81,7 +84,7 @@ export function useSpotifyImport() {
       duration: t.duration,
       sourceType: 'youtube',
       youtubeVideoId: '',
-      thumbnailUrl: t.thumbnailUrl || collection.coverUrl,
+      thumbnailUrl: getCachedThumb(t.id) || t.thumbnailUrl || collection.coverUrl,
       createdAt: Date.now() + idx,
     }))
     useQueueStore.getState().setQueue(queueTracks, 0)
@@ -91,6 +94,7 @@ export function useSpotifyImport() {
   const handleAddAllToQueue = async (collection: SpotifyCollection) => {
     const existingQueue = useQueueStore.getState().queue
     const existingIds = new Set(existingQueue.map((t) => t.id))
+    let added = 0
     for (const t of collection.tracks) {
       const queueId = t.id.startsWith('spotify:') ? t.id : `spotify:${t.id}`
       if (!existingIds.has(queueId)) {
@@ -101,13 +105,32 @@ export function useSpotifyImport() {
           duration: t.duration,
           sourceType: 'youtube',
           youtubeVideoId: '',
-          thumbnailUrl: t.thumbnailUrl || collection.coverUrl,
-          createdAt: Date.now(),
+          thumbnailUrl: getCachedThumb(t.id) || t.thumbnailUrl || collection.coverUrl,
+          createdAt: Date.now() + added,
         })
         existingIds.add(queueId)
+        added++
       }
     }
+    toast.info(`Added ${added} tracks to queue`)
   }
+
+  const loadVisibleThumbnails = useCallback(async (tracks: SpotifyImportTrack[]) => {
+    const pending = tracks.filter((t) => !resolvedThumbs[t.id] && !getCachedThumb(t.id)).slice(0, 20)
+    let idx = 0
+    const worker = async () => {
+      while (idx < pending.length) {
+        const item = pending[idx++]
+        if (!item) continue
+        const thumb = await fetchTrackThumbnail(item.title, item.artist)
+        if (thumb) {
+          setCachedThumb(item.id, thumb)
+          setResolvedThumbs((prev) => ({ ...prev, [item.id]: thumb }))
+        }
+      }
+    }
+    await Promise.all([worker(), worker()])
+  }, [resolvedThumbs])
 
   return {
     resolvingTrackId,
@@ -116,5 +139,6 @@ export function useSpotifyImport() {
     handlePlaySpotifyTrack,
     handlePlayAll,
     handleAddAllToQueue,
+    loadVisibleThumbnails,
   }
 }

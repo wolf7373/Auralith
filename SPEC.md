@@ -179,6 +179,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 7. **Browser CORS on Public Search Proxies:** Browser se public instances CORS se block hain; dev mein Vite proxy chalta hai, deploy ke waqt (Phase 10) serverless proxy chahiye.
 8. **Official Video Resolver Heuristics & Search Proxy:** Official video resolver heuristic hai (label channels + gates). Galat video bhi mil sakti hai ya official nahi mile to audio chalta hai; dock ke 'Wrong video?' menu se badal sakte ho. Live test mein 8 mein se 7 public search instances fail hue; search dev proxy ke zariye chalta hai.
 9. **Lyrics Instrumental Interlude Heuristics:** Lyrics instrumental interlude is estimated and approximate using character-duration thresholds (`INTERLUDE_GAP_THRESHOLD = 10s`, `CHAR_SING_DURATION = 0.12s`, `MIN_LINE_SING_DURATION = 4s`), as LRCLIB does not provide explicit instrumental tags.
+10. **Crossfade & Test Scripts Limits:** Crossfade sirf local audio files par hoga (YouTube iframe par possible nahi), Phase 6 mein. Test scripts (scratch/) mute Chrome se chalti hain (scratch/lib/launchChrome.mjs).
 
 ---
 

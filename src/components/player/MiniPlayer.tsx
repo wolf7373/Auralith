@@ -1,6 +1,6 @@
 import { usePlayerStore } from '../../stores/playerStore'
 import { useQueueStore } from '../../stores/queueStore'
-import { Play, Pause, SkipForward, PressScale } from '../ui'
+import { Play, Pause, SkipForward, SkipBack, PressScale } from '../ui'
 import { TrackArtwork } from './TrackArtwork'
 
 interface MiniPlayerProps {
@@ -30,8 +30,16 @@ export function MiniPlayer({ onOpenNowPlaying, isDrawerOpen }: MiniPlayerProps) 
 
   const handleNext = (e: React.MouseEvent) => {
     e.stopPropagation()
-    const nextTrack = useQueueStore.getState().next()
+    const nextTrack = useQueueStore.getState().next(true)
     if (nextTrack) void playTrack(nextTrack)
+  }
+
+  const handlePrevious = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    const res = useQueueStore.getState().smartPrevious(currentTime)
+    if (res.action === 'play' && res.track) {
+      void playTrack(res.track)
+    }
   }
 
   if (!currentTrack || isDrawerOpen) return null
@@ -75,7 +83,17 @@ export function MiniPlayer({ onOpenNowPlaying, isDrawerOpen }: MiniPlayerProps) 
       </div>
 
       {/* Controls */}
-      <div className="flex items-center gap-2 flex-shrink-0">
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <PressScale>
+          <button
+            type="button"
+            onClick={handlePrevious}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+            aria-label="Previous Track"
+          >
+            <SkipBack className="w-4 h-4" />
+          </button>
+        </PressScale>
         <PressScale>
           <button
             type="button"

@@ -352,7 +352,8 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
     const videoId = track.youtubeVideoId || track.audioVideoId
     if (videoId) {
       try {
-        const captions = await fetchVideoCaptions(videoId)
+        const allowAuto = useSettingsStore.getState().allowAutoCaptions
+        const captions = await fetchVideoCaptions(videoId, allowAuto)
         if (get().generationToken === token && get().currentTrackId === track.id && captions) {
           const capData: LyricsData = {
             status: 'synced',

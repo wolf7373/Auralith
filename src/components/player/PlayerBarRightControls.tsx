@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { VolumeSlider, Video, VideoOff, ListMusic, Maximize2, Minimize2, PressScale } from '../ui'
+import { SleepTimerControl } from './SleepTimerControl'
 
 interface PlayerBarRightControlsProps {
   volume: number
@@ -46,6 +47,7 @@ export function PlayerBarRightControls({
         onVolumeChange={onVolumeChange}
         onToggleMute={onToggleMute}
       />
+      <SleepTimerControl />
       <PressScale>
         <button
           type="button"

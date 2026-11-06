@@ -34,6 +34,7 @@ export function SearchView() {
     handlePlaySpotifyTrack,
     handlePlayAll,
     handleAddAllToQueue,
+    loadVisibleThumbnails,
   } = useSpotifyImport()
 
   const queueRemaining = useSettingsStore((s) => s.queueRemainingOnSearchClick)
@@ -88,6 +89,7 @@ export function SearchView() {
           onPlayTrack={(t) => void handlePlaySpotifyTrack(t, spotifyCollection.tracks)}
           onPlayAll={() => void handlePlayAll(spotifyCollection)}
           onAddAllToQueue={() => void handleAddAllToQueue(spotifyCollection)}
+          onLoadVisibleThumbnails={loadVisibleThumbnails}
         />
       )}
 

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { SpotifyCollection, SpotifyImportTrack } from '../../services/search/types'
 import { Play, ListMusic, Music } from '../ui'
 
@@ -9,6 +10,7 @@ interface SpotifyCollectionViewProps {
   onPlayTrack: (track: SpotifyImportTrack) => void
   onPlayAll: () => void
   onAddAllToQueue: () => void
+  onLoadVisibleThumbnails?: (tracks: SpotifyImportTrack[]) => void
 }
 
 function formatDuration(sec: number): string {
@@ -26,8 +28,13 @@ export function SpotifyCollectionView({
   onPlayTrack,
   onPlayAll,
   onAddAllToQueue,
+  onLoadVisibleThumbnails,
 }: SpotifyCollectionViewProps) {
   const isOver100 = collection.totalCount > 100
+
+  useEffect(() => {
+    onLoadVisibleThumbnails?.(collection.tracks)
+  }, [collection.tracks, onLoadVisibleThumbnails])
 
   return (
     <div className="space-y-4 select-none">

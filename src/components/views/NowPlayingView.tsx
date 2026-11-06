@@ -20,6 +20,7 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: NowPlayingVie
   const likedTrackIds = useLibraryStore((s) => s.likedTrackIds)
   const setLikedTrackIds = useLibraryStore((s) => s.setLikedTrackIds)
 
+  const currentTime = usePlayerStore((s) => s.currentTime)
   const isYouTube = currentTrack?.sourceType === 'youtube'
   const isLiked = currentTrack ? likedTrackIds.includes(currentTrack.id) : false
 
@@ -30,8 +31,13 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: NowPlayingVie
   }
 
   const handleNext = () => {
-    const nextTrack = useQueueStore.getState().next()
+    const nextTrack = useQueueStore.getState().next(true)
     if (nextTrack) void playTrack(nextTrack)
+  }
+
+  const handlePrevious = () => {
+    const res = useQueueStore.getState().smartPrevious(currentTime)
+    if (res.action === 'play' && res.track) void playTrack(res.track)
   }
 
   const handleBack = () => {
@@ -70,6 +76,7 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: NowPlayingVie
           isYouTube={Boolean(isYouTube)}
           onTogglePlay={() => (isPlaying ? pause() : void play())}
           onNext={handleNext}
+          onPrevious={handlePrevious}
           onToggleLike={handleToggleLike}
           onToggleVideoMode={onToggleVideoMode}
         />

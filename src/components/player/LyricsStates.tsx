@@ -62,16 +62,21 @@ export function LyricsPlainView({ plainText, onFindLyrics }: LyricsPlainViewProp
 interface LyricsEmptyStateProps {
   onFindLyrics?: () => void
   onPasteLyrics?: () => void
+  onShowAutoCaptions?: () => void
 }
 
-export function LyricsEmptyState({ onFindLyrics, onPasteLyrics }: LyricsEmptyStateProps) {
+export function LyricsEmptyState({
+  onFindLyrics,
+  onPasteLyrics,
+  onShowAutoCaptions,
+}: LyricsEmptyStateProps) {
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-3 select-none">
       <div className="w-10 h-10 rounded-2xl bg-[var(--accent-glow-subtle)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-muted)]">
         <Music className="w-5 h-5" />
       </div>
       <p className="text-xs text-[var(--text-muted)]">Lyrics nahi mili</p>
-      <div className="flex items-center gap-2 pt-1">
+      <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
         {onFindLyrics && (
           <button
             type="button"
@@ -88,6 +93,15 @@ export function LyricsEmptyState({ onFindLyrics, onPasteLyrics }: LyricsEmptySta
             className="text-xs px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-medium cursor-pointer hover:bg-[var(--bg-surface)] transition-colors"
           >
             Paste Lyrics
+          </button>
+        )}
+        {onShowAutoCaptions && (
+          <button
+            type="button"
+            onClick={onShowAutoCaptions}
+            className="text-xs px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium cursor-pointer transition-colors"
+          >
+            Show auto captions
           </button>
         )}
       </div>

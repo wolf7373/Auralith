@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useLyricsStore } from '../../stores/lyricsStore'
+import { useSettingsStore } from '../../stores/settingsStore'
 import { findActiveLyricIndex, hasNonLatinScript, transliterateToRoman } from '../../services/lyrics'
 import { LyricsControls } from './LyricsControls'
 import { LyricsFindModal } from './LyricsFindModal'
@@ -16,21 +17,9 @@ export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
   const setAudioOnly = usePlayerStore((s) => s.setAudioOnlyForCurrentTrack)
 
   const {
-    status,
-    lines,
-    plainText,
-    userOffset,
-    isApproximate,
-    grade,
-    source,
-    captionsLabel,
-    scriptPreference,
-    fetchLyricsForTrack,
-    setUserOffset,
-    adjustUserOffset,
-    resetUserOffset,
-    setScriptPreference,
-    savePastedLyricsForCurrentTrack,
+    status, lines, plainText, userOffset, isApproximate, grade, source,
+    captionsLabel, scriptPreference, fetchLyricsForTrack, setUserOffset,
+    adjustUserOffset, resetUserOffset, setScriptPreference, savePastedLyricsForCurrentTrack,
   } = useLyricsStore()
 
   const [isAlignMode, setIsAlignMode] = useState(false)
@@ -87,6 +76,14 @@ export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
         <LyricsEmptyState
           onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined}
           onPasteLyrics={currentTrack ? () => setIsPasteModalOpen(true) : undefined}
+          onShowAutoCaptions={
+            currentTrack
+              ? () => {
+                  useSettingsStore.getState().setAllowAutoCaptions(true)
+                  void fetchLyricsForTrack(currentTrack)
+                }
+              : undefined
+          }
         />
       )
     }

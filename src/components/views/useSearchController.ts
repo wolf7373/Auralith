@@ -136,18 +136,7 @@ export function useSearchController() {
   }
 
   return {
-    query,
-    setQuery,
-    submittedQuery,
-    isLoading,
-    error,
-    results,
-    provider,
-    correctedQuery,
-    spotifyCollection,
-    history,
-    suggestions,
-    handleSearch,
-    handleClearHistory,
+    query, setQuery, submittedQuery, isLoading, error, results, provider,
+    correctedQuery, spotifyCollection, history, suggestions, handleSearch, handleClearHistory,
   }
 }

@@ -1,7 +1,16 @@
 import { usePlayerStore } from './stores/playerStore'
 import { useQueueStore } from './stores/queueStore'
+import { useSleepStore } from './stores/sleepStore'
 import type { Track } from './types'
 import './adapters' // Ensure adapters register with adapterRegistry
+
+if (typeof window !== 'undefined') {
+  ;(window as unknown as { __AGAIN_GAIN__: unknown }).__AGAIN_GAIN__ = {
+    playerStore: usePlayerStore,
+    queueStore: useQueueStore,
+    sleepStore: useSleepStore,
+  }
+}
 
 function formatTime(seconds: number): string {
   if (!isFinite(seconds) || seconds < 0) return '0:00'

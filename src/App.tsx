@@ -8,12 +8,15 @@ import { MobileNavBar } from './components/navigation/MobileNavBar'
 import { MobileHeader } from './components/navigation/MobileHeader'
 import { AmbientBackground } from './components/layout/AmbientBackground'
 import { MainContentView } from './components/views/MainContentView'
+import { VideoPositionController } from './components/player/VideoPositionController'
 import { useMobileVideoPreference } from './hooks/useMobileVideoPreference'
 import { useHashSync, navigateTo } from './utils/hashRouter'
 import { usePlayerStore } from './stores/playerStore'
 import { useUIStore } from './stores/uiStore'
 
-const NowPlayingDrawer = lazy(() => import('./components/player/NowPlayingDrawer').then((m) => ({ default: m.NowPlayingDrawer })))
+const NowPlayingDrawer = lazy(() =>
+  import('./components/player/NowPlayingDrawer').then((m) => ({ default: m.NowPlayingDrawer }))
+)
 
 export function App() {
   useHashSync()
@@ -24,11 +27,8 @@ export function App() {
   const toggleVideoMode = () => setIsVideoMode((prev) => !prev)
 
   const handleOpenNowPlaying = () => {
-    if (typeof window !== 'undefined' && window.innerWidth >= 768) {
-      navigateTo('now-playing')
-    } else {
-      setIsDrawerOpen(true)
-    }
+    if (typeof window !== 'undefined' && window.innerWidth >= 768) navigateTo('now-playing')
+    else setIsDrawerOpen(true)
   }
 
   const isNowPlayingRoute = activeTab === 'now-playing'
@@ -36,6 +36,7 @@ export function App() {
   return (
     <AppConfigProvider>
       <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans antialiased relative">
+        <VideoPositionController isVideoMode={isVideoMode} />
         <AmbientBackground />
         <MobileHeader />
 
@@ -61,12 +62,7 @@ export function App() {
         <MobileNavBar />
         {isDrawerOpen && (
           <Suspense fallback={null}>
-            <NowPlayingDrawer
-              open={isDrawerOpen}
-              onOpenChange={setIsDrawerOpen}
-              isVideoMode={isVideoMode}
-              onToggleVideoMode={toggleVideoMode}
-            />
+            <NowPlayingDrawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen} isVideoMode={isVideoMode} onToggleVideoMode={toggleVideoMode} />
           </Suspense>
         )}
       </div>

@@ -74,6 +74,12 @@ export function scoreLyricsCandidate(
     score += 10
   }
 
+  // Bonus (+5) for pure Latin script candidate within duration tolerance
+  const sample = (candidate.syncedLyrics || candidate.plainLyrics || '').slice(0, 300)
+  if (sample && !hasNonLatinScript(sample)) {
+    score += 5
+  }
+
   return score
 }
 
@@ -399,7 +405,7 @@ export async function fetchLyricsFromLrclib(
   const videoId = track.youtubeVideoId || track.audioVideoId
   if (videoId) {
     try {
-      const captions = await fetchVideoCaptions(videoId, Math.min(timeoutMs, 4000))
+      const captions = await fetchVideoCaptions(videoId, false, Math.min(timeoutMs, 4000))
       if (captions && captions.lines.length >= 3) {
         return {
           status: 'synced',
