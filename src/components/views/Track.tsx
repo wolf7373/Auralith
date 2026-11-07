@@ -1,14 +1,15 @@
-import { memo } from 'react'
+import { memo, useState } from 'react'
 import type { Track as TrackType } from '../../types'
 import { cleanArtistName } from '../../utils/cleanArtist'
-import { Play, HoverLift, PressScale, Dropdown, MoreVertical, Plus } from '../ui'
+import { Play, HoverLift, PressScale, Dropdown, MoreVertical, Plus, Heart, ListPlus } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
+import { useLibraryStore } from '../../stores/libraryStore'
+import { isOnline } from '../../services/network/onlineStatus'
+import { AddToPlaylistModal } from '../library/AddToPlaylistModal'
 
 function formatDuration(seconds?: number): string {
   if (!seconds || seconds <= 0) return '--:--'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${s.toString().padStart(2, '0')}`
+  return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`
 }
 
 interface TrackProps {
@@ -29,7 +30,23 @@ export const Track = memo(function Track({
   onAddToQueue,
   onPlayNext,
 }: TrackProps) {
+  const [isPlaylistModalOpen, setIsPlaylistModalOpen] = useState(false)
+  const isLiked = useLibraryStore((s) => s.likedTrackIds.includes(track.id))
+  const toggleLike = useLibraryStore((s) => s.toggleLike)
+
   const menuItems = [
+    {
+      key: 'like-toggle',
+      icon: <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-current text-[var(--color-primary)]' : ''}`} />,
+      label: isLiked ? 'Unlike' : 'Like',
+      onClick: () => toggleLike(track),
+    },
+    {
+      key: 'add-playlist',
+      icon: <ListPlus className="w-3.5 h-3.5 text-[var(--color-primary)]" />,
+      label: 'Add to playlist',
+      onClick: () => setIsPlaylistModalOpen(true),
+    },
     ...(onPlayNext
       ? [
           {
@@ -54,6 +71,8 @@ export const Track = memo(function Track({
 
   const durStr = formatDuration(track.duration)
 
+  const offlineUnplayable = !isOnline() && track.sourceType !== 'local'
+
   return (
     <HoverLift>
       <div
@@ -61,6 +80,8 @@ export const Track = memo(function Track({
         className={`flex items-center gap-4 px-4 py-3 rounded-2xl transition-colors cursor-pointer select-none group ${
           isActive
             ? 'bg-[var(--accent-glow-subtle)] border border-[var(--color-primary)]/30'
+            : offlineUnplayable
+            ? 'bg-white/[0.02] opacity-60 border border-[var(--border-subtle)]'
             : 'bg-white/[0.03] hover:bg-white/[0.07] border border-[var(--border-subtle)]'
         }`}
       >
@@ -78,7 +99,17 @@ export const Track = memo(function Track({
           >
             {track.title}
           </p>
-          <p className="text-xs text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
+          <div className="flex items-center gap-2 truncate">
+            <p className="text-xs text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
+            {offlineUnplayable && (
+              <span
+                data-testid="badge-needs-internet"
+                className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20 flex-shrink-0"
+              >
+                Needs internet
+              </span>
+            )}
+          </div>
         </div>
 
         {durStr && (
@@ -111,6 +142,13 @@ export const Track = memo(function Track({
           </button>
         </PressScale>
       </div>
+      {isPlaylistModalOpen && (
+        <AddToPlaylistModal
+          open={isPlaylistModalOpen}
+          track={track}
+          onClose={() => setIsPlaylistModalOpen(false)}
+        />
+      )}
     </HoverLift>
   )
 })

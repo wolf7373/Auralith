@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { FileAudio, PressScale } from '../ui'
+import { saveVaultAudio, listVaultMetadata } from '../../services/vault/vaultDb'
+import { parseAudioFileName, extractAudioDuration } from '../../services/vault/audioMetadata'
+import { useLibraryStore } from '../../stores/libraryStore'
 import type { Track } from '../../types'
 
 interface LocalAudioSectionProps {
@@ -9,18 +12,35 @@ interface LocalAudioSectionProps {
 export function LocalAudioSection({ onPlayTrack }: LocalAudioSectionProps) {
   const [error, setError] = useState<string | null>(null)
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     setError(null)
     const file = e.target.files?.[0]
     if (!file) return
 
+    const parsed = parseAudioFileName(file.name)
+    const duration = await extractAudioDuration(file)
+
+    const res = await saveVaultAudio(file, {
+      name: file.name,
+      size: file.size,
+      mime: file.type,
+      duration,
+      title: parsed.title,
+      artist: parsed.artist,
+      lastModified: file.lastModified,
+    })
+
+    const list = await listVaultMetadata()
+    useLibraryStore.getState().setLocalVaultMeta(list)
+
     const track: Track = {
-      id: `local-${file.name}-${Date.now()}`,
-      title: file.name.replace(/\.[^/.]+$/, ''),
-      artist: 'Local Audio',
-      duration: 0,
+      id: `local:${res.item?.id || file.name}`,
+      title: parsed.title,
+      artist: parsed.artist,
+      duration,
       sourceType: 'local',
       localFile: file,
+      localFileId: res.item?.id,
       createdAt: Date.now(),
     }
 

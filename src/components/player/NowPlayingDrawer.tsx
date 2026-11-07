@@ -27,17 +27,12 @@ export function NowPlayingDrawer({
   const pause = usePlayerStore((s) => s.pause)
   const playTrack = usePlayerStore((s) => s.playTrack)
   const currentTime = usePlayerStore((s) => s.currentTime)
-  const likedTrackIds = useLibraryStore((s) => s.likedTrackIds)
-  const setLikedTrackIds = useLibraryStore((s) => s.setLikedTrackIds)
+  const toggleLike = useLibraryStore((s) => s.toggleLike)
+  const isLiked = useLibraryStore((s) => (currentTrack ? s.isLiked(currentTrack.id) : false))
 
-  const isLiked = currentTrack ? likedTrackIds.includes(currentTrack.id) : false
   const handleToggleLike = () => {
     if (!currentTrack) return
-    if (isLiked) {
-      setLikedTrackIds(likedTrackIds.filter((id) => id !== currentTrack.id))
-    } else {
-      setLikedTrackIds([...likedTrackIds, currentTrack.id])
-    }
+    toggleLike(currentTrack)
   }
 
   const handleNext = () => {

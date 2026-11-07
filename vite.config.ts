@@ -6,7 +6,36 @@ import { isAllowedProxyTarget } from './src/services/search/proxyAllowlist'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react/jsx-dev-runtime',
+      'zustand',
+      'zustand/middleware',
+      'framer-motion',
+      'lucide-react',
+      'antd/es/config-provider',
+      'antd/es/theme',
+      'antd/es/modal',
+      'antd/es/dropdown',
+      'antd/es/message',
+      'antd/es/slider',
+    ],
+  },
   server: {
+    warmup: {
+      clientFiles: [
+        './index.html',
+        './src/main.tsx',
+        './src/App.tsx',
+        './src/components/views/MainContentView.tsx',
+        './src/components/views/HomeView.tsx',
+        './src/components/sidebar/Sidebar.tsx',
+        './src/components/player/PlayerBar.tsx',
+      ],
+    },
     host: true,
     port: 5173,
     proxy: {

@@ -1,11 +1,13 @@
 import { useState, lazy, Suspense } from 'react'
-import { AppConfigProvider } from './components/ui'
+import { AppConfigProvider, ToastContainer } from './components/ui'
 import { Sidebar } from './components/sidebar/Sidebar'
 import { Dock } from './components/dock/Dock'
 import { PlayerBar } from './components/player/PlayerBar'
 import { MiniPlayer } from './components/player/MiniPlayer'
 import { MobileNavBar } from './components/navigation/MobileNavBar'
 import { MobileHeader } from './components/navigation/MobileHeader'
+import { OfflineBanner } from './components/layout/OfflineBanner'
+import { PlaybackErrorBanner } from './components/player/PlaybackErrorBanner'
 import { AmbientBackground } from './components/layout/AmbientBackground'
 import { MainContentView } from './components/views/MainContentView'
 import { VideoPositionController } from './components/player/VideoPositionController'
@@ -36,6 +38,8 @@ export function App() {
   return (
     <AppConfigProvider>
       <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans antialiased relative">
+        <OfflineBanner />
+        <PlaybackErrorBanner />
         <VideoPositionController isVideoMode={isVideoMode} />
         <AmbientBackground />
         <MobileHeader />
@@ -60,6 +64,7 @@ export function App() {
         )}
 
         <MobileNavBar />
+        <ToastContainer />
         {isDrawerOpen && (
           <Suspense fallback={null}>
             <NowPlayingDrawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen} isVideoMode={isVideoMode} onToggleVideoMode={toggleVideoMode} />

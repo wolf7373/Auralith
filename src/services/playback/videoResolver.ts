@@ -4,6 +4,7 @@ import { proxifyUrl } from '../search/proxyUrl'
 import { isValidVideoId, isTopicChannel, isDateString } from '../search/filter'
 import { computeRelevanceScore } from '../search/fuzzy'
 import { isRecognizedLabelOrArtist } from './labels'
+import { isOnline } from '../network/onlineStatus'
 
 export interface ResolvedOfficialVideo {
   videoId: string
@@ -281,23 +282,47 @@ export function checkDurationGate(
   return { pass: true }
 }
 
+export function isChannelMatchingArtist(candidateChannel: string, originalArtist: string): boolean {
+  if (!candidateChannel || !originalArtist) return false
+  const normChan = candidateChannel.toLowerCase().replace(/[^a-z0-9]/g, '')
+  const normArt = originalArtist.toLowerCase().replace(/[^a-z0-9]/g, '')
+  if (!normChan || !normArt) return false
+
+  // Full name match or with 'vevo' / 'official' affixes
+  if (normChan === normArt) return true
+  if (normChan === `${normArt}vevo` || normChan === `vevo${normArt}`) return true
+  if (normChan === `${normArt}official` || normChan === `official${normArt}`) return true
+
+  // For multi-artist, check each primary artist full name
+  const parts = originalArtist
+    .split(/[,&/|]|\s+(?:feat\.?|ft\.?|and)\s+/i)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  for (const part of parts) {
+    const np = part.toLowerCase().replace(/[^a-z0-9]/g, '')
+    if (np && np.length >= 3) {
+      if (normChan === np) return true
+      if (normChan === `${np}vevo` || normChan === `vevo${np}`) return true
+      if (normChan === `${np}official` || normChan === `official${np}`) return true
+    }
+  }
+
+  return false
+}
+
 export function checkTrustGate(
   candidateChannel: string,
   originalArtist: string,
   channelVerified?: boolean
 ): { pass: boolean; reason?: string } {
-  if (channelVerified) return { pass: true }
+  // BUG-021: Tier A requires channel in labels list, channel name matching artist name (normalized, full name), or channelVerified true
   if (isRecognizedLabelOrArtist(candidateChannel, '')) return { pass: true }
-
-  const cleanArt = cleanArtistName(originalArtist).toLowerCase()
-  const chLower = candidateChannel.toLowerCase().trim()
-  if (chLower && cleanArt && cleanArt.length > 2 && (chLower.includes(cleanArt) || cleanArt.includes(chLower))) {
-    return { pass: true }
-  }
+  if (isChannelMatchingArtist(candidateChannel, originalArtist)) return { pass: true }
+  if (channelVerified) return { pass: true }
 
   return {
     pass: false,
-    reason: `Trust Gate failed: untrusted channel "${candidateChannel}"`,
+    reason: `Trust Gate failed: untrusted channel "${candidateChannel}" (not in labels list, does not match artist "${originalArtist}", and not verified)`,
   }
 }
 
@@ -627,6 +652,8 @@ export async function resolveOfficialVideo(
 
   const cached = getCacheEntry(cacheKey)
   if (cached !== undefined) return cached
+
+  if (!isOnline()) return null
 
   const cleanTitle = cleanTrackTitle(track.title)
   const cleanArtist = cleanArtistName(track.artist)

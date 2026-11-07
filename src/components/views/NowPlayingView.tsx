@@ -17,17 +17,15 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: NowPlayingVie
   const play = usePlayerStore((s) => s.play)
   const pause = usePlayerStore((s) => s.pause)
   const playTrack = usePlayerStore((s) => s.playTrack)
-  const likedTrackIds = useLibraryStore((s) => s.likedTrackIds)
-  const setLikedTrackIds = useLibraryStore((s) => s.setLikedTrackIds)
+  const toggleLike = useLibraryStore((s) => s.toggleLike)
+  const isLiked = useLibraryStore((s) => (currentTrack ? s.isLiked(currentTrack.id) : false))
 
   const currentTime = usePlayerStore((s) => s.currentTime)
   const isYouTube = currentTrack?.sourceType === 'youtube'
-  const isLiked = currentTrack ? likedTrackIds.includes(currentTrack.id) : false
 
   const handleToggleLike = () => {
     if (!currentTrack) return
-    if (isLiked) setLikedTrackIds(likedTrackIds.filter((id) => id !== currentTrack.id))
-    else setLikedTrackIds([...likedTrackIds, currentTrack.id])
+    toggleLike(currentTrack)
   }
 
   const handleNext = () => {

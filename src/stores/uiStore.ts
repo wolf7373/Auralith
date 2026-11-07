@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 
-export type ActiveTab = 'home' | 'search' | 'library' | 'visualizer' | 'settings' | 'now-playing'
+export type ActiveTab = 'home' | 'search' | 'library' | 'visualizer' | 'settings' | 'now-playing' | 'playlist'
+export type LibraryTab = 'playlists' | 'liked' | 'local' | 'history'
 export type PerformanceTier = 'low' | 'medium' | 'high'
 
 const getDefaultPerformanceTier = (): PerformanceTier => {
@@ -15,11 +16,15 @@ const getDefaultPerformanceTier = (): PerformanceTier => {
 
 interface UIState {
   activeTab: ActiveTab
+  activePlaylistId: string | null
+  libraryTab: LibraryTab
   isLyricsOpen: boolean
   isQueueOpen: boolean
   visualizerMode: 'turntable' | 'wave' | 'tunnel'
   performanceTier: PerformanceTier
   setActiveTab: (tab: ActiveTab) => void
+  setActivePlaylistId: (id: string | null) => void
+  setLibraryTab: (tab: LibraryTab) => void
   setIsLyricsOpen: (open: boolean) => void
   setIsQueueOpen: (open: boolean) => void
   setVisualizerMode: (mode: 'turntable' | 'wave' | 'tunnel') => void
@@ -28,11 +33,15 @@ interface UIState {
 
 export const useUIStore = create<UIState>((set) => ({
   activeTab: 'home',
+  activePlaylistId: null,
+  libraryTab: 'playlists',
   isLyricsOpen: false,
   isQueueOpen: false,
   visualizerMode: 'turntable',
   performanceTier: getDefaultPerformanceTier(),
   setActiveTab: (activeTab) => set({ activeTab }),
+  setActivePlaylistId: (activePlaylistId) => set({ activePlaylistId }),
+  setLibraryTab: (libraryTab) => set({ libraryTab }),
   setIsLyricsOpen: (isLyricsOpen) => set({ isLyricsOpen }),
   setIsQueueOpen: (isQueueOpen) => set({ isQueueOpen }),
   setVisualizerMode: (visualizerMode) => set({ visualizerMode }),

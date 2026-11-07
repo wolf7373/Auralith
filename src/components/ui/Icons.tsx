@@ -31,11 +31,17 @@ export {
   Download,
   Shuffle,
   Repeat,
+  Repeat1,
   MoreVertical,
   Loader2,
   Check,
   ArrowLeft,
   Moon,
   Trash2,
+  ListPlus,
+  Edit2,
+  Upload,
+  ShieldCheck,
+  HardDrive,
 } from 'lucide-react'
 

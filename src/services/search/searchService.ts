@@ -9,6 +9,7 @@ import { fetchSpotifyCollection } from './spotifyParser'
 import { fetchVideoDetails } from './videoDetails'
 import { normalizeQuery, rerankByRelevance } from './fuzzy'
 import { fetchSearchSuggestions } from './suggestionsService'
+import { isOnline } from '../network/onlineStatus'
 
 const searchCache = new Map<string, SearchResponse>()
 export const clearSearchCache = (): void => searchCache.clear()
@@ -100,6 +101,10 @@ export async function executeSearch(
   rawQuery: string,
   mode: SearchMode = 'songs'
 ): Promise<SearchResponse> {
+  if (!isOnline()) {
+    throw new Error('Offline: internet chahiye')
+  }
+
   const trimmed = rawQuery.trim()
   if (!trimmed) return { results: [], provider: 'none', failedProviders: [] }
 

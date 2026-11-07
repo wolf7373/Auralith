@@ -3,6 +3,10 @@ import { persist } from 'zustand/middleware'
 import type { Track } from '../types'
 import { usePlayerStore } from './playerStore'
 import { useSleepStore } from './sleepStore'
+import { useSettingsStore } from './settingsStore'
+import { useLibraryStore } from './libraryStore'
+import { snapshotToTrack } from './libraryTypes'
+import { isOnline } from '../services/network/onlineStatus'
 
 export type RepeatMode = 'off' | 'all' | 'one'
 
@@ -173,35 +177,34 @@ export const useQueueStore = create<QueueState>()(
             set({
               shuffle: false,
               queue: state.originalQueue,
-              currentIndex: origIdx,
+              currentIndex: origIdx !== -1 ? origIdx : 0,
               originalQueue: [],
             })
           } else {
             set({ shuffle: false, originalQueue: [] })
           }
         } else {
-          // SHUFFLE ON: Fisher-Yates on remaining Up next; keep current track
+          // SHUFFLE ON: Fisher-Yates on whole queue keeping current track at index 0
+          // (e.g. at index 94 of 100 queue, Up next is 99, not 4)
           const original = [...state.queue]
           const idx = state.currentIndex
-          if (idx === -1) {
+          if (idx === -1 || idx >= original.length) {
             set({
               shuffle: true,
               originalQueue: original,
               queue: fisherYatesShuffle(original),
+              currentIndex: -1,
             })
           } else {
-            const history = state.queue.slice(0, idx)
             const current = state.queue[idx]
-            const remaining = state.queue.slice(idx + 1)
-            const shuffledRemaining = fisherYatesShuffle(remaining)
-            const newQueue = current
-              ? [...history, current, ...shuffledRemaining]
-              : [...history, ...shuffledRemaining]
+            const others = state.queue.filter((_, i) => i !== idx)
+            const shuffledOthers = fisherYatesShuffle(others)
+            const newQueue = current ? [current, ...shuffledOthers] : shuffledOthers
             set({
               shuffle: true,
               originalQueue: original,
               queue: newQueue,
-              currentIndex: idx,
+              currentIndex: 0,
             })
           }
         }
@@ -226,6 +229,10 @@ export const useQueueStore = create<QueueState>()(
       next: (isManual = false) => {
         const { queue, currentIndex, repeatMode, shuffle } = get()
 
+        if (isManual) {
+          usePlayerStore.getState().resetConsecutiveSkips()
+        }
+
         // 1. Sleep timer "End of track" check on natural ended
         if (!isManual) {
           const sleepStopped = useSleepStore.getState().onTrackEnded()
@@ -242,7 +249,36 @@ export const useQueueStore = create<QueueState>()(
           }
         }
 
-        // 3. Normal next in queue
+        // 3. Offline handling: auto-advance skips non-local to local
+        if (!isOnline()) {
+          let nextLocalIdx = -1
+          for (let i = currentIndex + 1; i < queue.length; i++) {
+            if (queue[i]?.sourceType === 'local') {
+              nextLocalIdx = i
+              break
+            }
+          }
+          if (nextLocalIdx !== -1) {
+            set({ currentIndex: nextLocalIdx })
+            const nextTrack = queue[nextLocalIdx] ?? null
+            return nextTrack
+          }
+          if (repeatMode === 'all') {
+            for (let i = 0; i <= currentIndex; i++) {
+              if (queue[i]?.sourceType === 'local') {
+                set({ currentIndex: i })
+                return queue[i] ?? null
+              }
+            }
+          }
+          void import('../components/ui/Toast').then(({ toast }) => {
+            toast.info('Offline: No local files in queue')
+          })
+          usePlayerStore.getState().pause()
+          return null
+        }
+
+        // 4. Normal next in queue
         if (currentIndex + 1 < queue.length) {
           const nextIndex = currentIndex + 1
           set({ currentIndex: nextIndex })
@@ -254,11 +290,17 @@ export const useQueueStore = create<QueueState>()(
           return nextTrack
         }
 
-        // 4. End of queue reached: check repeat-all
+        // 5. End of queue reached: check repeat-all
         if (repeatMode === 'all' && queue.length > 0) {
           if (shuffle) {
-            // New shuffle cycle on repeat-all loop
+            // New shuffle cycle on repeat-all loop: first track != immediate last track
+            const lastTrack = currentIndex >= 0 ? queue[currentIndex] : null
             const reshuffled = fisherYatesShuffle(queue)
+            if (reshuffled.length > 1 && lastTrack && reshuffled[0]?.id === lastTrack.id) {
+              const temp = reshuffled[0]
+              reshuffled[0] = reshuffled[1]!
+              reshuffled[1] = temp
+            }
             set({ queue: reshuffled, currentIndex: 0 })
             const nextTrack = reshuffled[0] ?? null
             if (!isManual && nextTrack && !nextTrack.youtubeVideoId) {
@@ -276,29 +318,45 @@ export const useQueueStore = create<QueueState>()(
           return nextTrack
         }
 
-        // 5. Queue exhausted (repeat off or repeat-one bypassed manually)
+        // 6. Queue exhausted (repeat off or repeat-one bypassed manually)
         return null
       },
 
       smartPrevious: (currentTime: number) => {
         const { queue, currentIndex } = get()
-        // If track has progressed beyond 3 seconds, seek to start
-        if (currentTime > 3) {
+        const current = currentIndex >= 0 ? queue[currentIndex] : null
+        const isSmartPrevious = useSettingsStore.getState().smartPrevious
+
+        if (isSmartPrevious && currentTime > 3) {
           usePlayerStore.getState().seek(0)
           return { action: 'seek', seconds: 0 }
         }
 
-        // Within first 3 seconds: go to previous track in history
-        if (currentIndex > 0) {
-          const prevIndex = currentIndex - 1
-          set({ currentIndex: prevIndex })
-          const prevTrack = queue[prevIndex]
-          if (prevTrack) {
+        // Default behavior (smart previous OFF): 1 press = ALWAYS previous track from played history (libraryStore.history), not queue index; if history empty, restart track
+        const history = useLibraryStore.getState().history
+        let prevSnap: import('./libraryTypes').TrackSnapshot | null = null
+        if (history.length > 0) {
+          if (current && history[0]?.track.id === current.id) {
+            prevSnap = history[1]?.track ?? null
+          } else {
+            prevSnap = history[0]?.track ?? null
+          }
+        }
+
+        if (prevSnap) {
+          const inQueueIdx = queue.findIndex((t) => t.id === prevSnap!.id)
+          if (inQueueIdx !== -1) {
+            set({ currentIndex: inQueueIdx })
+            const prevTrack = queue[inQueueIdx]
+            if (prevTrack) {
+              return { action: 'play', track: prevTrack }
+            }
+          } else {
+            const prevTrack = snapshotToTrack(prevSnap)
             return { action: 'play', track: prevTrack }
           }
         }
 
-        // If history is empty (currentIndex <= 0 or -1), restart track
         usePlayerStore.getState().seek(0)
         return { action: 'seek', seconds: 0 }
       },
@@ -366,13 +424,26 @@ export const useQueueStore = create<QueueState>()(
     }),
     {
       name: 'again-gain-queue',
-      partialize: (state) => ({
-        queue: state.queue,
-        originalQueue: state.originalQueue,
-        currentIndex: state.currentIndex,
-        shuffle: state.shuffle,
-        repeatMode: state.repeatMode,
-      }),
+      partialize: (state) => {
+        const slimTrack = (t: import('../types').Track) => ({
+          id: t.id,
+          title: t.title,
+          artist: t.artist,
+          duration: t.duration,
+          thumbnailUrl: t.thumbnailUrl,
+          sourceType: t.sourceType,
+          youtubeVideoId: t.youtubeVideoId,
+          audioVideoId: t.audioVideoId,
+          localFileId: t.localFileId,
+        })
+        return {
+          queue: (state.queue || []).slice(0, 100).map(slimTrack),
+          originalQueue: (state.originalQueue || []).slice(0, 100).map(slimTrack),
+          currentIndex: state.currentIndex,
+          shuffle: state.shuffle,
+          repeatMode: state.repeatMode,
+        }
+      },
     }
   )
 )

@@ -4,6 +4,9 @@ import { AlertCircle } from '../ui'
 import { SettingsVideoFallbackSection } from './SettingsVideoFallbackSection'
 import { SettingsSleepTimerSection } from './SettingsSleepTimerSection'
 import { SettingsLyricsSection } from './SettingsLyricsSection'
+import { SettingsLibraryBackupSection } from './SettingsLibraryBackupSection'
+import { SettingsPlaybackControlsSection } from './SettingsPlaybackControlsSection'
+import { SettingsDebugLogSection } from './SettingsDebugLogSection'
 
 const TIERS: { id: PerformanceTier; label: string; desc: string }[] = [
   { id: 'low', label: 'Low', desc: 'Static aurora, animations disabled' },
@@ -87,6 +90,9 @@ export function SettingsView() {
       {/* Sleep Timer */}
       <SettingsSleepTimerSection />
 
+      {/* Playback Controls & Smart Previous */}
+      <SettingsPlaybackControlsSection />
+
       {/* Video Fallback Mode */}
       <SettingsVideoFallbackSection />
 
@@ -100,6 +106,12 @@ export function SettingsView() {
           </p>
         </div>
       </section>
+
+      {/* Playback Debug Log */}
+      <SettingsDebugLogSection />
+
+      {/* Library Backup & Restore */}
+      <SettingsLibraryBackupSection />
 
       {/* About */}
       <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between">

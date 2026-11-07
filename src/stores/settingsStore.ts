@@ -8,10 +8,12 @@ interface SettingsState {
   autoSwitchAudioOnMismatch: boolean
   officialVideoFallback: OfficialVideoFallbackMode
   allowAutoCaptions: boolean
+  smartPrevious: boolean
   setQueueRemainingOnSearchClick: (enabled: boolean) => void
   setAutoSwitchAudioOnMismatch: (enabled: boolean) => void
   setOfficialVideoFallback: (mode: OfficialVideoFallbackMode) => void
   setAllowAutoCaptions: (enabled: boolean) => void
+  setSmartPrevious: (enabled: boolean) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -21,6 +23,7 @@ export const useSettingsStore = create<SettingsState>()(
       autoSwitchAudioOnMismatch: false,
       officialVideoFallback: 'audio_only',
       allowAutoCaptions: false,
+      smartPrevious: false,
       setQueueRemainingOnSearchClick: (queueRemainingOnSearchClick) =>
         set({ queueRemainingOnSearchClick }),
       setAutoSwitchAudioOnMismatch: (autoSwitchAudioOnMismatch) =>
@@ -29,6 +32,7 @@ export const useSettingsStore = create<SettingsState>()(
         set({ officialVideoFallback }),
       setAllowAutoCaptions: (allowAutoCaptions) =>
         set({ allowAutoCaptions }),
+      setSmartPrevious: (smartPrevious) => set({ smartPrevious }),
     }),
     {
       name: 'again-gain-settings',

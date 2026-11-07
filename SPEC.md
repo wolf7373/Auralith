@@ -37,7 +37,7 @@ A reliable, cross-device music web application combining full-length YouTube pla
 - **A3. Single Audio Output:** YouTube se local file ya local file se YouTube switch karne par purana source turant stop ho aur dono ki aawaaz kabhi ek saath na aaye.
 - **A4. Authoritative Track End:** Gaana poora aakhri second tak chale; gaana beech mein na kate aur next track tabhi start ho jab player ka actual `ended` event trigger ho.
 - **A5. Player Controls:** Play, pause, seek bar, volume slider aur mute button har state mein synced rahein aur UI glitch na karein.
-- **A6. Next / Previous Logic:** Next dabane par queue ka agla gaana chale; Previous dabane par agar 3 second se zyada chal chuka hai to current gaana restart ho, warna pichhla gaana chale.
+- **A6. Next / Previous Logic:** Next dabane par queue ka agla gaana chale; Previous default: 1 press = ALWAYS previous track from played history (`libraryStore.history`), not queue index; agar history empty ho to current track restart (`seek(0)`) ho. Settings mein optional toggle "Smart previous: 3s se zyada ho to restart" (default OFF) available hai.
 - **A7. Shuffle & Repeat:** Shuffle mode ek cycle mein koi gaana repeat na kare; Repeat mode: Off, Repeat All, Repeat One strictly follow kare.
 - **A8. Queue Management:** Queue mein gaane add, remove, reorder aur "Play Next" drag-and-drop ya buttons se smoothly kaam karein.
 - **A9. Sleep Timer:** Set kiye gaye minutes baad ya current track khatam hone par playback smoothly pause ho jaye.
@@ -180,6 +180,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 8. **Official Video Resolver Heuristics & Search Proxy:** Official video resolver heuristic hai (label channels + gates). Galat video bhi mil sakti hai ya official nahi mile to audio chalta hai; dock ke 'Wrong video?' menu se badal sakte ho. Live test mein 8 mein se 7 public search instances fail hue; search dev proxy ke zariye chalta hai.
 9. **Lyrics Instrumental Interlude Heuristics:** Lyrics instrumental interlude is estimated and approximate using character-duration thresholds (`INTERLUDE_GAP_THRESHOLD = 10s`, `CHAR_SING_DURATION = 0.12s`, `MIN_LINE_SING_DURATION = 4s`), as LRCLIB does not provide explicit instrumental tags.
 10. **Crossfade & Test Scripts Limits:** Crossfade sirf local audio files par hoga (YouTube iframe par possible nahi), Phase 6 mein. Test scripts (scratch/) mute Chrome se chalti hain (scratch/lib/launchChrome.mjs).
+11. **Offline Playback & App Shell:** YouTube/Spotify gaane offline nahi chalte (download allowed nahi); sirf local vault files chalti hain. App shell ko offline kholna Phase 9 (PWA) mein implement hoga.
 
 ---
 

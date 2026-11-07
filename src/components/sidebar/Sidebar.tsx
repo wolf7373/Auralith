@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { useUIStore, type ActiveTab } from '../../stores/uiStore'
+import { useLibraryStore } from '../../stores/libraryStore'
 import { navigateTo } from '../../utils/hashRouter'
 import { Home, Search, Library, Settings, Box, Music, Plus, PressScale } from '../ui'
+import { CreatePlaylistModal } from '../library/CreatePlaylistModal'
 
 interface NavItem {
   id: ActiveTab
@@ -17,7 +20,11 @@ const PRIMARY_NAV: NavItem[] = [
 
 export function Sidebar() {
   const activeTab = useUIStore((s) => s.activeTab)
+  const activePlaylistId = useUIStore((s) => s.activePlaylistId)
   const setActiveTab = useUIStore((s) => s.setActiveTab)
+  const allPlaylists = useLibraryStore((s) => s.playlists)
+  const playlists = allPlaylists.filter((p) => !p.deletedAt)
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
 
   return (
     <aside
@@ -82,19 +89,44 @@ export function Sidebar() {
         <span>Playlists</span>
         <button
           type="button"
-          disabled
-          className="w-7 h-7 flex items-center justify-center text-[var(--text-muted)] rounded cursor-not-allowed opacity-60"
-          title="Create Playlist (Phase 6)"
-          aria-label="Create Playlist (Phase 6)"
+          onClick={() => setIsCreateOpen(true)}
+          className="w-7 h-7 flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--color-primary)] hover:bg-white/5 rounded cursor-pointer transition-colors"
+          title="Create Playlist"
+          aria-label="Create Playlist"
         >
           <Plus className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Playlists Empty State */}
-      <div className="flex-1 overflow-y-auto px-4 py-3 min-h-0">
-        <p className="text-xs text-[var(--text-muted)] italic">No playlists yet</p>
+      {/* Playlists List */}
+      <div className="flex-1 overflow-y-auto px-3 py-2 min-h-0 space-y-0.5">
+        {playlists.length === 0 ? (
+          <p className="px-2 py-3 text-xs text-[var(--text-muted)] italic">No playlists yet</p>
+        ) : (
+          playlists.map((pl) => {
+            const isSelected = activeTab === 'playlist' && activePlaylistId === pl.id
+            return (
+              <button
+                key={pl.id}
+                type="button"
+                onClick={() => navigateTo('playlist', { playlistId: pl.id })}
+                className={`w-full px-3 py-2 rounded-xl text-left text-xs font-medium truncate flex items-center justify-between transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]'
+                }`}
+              >
+                <span className="truncate flex-1">{pl.name}</span>
+                <span className="text-[10px] text-[var(--text-muted)] ml-2 flex-shrink-0">
+                  {pl.trackIds.length}
+                </span>
+              </button>
+            )
+          })
+        )}
       </div>
+
+      <CreatePlaylistModal open={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
     </aside>
   )
 }

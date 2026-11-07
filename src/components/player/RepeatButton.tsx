@@ -1,5 +1,5 @@
 import { useQueueStore, type RepeatMode } from '../../stores/queueStore'
-import { Repeat, PressScale, toast } from '../ui'
+import { Repeat, Repeat1, PressScale, toast } from '../ui'
 
 interface RepeatButtonProps {
   className?: string
@@ -34,14 +34,18 @@ export function RepeatButton({
         onClick={handleCycle}
         className={`${className} rounded-full flex flex-col items-center justify-center relative transition-colors cursor-pointer ${
           repeatMode !== 'off'
-            ? 'text-[var(--color-primary)] bg-[var(--accent-glow-subtle)] shadow-sm'
+            ? 'text-[var(--color-primary)] bg-[var(--accent-glow-subtle)] border border-[var(--color-primary)]/30 shadow-sm'
             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
         }`}
         title={label}
         aria-label={label}
       >
-        <Repeat className={iconClassName} />
-        {repeatMode !== 'off' && (
+        {repeatMode === 'one' ? (
+          <Repeat1 className={iconClassName} />
+        ) : (
+          <Repeat className={iconClassName} />
+        )}
+        {repeatMode === 'all' && (
           <span
             data-testid="repeat-dot"
             className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-[var(--color-primary)]"

@@ -6,7 +6,8 @@ import { AnimatePresence, FadeSlide } from '../ui'
 const SearchView = lazy(() => import('./SearchView').then((m) => ({ default: m.SearchView })))
 const SettingsView = lazy(() => import('./SettingsView').then((m) => ({ default: m.SettingsView })))
 const NowPlayingView = lazy(() => import('./NowPlayingView').then((m) => ({ default: m.NowPlayingView })))
-const LibraryPlaceholder = lazy(() => import('./LibraryPlaceholder').then((m) => ({ default: m.LibraryPlaceholder })))
+const LibraryView = lazy(() => import('./LibraryView').then((m) => ({ default: m.LibraryView })))
+const PlaylistView = lazy(() => import('./PlaylistView').then((m) => ({ default: m.PlaylistView })))
 const StudioPlaceholder = lazy(() => import('./StudioPlaceholder').then((m) => ({ default: m.StudioPlaceholder })))
 
 interface MainContentViewProps {
@@ -34,7 +35,9 @@ export function MainContentView({ isVideoMode = false, onToggleVideoMode = () =>
       case 'search':
         return <SearchView />
       case 'library':
-        return <LibraryPlaceholder />
+        return <LibraryView />
+      case 'playlist':
+        return <PlaylistView />
       case 'settings':
         return <SettingsView />
       case 'visualizer':

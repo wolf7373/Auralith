@@ -17,11 +17,12 @@ import {
 } from '../services/lyrics'
 import { usePlayerStore } from './playerStore'
 import { useSettingsStore } from './settingsStore'
+import { isOnline } from '../services/network/onlineStatus'
 
 const LYRICS_CACHE_KEY = 'again-gain-lyrics-cache-v1'
 const LYRICS_OFFSETS_KEY = 'again-gain-lyrics-offsets-v1'
 const SCRIPT_STORAGE_KEY = 'again-gain-lyrics-script'
-const MAX_CACHE_ENTRIES = 200
+const MAX_CACHE_ENTRIES = 50
 export const DEFAULT_VOCAL_LEAD_OFFSET = 0.18 // +0.18s vocal lead
 
 interface LyricsState {
@@ -272,7 +273,19 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
       return
     }
 
-    // 3. Fetch LRCLIB candidate pool
+    // 3. If offline and not in cache, do not attempt network fetch
+    if (!isOnline()) {
+      if (get().generationToken === token) {
+        set({
+          status: 'error',
+          lines: [],
+          plainText: 'Offline: internet chahiye',
+        })
+      }
+      return
+    }
+
+    // 4. Fetch LRCLIB candidate pool
     const candidates = await fetchLyricsCandidatesPool(track)
     const effectiveDuration = playingDuration && playingDuration > 0 ? playingDuration : track.duration
 

@@ -55,29 +55,26 @@ describe('Phase 5b Playback Controls & Queue Semantics', () => {
     expect(useQueueStore.getState().currentIndex).toBe(25)
     expect(currentTrack.id).toBe('t-25')
 
-    // Turn shuffle ON
+    // Turn shuffle ON (Whole-list shuffle: keeps current track at index 0, shuffles all other 99)
     useQueueStore.getState().toggleShuffle()
     const state = useQueueStore.getState()
     expect(state.shuffle).toBe(true)
 
-    // Current track remains identical at currentIndex 25
-    expect(state.currentIndex).toBe(25)
-    expect(state.queue[25]?.id).toBe('t-25')
+    // Current track remains identical at currentIndex 0
+    expect(state.currentIndex).toBe(0)
+    expect(state.queue[0]?.id).toBe('t-25')
 
-    // History (indices 0..24) remains untouched
-    for (let i = 0; i < 25; i++) {
-      expect(state.queue[i]?.id).toBe(`t-${i}`)
-    }
-
-    // Remaining Up next (indices 26..99) contains all 74 tracks with NO duplicates
-    const remainingIds = state.queue.slice(26).map((t) => t.id)
-    expect(remainingIds.length).toBe(74)
+    // Remaining Up next (indices 1..99) contains all other 99 tracks with NO duplicates
+    const remainingIds = state.queue.slice(1).map((t) => t.id)
+    expect(remainingIds.length).toBe(99)
     const uniqueIds = new Set(remainingIds)
-    expect(uniqueIds.size).toBe(74)
+    expect(uniqueIds.size).toBe(99)
 
-    // And every id belongs to original remaining tracks
-    for (let i = 26; i < 100; i++) {
-      expect(uniqueIds.has(`t-${i}`)).toBe(true)
+    // And every id belongs to original remaining tracks (excluding t-25)
+    for (let i = 0; i < 100; i++) {
+      if (i !== 25) {
+        expect(uniqueIds.has(`t-${i}`)).toBe(true)
+      }
     }
   })
 
@@ -141,7 +138,7 @@ describe('Phase 5b Playback Controls & Queue Semantics', () => {
     expect(useQueueStore.getState().currentIndex).toBe(1)
   })
 
-  it('5. SMART PREVIOUS: >3s seeks to 0; <=3s plays history; empty history restarts', () => {
+  it('5. SMART PREVIOUS: >3s seeks to 0; <=3s plays history; empty history restarts', async () => {
     const tracks = [
       makeMockTrack('t-0', 'Song 0'),
       makeMockTrack('t-1', 'Song 1'),
@@ -150,22 +147,48 @@ describe('Phase 5b Playback Controls & Queue Semantics', () => {
     useQueueStore.getState().setQueue(tracks, 1)
     const seekSpy = vi.spyOn(usePlayerStore.getState(), 'seek')
 
+    const { useLibraryStore } = await import('../stores/libraryStore')
+    const { toTrackSnapshot } = await import('../stores/libraryTypes')
+    const { useSettingsStore } = await import('../stores/settingsStore')
+
+    useLibraryStore.setState({
+      history: [
+        { track: toTrackSnapshot(tracks[1]!), playedAt: Date.now() },
+        { track: toTrackSnapshot(tracks[0]!), playedAt: Date.now() - 1000 },
+      ],
+    })
+
+    // With Smart Previous toggle ON:
+    useSettingsStore.setState({ smartPrevious: true })
+
     // > 3s: seek to 0
     const resOver3s = useQueueStore.getState().smartPrevious(10)
     expect(resOver3s.action).toBe('seek')
     expect(seekSpy).toHaveBeenCalledWith(0)
-    expect(useQueueStore.getState().currentIndex).toBe(1)
 
-    // <= 3s with history: plays previous song
+    // <= 3s with history: plays previous song from history
     const resUnder3s = useQueueStore.getState().smartPrevious(2)
     expect(resUnder3s.action).toBe('play')
     expect(resUnder3s.track?.id).toBe('t-0')
     expect(useQueueStore.getState().currentIndex).toBe(0)
 
-    // <= 3s with empty history: seeks to 0
+    // Empty history: seeks to 0
+    useLibraryStore.setState({ history: [] })
     const resEmptyHistory = useQueueStore.getState().smartPrevious(1)
     expect(resEmptyHistory.action).toBe('seek')
-    expect(useQueueStore.getState().currentIndex).toBe(0)
+
+    // Default Previous (Smart Previous toggle OFF): always previous track regardless of currentTime
+    useSettingsStore.setState({ smartPrevious: false })
+    useQueueStore.setState({ currentIndex: 1 })
+    useLibraryStore.setState({
+      history: [
+        { track: toTrackSnapshot(tracks[1]!), playedAt: Date.now() },
+        { track: toTrackSnapshot(tracks[0]!), playedAt: Date.now() - 1000 },
+      ],
+    })
+    const resDefault = useQueueStore.getState().smartPrevious(30)
+    expect(resDefault.action).toBe('play')
+    expect(resDefault.track?.id).toBe('t-0')
   })
 
   it('6. QUEUE REORDER & REMOVE: currentIndex stability', () => {
@@ -325,10 +348,10 @@ Ni kudiye
       vi.spyOn(toast, 'info').mockImplementation(toastInfoMock)
       vi.spyOn(toast, 'error').mockImplementation(toastErrorMock)
 
-      const t1 = makeMockTrack('t-fail-1', 'Fail 1')
-      const t2 = makeMockTrack('t-fail-2', 'Fail 2')
-      const t3 = makeMockTrack('t-fail-3', 'Fail 3')
-      const t4 = makeMockTrack('t-fail-4', 'Fail 4')
+      const t1: Track = { ...makeMockTrack('t-fail-1', 'Fail 1'), resolvedFrom: 'official' }
+      const t2: Track = { ...makeMockTrack('t-fail-2', 'Fail 2'), resolvedFrom: 'official' }
+      const t3: Track = { ...makeMockTrack('t-fail-3', 'Fail 3'), resolvedFrom: 'official' }
+      const t4: Track = { ...makeMockTrack('t-fail-4', 'Fail 4'), resolvedFrom: 'official' }
 
       useQueueStore.getState().setQueue([t1, t2, t3, t4], 0)
 

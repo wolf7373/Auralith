@@ -2,10 +2,14 @@ import { useLibraryStore } from '../../stores/libraryStore'
 import { usePlayerStore } from '../../stores/playerStore'
 import { Play, HoverLift } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
+import { snapshotToTrack } from '../../stores/libraryTypes'
+import { cleanArtistName } from '../../utils/cleanArtist'
 
 export function PlayAgainRow() {
-  const localTracks = useLibraryStore((s) => s.localTracks)
+  const history = useLibraryStore((s) => s.history)
   const playTrack = usePlayerStore((s) => s.playTrack)
+
+  const recentTracks = history.slice(0, 4).map((h) => snapshotToTrack(h.track))
 
   return (
     <section className="space-y-3">
@@ -14,7 +18,7 @@ export function PlayAgainRow() {
         <span className="text-xs text-[var(--text-secondary)]">History</span>
       </div>
 
-      {localTracks.length === 0 ? (
+      {recentTracks.length === 0 ? (
         <div className="p-6 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-center space-y-1">
           <p className="text-xs font-medium text-[var(--text-secondary)]">
             No history yet
@@ -25,7 +29,7 @@ export function PlayAgainRow() {
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {localTracks.slice(0, 4).map((track) => (
+          {recentTracks.map((track) => (
             <HoverLift key={track.id}>
               <div
                 onClick={() => void playTrack(track)}
@@ -46,7 +50,7 @@ export function PlayAgainRow() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-[var(--text-primary)] truncate">{track.title}</p>
-                  <p className="text-[11px] text-[var(--text-secondary)] truncate">{track.artist}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
                 </div>
               </div>
             </HoverLift>
