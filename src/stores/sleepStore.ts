@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { usePlayerStore } from './playerStore'
-import { toast } from '../components/ui/Toast'
+import { toast } from '../components/ui/toastService'
 
 export type SleepTimerOption = 'off' | '15' | '30' | '45' | '60' | 'end_of_track'
 

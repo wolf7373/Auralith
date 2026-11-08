@@ -1,6 +1,9 @@
 export type OnlineListener = (online: boolean) => void
 
-let isNetworkOnline = typeof navigator !== 'undefined' ? navigator.onLine : true
+let isNetworkOnline =
+  typeof window !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean'
+    ? navigator.onLine
+    : true
 const listeners = new Set<OnlineListener>()
 
 if (typeof window !== 'undefined') {
@@ -16,7 +19,11 @@ if (typeof window !== 'undefined') {
 }
 
 export function isOnline(): boolean {
-  if (typeof navigator !== 'undefined') {
+  if (
+    typeof window !== 'undefined' &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.onLine === 'boolean'
+  ) {
     return navigator.onLine
   }
   return isNetworkOnline

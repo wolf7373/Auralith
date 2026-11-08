@@ -68,7 +68,12 @@ export const useQueueStore = create<QueueState>()(
       repeatMode: 'off',
 
       setQueue: (queue, startIndex = 0) => {
-        const nextIndex = queue.length > 0 ? Math.max(0, Math.min(startIndex, queue.length - 1)) : -1
+        const nextIndex =
+          startIndex === -1
+            ? -1
+            : queue.length > 0
+            ? Math.max(0, Math.min(startIndex, queue.length - 1))
+            : -1
         set({
           queue,
           originalQueue: [],
@@ -271,7 +276,7 @@ export const useQueueStore = create<QueueState>()(
               }
             }
           }
-          void import('../components/ui/Toast').then(({ toast }) => {
+          void import('../components/ui/toastService').then(({ toast }) => {
             toast.info('Offline: No local files in queue')
           })
           usePlayerStore.getState().pause()
@@ -437,8 +442,8 @@ export const useQueueStore = create<QueueState>()(
           localFileId: t.localFileId,
         })
         return {
-          queue: (state.queue || []).slice(0, 100).map(slimTrack),
-          originalQueue: (state.originalQueue || []).slice(0, 100).map(slimTrack),
+          queue: (state.queue || []).slice(0, 500).map(slimTrack),
+          originalQueue: (state.originalQueue || []).slice(0, 500).map(slimTrack),
           currentIndex: state.currentIndex,
           shuffle: state.shuffle,
           repeatMode: state.repeatMode,

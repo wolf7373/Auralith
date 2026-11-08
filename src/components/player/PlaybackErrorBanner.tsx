@@ -11,8 +11,10 @@ export function PlaybackErrorBanner() {
 
   const isStoppedAfterFailures =
     status === 'error' && (consecutiveSkips >= 3 || (errorMessage && /consecutive/i.test(errorMessage)))
+  const isSearchProviderError =
+    status === 'error' && !!errorMessage && /search provider/i.test(errorMessage)
 
-  if (!isStoppedAfterFailures) return null
+  if (!isStoppedAfterFailures && !isSearchProviderError) return null
 
   return (
     <div
@@ -23,15 +25,23 @@ export function PlaybackErrorBanner() {
       <div className="flex items-start gap-2 min-w-0">
         <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
         <div className="min-w-0">
-          <p className="font-semibold text-rose-100">Playback stopped: 3 consecutive tracks failed to play</p>
-          {consecutiveFailureReasons.length > 0 && (
-            <ul className="text-[11px] text-rose-300/80 list-disc list-inside mt-0.5 truncate">
-              {consecutiveFailureReasons.map((f, i) => (
-                <li key={i} className="truncate">
-                  {f.title}: {f.reason}
-                </li>
-              ))}
-            </ul>
+          <p className="font-semibold text-rose-100">
+            {isSearchProviderError ? 'Search provider abhi nahi chal raha: Retry' : 'Playback stopped: 3 consecutive tracks failed to play'}
+          </p>
+          {isSearchProviderError ? (
+            <p className="text-[11px] text-rose-300/80 mt-0.5">
+              Public search provider rate-limit ya timeout ho gaya. Retry daba kar dobara koshish karein.
+            </p>
+          ) : (
+            consecutiveFailureReasons.length > 0 && (
+              <ul className="text-[11px] text-rose-300/80 list-disc list-inside mt-0.5 truncate">
+                {consecutiveFailureReasons.map((f, i) => (
+                  <li key={i} className="truncate">
+                    {f.title}: {f.reason}
+                  </li>
+                ))}
+              </ul>
+            )
           )}
         </div>
       </div>

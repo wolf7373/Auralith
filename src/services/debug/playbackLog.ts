@@ -2,6 +2,8 @@ export type PlaybackEventType =
   | 'track_start'
   | 'resolve_start'
   | 'resolve_end'
+  | 'resolve_retry'
+  | 'provider_error'
   | 'adapter_load'
   | 'yt_state'
   | 'yt_error'

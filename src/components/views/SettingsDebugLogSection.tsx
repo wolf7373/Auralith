@@ -4,7 +4,7 @@ import {
   clearPlaybackLogs,
   exportPlaybackLogsText,
 } from '../../services/debug/playbackLog'
-import { Toast } from '../ui/Toast'
+import { Toast } from '../ui'
 
 export function SettingsDebugLogSection() {
   const [logCount, setLogCount] = useState(0)

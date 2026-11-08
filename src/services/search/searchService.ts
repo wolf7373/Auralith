@@ -21,6 +21,7 @@ async function searchDirect(
 ): Promise<SearchResponse> {
   const instances = getSearchInstances()
   const failedProviders: string[] = []
+  const instanceErrors: Array<{ url: string; status?: number; message: string }> = []
 
   const promises = instances.map(async (inst) => {
     try {
@@ -45,6 +46,10 @@ async function searchDirect(
       throw new Error(`Empty from ${inst.url}`)
     } catch (err) {
       failedProviders.push(inst.url)
+      const message = err instanceof Error ? err.message : String(err)
+      const statusMatch = message.match(/HTTP\s+(\d+)/)
+      const status = statusMatch?.[1] ? parseInt(statusMatch[1], 10) : message.includes('Timeout') || message.includes('abort') ? 504 : 503
+      instanceErrors.push({ url: inst.url, status, message })
       throw err
     }
   })
@@ -69,7 +74,16 @@ async function searchDirect(
     } catch {
       // Fallback API failure ignored
     }
-    return { results: [], provider: 'none', failedProviders }
+    const has429 = instanceErrors.some((e) => e.status === 429)
+    const lastErr = instanceErrors.find((e) => e.status === 429) || instanceErrors[0]
+    return {
+      results: [],
+      provider: 'none',
+      failedProviders,
+      errorType: 'provider_error',
+      lastStatusCode: has429 ? 429 : lastErr?.status || 503,
+      lastErrorMessage: lastErr?.message || 'All search instances failed',
+    }
   }
 }
 
@@ -170,6 +184,10 @@ export async function executeSearch(
         // Appended song retry failed
       }
     }
+  }
+
+  if (response.results.length === 0 && !response.errorType) {
+    response.errorType = 'not_found'
   }
 
   searchCache.set(cacheKey, response)

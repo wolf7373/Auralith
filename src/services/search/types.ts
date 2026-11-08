@@ -14,6 +14,9 @@ export interface SearchResponse {
   spotifyCollection?: SpotifyCollection
   nextPageToken?: string
   providerInstanceUrl?: string
+  errorType?: 'not_found' | 'provider_error'
+  lastStatusCode?: number
+  lastErrorMessage?: string
 }
 
 export interface SpotifyImportTrack {

@@ -81,7 +81,7 @@ export const usePlayerStore = create<PlayerState>()(
     (set, get) => {
       const handleFailure = async (failedTrack: Track, reason: string) => {
         logPlaybackEvent('skip', { id: failedTrack.id, title: failedTrack.title }, reason)
-        void import('../components/ui/Toast').then(({ toast }) => {
+        void import('../components/ui/toastService').then(({ toast }) => {
           toast.info(`Skipped: ${failedTrack.title} (${reason})`)
         })
 
@@ -102,7 +102,7 @@ export const usePlayerStore = create<PlayerState>()(
             isPlaying: false,
             errorMessage: `Playback stopped: 3 consecutive tracks failed to play (${failureList.map((f) => `${f.title}: ${f.reason}`).join(', ')})`,
           })
-          void import('../components/ui/Toast').then(({ toast }) => {
+          void import('../components/ui/toastService').then(({ toast }) => {
             toast.error('Playback stopped: 3 consecutive tracks failed to play')
           })
         } else {
@@ -214,8 +214,13 @@ export const usePlayerStore = create<PlayerState>()(
         playTrack: async (track: Track, startSeconds?: number) => {
           const genToken = ++playTrackGeneration
           clearWatchdogTimer()
-          set({ status: 'loading', errorMessage: null, isAutoplayBlocked: false })
+          set({ currentTrack: track, status: 'loading', errorMessage: null, isAutoplayBlocked: false })
           logPlaybackEvent('track_start', { id: track.id, title: track.title })
+
+          // Cancel any in-flight background prefetch on track change
+          import('../services/playback/prefetchQueue')
+            .then(({ cancelPrefetch }) => cancelPrefetch())
+            .catch(() => {})
 
           if (get().currentTrack?.id !== track.id) {
             lastCountedTrackId = null
@@ -238,7 +243,7 @@ export const usePlayerStore = create<PlayerState>()(
                   track = { ...track, localFile: item.blob }
                 } else if (track.id.startsWith('local:') || track.localFileId) {
                   set({ status: 'error', errorMessage: 'Local audio file missing from vault' })
-                  void import('../components/ui/Toast').then(({ toast }) => {
+                  void import('../components/ui/toastService').then(({ toast }) => {
                     toast.error('Local audio file missing from vault. Please re-select or import again.')
                   })
                   return
@@ -281,37 +286,82 @@ export const usePlayerStore = create<PlayerState>()(
 
           // Resolve tracks with missing youtubeVideoId (e.g. pending Spotify tracks)
           if (track.sourceType === 'youtube' && !track.youtubeVideoId) {
-            try {
-              logPlaybackEvent('resolve_start', { id: track.id, title: track.title }, 'pending_search')
-              const query = `${track.title} ${track.artist}`.trim()
-              const [{ executeSearch }, { pickBestAudioFallback }] = await Promise.all([
-                import('../services/search'),
-                import('../services/playback/audioFallbackGuard'),
-              ])
-              const res = await withTimeout(executeSearch(query), 6000, 'Timeout')
+            logPlaybackEvent('resolve_start', { id: track.id, title: track.title }, 'pending_search')
+            const query = `${track.title} ${track.artist}`.trim()
+            const [{ executeSearch }, { pickBestAudioFallback }] = await Promise.all([
+              import('../services/search'),
+              import('../services/playback/audioFallbackGuard'),
+            ])
+
+            let res: import('../services/search').SearchResponse | null = null
+            let isProviderError = false
+            let attempts = 0
+            const maxAttempts = 3 // Initial + 2 retries (1s, 3s backoff)
+
+            while (attempts < maxAttempts) {
               if (genToken !== playTrackGeneration) return
-              const best = pickBestAudioFallback(track.title, track.artist, res.results, track.duration)
-              if (best?.youtubeVideoId) {
-                track = {
-                  ...track,
-                  youtubeVideoId: best.youtubeVideoId,
-                  audioVideoId: best.youtubeVideoId,
-                  duration: best.duration || track.duration,
-                  thumbnailUrl: track.thumbnailUrl || best.thumbnailUrl,
+              try {
+                res = await withTimeout(executeSearch(query), 6000, 'Timeout')
+                if (res.results.length > 0) {
+                  isProviderError = false
+                  break
                 }
-                useQueueStore.getState().updateTrackMeta(track.id, {
-                  title: track.title,
-                  artist: track.artist,
-                })
-                useQueueStore.getState().updateTrackDuration(track.id, track.duration)
-                logPlaybackEvent('resolve_end', { id: track.id, title: track.title })
-              } else {
-                throw new Error('Not found')
+                if (res.errorType === 'provider_error') {
+                  isProviderError = true
+                } else {
+                  isProviderError = false
+                  break
+                }
+              } catch {
+                isProviderError = true
               }
-            } catch (err) {
-              if (genToken !== playTrackGeneration) return
-              const reason = err instanceof Error && err.message === 'Timeout' ? 'Timeout' : 'Not found'
-              await handleFailure(track, reason)
+
+              attempts++
+              if (attempts < maxAttempts) {
+                const backoffMs = attempts === 1 ? 1000 : 3000
+                logPlaybackEvent('resolve_retry', { id: track.id, title: track.title }, { attempt: attempts, backoffMs })
+                await new Promise((r) => setTimeout(r, backoffMs))
+              }
+            }
+
+            if (genToken !== playTrackGeneration) return
+
+            if (isProviderError) {
+              // Provider error after 2 retries: DO NOT SKIP, stop playback and show banner (no skip-cascade)
+              clearWatchdogTimer()
+              logPlaybackEvent('provider_error', { id: track.id, title: track.title }, {
+                instance: res?.failedProviders?.[0] || 'all_instances',
+                status: res?.lastStatusCode || 503,
+                message: res?.lastErrorMessage || 'Search provider failure',
+              })
+              set({
+                status: 'error',
+                isPlaying: false,
+                errorMessage: 'Search provider abhi nahi chal raha: Retry',
+              })
+              void import('../components/ui/toastService').then(({ toast }) => {
+                toast.error('Search provider abhi nahi chal raha: Retry')
+              })
+              return
+            }
+
+            const best = res ? pickBestAudioFallback(track.title, track.artist, res.results, track.duration) : null
+            if (best?.youtubeVideoId) {
+              track = {
+                ...track,
+                youtubeVideoId: best.youtubeVideoId,
+                audioVideoId: best.youtubeVideoId,
+                duration: best.duration || track.duration,
+                thumbnailUrl: track.thumbnailUrl || best.thumbnailUrl,
+              }
+              useQueueStore.getState().updateTrackMeta(track.id, {
+                title: track.title,
+                artist: track.artist,
+              })
+              useQueueStore.getState().updateTrackDuration(track.id, track.duration)
+              logPlaybackEvent('resolve_end', { id: track.id, title: track.title })
+            } else {
+              await handleFailure(track, 'Not found')
               return
             }
           }
@@ -399,14 +449,13 @@ export const usePlayerStore = create<PlayerState>()(
             }
           }
 
-          // Background prefetch for next 1-2 tracks in queue
+          // Background prefetch with concurrency 1, 1.5s gap, cancel on track change
           const { queue, currentIndex } = useQueueStore.getState()
           if (currentIndex >= 0 && currentIndex + 1 < queue.length) {
-            const { prefetchOfficialVideo } = await import('../services/playback/videoResolver')
-            const next1 = queue[currentIndex + 1]
-            if (next1) prefetchOfficialVideo(next1)
-            const next2 = queue[currentIndex + 2]
-            if (next2) prefetchOfficialVideo(next2)
+            const nextTracks = queue.slice(currentIndex + 1, currentIndex + 3)
+            import('../services/playback/prefetchQueue')
+              .then(({ queuePrefetch }) => queuePrefetch(nextTracks))
+              .catch(() => {})
           }
         },
 

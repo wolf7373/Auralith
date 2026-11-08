@@ -30,7 +30,7 @@ const safeLocalStorage: StateStorage = {
           err.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
           /quota/i.test(err.message))
       if (isQuota) {
-        void import('../components/ui/Toast').then(({ toast }) => {
+        void import('../components/ui/toastService').then(({ toast }) => {
           toast.error('Storage quota exceeded. Could not save library updates to browser storage.')
         })
       }

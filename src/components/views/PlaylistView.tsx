@@ -63,9 +63,7 @@ export function PlaylistView() {
   }
 
   const handleAddAllToQueue = () => {
-    for (const t of tracks) {
-      addToQueue(t)
-    }
+    for (const t of tracks) addToQueue(t)
     Toast.success(`Added ${tracks.length} tracks to queue`)
   }
 
@@ -132,18 +130,10 @@ export function PlaylistView() {
             Are you sure you want to delete <strong className="text-[var(--text-primary)]">{playlist.name}</strong>?
           </p>
           <div className="flex justify-end gap-2.5">
-            <button
-              type="button"
-              onClick={() => setShowDeleteConfirm(false)}
-              className="px-4 py-2 rounded-xl text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
-            >
+            <button type="button" onClick={() => setShowDeleteConfirm(false)} className="px-4 py-2 rounded-xl text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]">
               Cancel
             </button>
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-semibold hover:bg-rose-600"
-            >
+            <button type="button" onClick={handleDelete} className="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-semibold hover:bg-rose-600">
               Delete
             </button>
           </div>

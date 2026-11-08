@@ -47,30 +47,11 @@ export const Track = memo(function Track({
       label: 'Add to playlist',
       onClick: () => setIsPlaylistModalOpen(true),
     },
-    ...(onPlayNext
-      ? [
-          {
-            key: 'play-next',
-            icon: <Play className="w-3.5 h-3.5" />,
-            label: 'Play next',
-            onClick: () => onPlayNext(track),
-          },
-        ]
-      : []),
-    ...(onAddToQueue
-      ? [
-          {
-            key: 'add-queue',
-            icon: <Plus className="w-3.5 h-3.5 text-[var(--color-primary)]" />,
-            label: 'Add to queue',
-            onClick: () => onAddToQueue(track),
-          },
-        ]
-      : []),
+    ...(onPlayNext ? [{ key: 'play-next', icon: <Play className="w-3.5 h-3.5" />, label: 'Play next', onClick: () => onPlayNext(track) }] : []),
+    ...(onAddToQueue ? [{ key: 'add-queue', icon: <Plus className="w-3.5 h-3.5 text-[var(--color-primary)]" />, label: 'Add to queue', onClick: () => onAddToQueue(track) }] : []),
   ]
 
   const durStr = formatDuration(track.duration)
-
   const offlineUnplayable = !isOnline() && track.sourceType !== 'local'
 
   return (
@@ -85,38 +66,25 @@ export const Track = memo(function Track({
             : 'bg-white/[0.03] hover:bg-white/[0.07] border border-[var(--border-subtle)]'
         }`}
       >
-        <span className="w-6 text-center text-xs tabular-nums text-[var(--text-secondary)]">
-          {index + 1}
-        </span>
+        <span className="w-6 text-center text-xs tabular-nums text-[var(--text-secondary)]">{index + 1}</span>
         <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex-shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
           <TrackArtwork key={track.id} track={track} alt={track.title} iconSize="sm" />
         </div>
         <div className="flex-1 min-w-0">
-          <p
-            className={`text-sm font-medium truncate ${
-              isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-primary)]'
-            }`}
-          >
+          <p className={`text-sm font-medium truncate ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-primary)]'}`}>
             {track.title}
           </p>
           <div className="flex items-center gap-2 truncate">
             <p className="text-xs text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
             {offlineUnplayable && (
-              <span
-                data-testid="badge-needs-internet"
-                className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20 flex-shrink-0"
-              >
+              <span data-testid="badge-needs-internet" className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20 flex-shrink-0">
                 Needs internet
               </span>
             )}
           </div>
         </div>
 
-        {durStr && (
-          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] hidden sm:inline-block">
-            {durStr}
-          </span>
-        )}
+        {durStr && <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] hidden sm:inline-block">{durStr}</span>}
 
         {menuItems.length > 0 && (
           <div onClick={(e) => e.stopPropagation()}>
@@ -142,13 +110,7 @@ export const Track = memo(function Track({
           </button>
         </PressScale>
       </div>
-      {isPlaylistModalOpen && (
-        <AddToPlaylistModal
-          open={isPlaylistModalOpen}
-          track={track}
-          onClose={() => setIsPlaylistModalOpen(false)}
-        />
-      )}
+      {isPlaylistModalOpen && <AddToPlaylistModal open={isPlaylistModalOpen} track={track} onClose={() => setIsPlaylistModalOpen(false)} />}
     </HoverLift>
   )
 })

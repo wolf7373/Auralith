@@ -181,6 +181,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 9. **Lyrics Instrumental Interlude Heuristics:** Lyrics instrumental interlude is estimated and approximate using character-duration thresholds (`INTERLUDE_GAP_THRESHOLD = 10s`, `CHAR_SING_DURATION = 0.12s`, `MIN_LINE_SING_DURATION = 4s`), as LRCLIB does not provide explicit instrumental tags.
 10. **Crossfade & Test Scripts Limits:** Crossfade sirf local audio files par hoga (YouTube iframe par possible nahi), Phase 6 mein. Test scripts (scratch/) mute Chrome se chalti hain (scratch/lib/launchChrome.mjs).
 11. **Offline Playback & App Shell:** YouTube/Spotify gaane offline nahi chalte (download allowed nahi); sirf local vault files chalti hain. App shell ko offline kholna Phase 9 (PWA) mein implement hoga.
+12. **Production Preview & Daily Use:** Daily use ke liye recommended command hai `npm run build && npm run preview` (production bundle optimized + search proxy enabled on preview).
 
 ---
 

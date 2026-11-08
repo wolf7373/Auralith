@@ -342,7 +342,7 @@ Ni kudiye
   it('13. Round 1 Fixes: 8s Watchdog handles skip and stops after 3 consecutive failures', async () => {
     vi.useFakeTimers()
     try {
-      const { toast } = await import('../components/ui/Toast')
+      const { toast } = await import('../components/ui/toastService')
       const toastInfoMock = vi.fn()
       const toastErrorMock = vi.fn()
       vi.spyOn(toast, 'info').mockImplementation(toastInfoMock)
