@@ -16,6 +16,9 @@ export function SearchView() {
     setQuery,
     submittedQuery,
     isLoading,
+    isLoadingMore,
+    loadMoreError,
+    hasMore,
     error,
     results,
     provider,
@@ -24,6 +27,7 @@ export function SearchView() {
     history,
     suggestions,
     handleSearch,
+    handleLoadMore,
     handleClearHistory,
   } = useSearchController()
 
@@ -98,6 +102,10 @@ export function SearchView() {
           results={results}
           currentTrackId={currentTrack?.id}
           provider={provider}
+          hasMore={hasMore}
+          isLoadingMore={isLoadingMore}
+          loadMoreError={loadMoreError}
+          onLoadMore={() => void handleLoadMore()}
           onPlayIndex={(idx) => {
             const tr = results[idx]
             if (tr) {

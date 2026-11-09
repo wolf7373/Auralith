@@ -10,6 +10,7 @@ interface SearchResultsListProps {
   provider?: string
   hasMore?: boolean
   isLoadingMore?: boolean
+  loadMoreError?: string | null
   onLoadMore?: () => void
   onPlayIndex: (index: number) => void
   onAddToQueue: (track: TrackType) => void
@@ -22,6 +23,7 @@ export function SearchResultsList({
   provider,
   hasMore,
   isLoadingMore,
+  loadMoreError,
   onLoadMore,
   onPlayIndex,
   onAddToQueue,
@@ -87,6 +89,21 @@ export function SearchResultsList({
         })}
       </div>
 
+      {loadMoreError && (
+        <div className="pt-2 text-center text-xs text-[var(--color-danger,#ef4444)] flex items-center justify-center gap-2">
+          <span>{loadMoreError}</span>
+          {onLoadMore && (
+            <button
+              type="button"
+              onClick={onLoadMore}
+              className="underline font-semibold cursor-pointer hover:opacity-80"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
       {hasMore && onLoadMore && (
         <div className="pt-2 pb-4 flex justify-center">
           <button
@@ -104,6 +121,12 @@ export function SearchResultsList({
               'Load more tracks (+20)'
             )}
           </button>
+        </div>
+      )}
+
+      {!hasMore && results.length > 0 && (
+        <div className="pt-2 pb-4 text-center text-[11px] text-[var(--text-muted)]">
+          {results.length >= 100 ? 'Maximum 100 tracks reached' : 'No more results'}
         </div>
       )}
     </div>

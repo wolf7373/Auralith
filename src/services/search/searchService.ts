@@ -1,5 +1,10 @@
 import type { SearchResponse, SearchResult, SearchMode } from './types'
 import { getSearchInstances } from './instances'
+import {
+  getEligibleInstances,
+  recordInstanceSuccess,
+  recordInstanceFailure,
+} from './instanceHealth'
 import { queryPipedWithNextPage, queryPipedNextPage } from './pipedProvider'
 import { queryInvidiousInstance } from './invidiousProvider'
 import { queryYouTubeDataApi } from './youtubeApiProvider'
@@ -19,11 +24,12 @@ async function searchDirect(
   mode: SearchMode = 'songs',
   timeoutMs = 4000
 ): Promise<SearchResponse> {
-  const instances = getSearchInstances()
+  const instances = getEligibleInstances(getSearchInstances())
   const failedProviders: string[] = []
   const instanceErrors: Array<{ url: string; status?: number; message: string }> = []
 
   const promises = instances.map(async (inst) => {
+    const startTime = Date.now()
     try {
       let candidates: RawTrackCandidate[]
       let nextpage: string | undefined
@@ -32,19 +38,24 @@ async function searchDirect(
         candidates = res.candidates
         nextpage = res.nextpage
       } else {
-        candidates = await queryInvidiousInstance(inst.url, query, timeoutMs, mode)
+        candidates = await queryInvidiousInstance(inst.url, query, timeoutMs, mode, 1)
       }
       const filtered = filterAndDedupeResults(candidates, mode)
       if (filtered.length > 0) {
+        recordInstanceSuccess(inst.url, Date.now() - startTime)
         return {
           results: filtered,
           provider: `${inst.type} (${inst.url})`,
+          providerType: inst.type as 'piped' | 'invidious',
           nextpage,
+          nextPageNumber: inst.type === 'invidious' ? 2 : undefined,
           instanceUrl: inst.url,
         }
       }
+      recordInstanceFailure(inst.url)
       throw new Error(`Empty from ${inst.url}`)
     } catch (err) {
+      recordInstanceFailure(inst.url)
       failedProviders.push(inst.url)
       const message = err instanceof Error ? err.message : String(err)
       const statusMatch = message.match(/HTTP\s+(\d+)/)
@@ -57,19 +68,31 @@ async function searchDirect(
   try {
     const winner = await Promise.any(promises)
     console.info(`[Search] Provider won race: ${winner.provider}`)
+    const hasMore = (winner.providerType === 'piped' ? Boolean(winner.nextpage) : true) && winner.results.length >= 10
     return {
       results: rerankByRelevance(winner.results, query, mode),
       provider: winner.provider,
+      providerType: winner.providerType,
       failedProviders,
       nextPageToken: winner.nextpage,
+      nextPageNumber: winner.nextPageNumber,
       providerInstanceUrl: winner.instanceUrl,
+      hasMore,
     }
   } catch {
     console.warn('[Search] All public instances failed, checking YouTube Data API v3 fallback...')
     try {
-      const apiResults = filterAndDedupeResults(await queryYouTubeDataApi(query, timeoutMs), mode)
+      const apiRes = await queryYouTubeDataApi(query, timeoutMs)
+      const apiResults = filterAndDedupeResults(apiRes.candidates, mode)
       if (apiResults.length > 0) {
-        return { results: rerankByRelevance(apiResults, query, mode), provider: 'YouTube Data API v3', failedProviders }
+        return {
+          results: rerankByRelevance(apiResults, query, mode),
+          provider: 'YouTube Data API v3',
+          providerType: 'youtube_api',
+          failedProviders,
+          nextPageToken: apiRes.nextPageToken,
+          hasMore: Boolean(apiRes.nextPageToken),
+        }
       }
     } catch {
       // Fallback API failure ignored
@@ -87,27 +110,126 @@ async function searchDirect(
   }
 }
 
+export interface LoadMoreParams {
+  query: string
+  existingResults: SearchResult[]
+  nextPageToken?: string
+  nextPageNumber?: number
+  providerType?: 'piped' | 'invidious' | 'youtube_api'
+  providerInstanceUrl?: string
+  mode?: SearchMode
+}
+
+export interface LoadMoreResult {
+  newResults: SearchResult[]
+  totalResults: SearchResult[]
+  nextPageToken?: string
+  nextPageNumber?: number
+  hasMore: boolean
+  message?: string
+}
+
 export async function loadMoreSearchResults(
-  query: string,
-  nextPageToken: string,
-  instanceUrl?: string,
-  mode: SearchMode = 'songs'
-): Promise<{ results: SearchResult[]; nextPageToken?: string }> {
-  if (!nextPageToken) return { results: [] }
-  const url =
-    instanceUrl ||
-    getSearchInstances().find((i) => i.type === 'piped')?.url ||
-    'https://pipedapi.ducks.party'
-  try {
-    const res = await queryPipedNextPage(url, nextPageToken, query, 5000, mode)
-    const filtered = filterAndDedupeResults(res.candidates, mode)
+  params: LoadMoreParams
+): Promise<LoadMoreResult> {
+  const {
+    query,
+    existingResults,
+    nextPageToken,
+    nextPageNumber,
+    providerType = 'piped',
+    providerInstanceUrl,
+    mode = 'songs',
+  } = params
+
+  if (existingResults.length >= 100) {
     return {
-      results: rerankByRelevance(filtered, query, mode),
-      nextPageToken: res.nextpage,
+      newResults: [],
+      totalResults: existingResults,
+      hasMore: false,
+      message: 'Reached maximum results limit (100 tracks)',
+    }
+  }
+
+  const existingIds = new Set(existingResults.map((r) => r.youtubeVideoId || r.id))
+  let candidates: RawTrackCandidate[] = []
+  let newNextToken: string | undefined = undefined
+  let newNextPageNum: number | undefined = undefined
+
+  try {
+    if (providerType === 'piped') {
+      if (!nextPageToken) {
+        return {
+          newResults: [],
+          totalResults: existingResults,
+          hasMore: false,
+          message: 'No more results available from provider',
+        }
+      }
+      const instUrl = providerInstanceUrl || 'https://pipedapi.ducks.party'
+      const res = await queryPipedNextPage(instUrl, nextPageToken, query, 5000, mode)
+      candidates = res.candidates
+      newNextToken = res.nextpage
+    } else if (providerType === 'invidious') {
+      const page = nextPageNumber || 2
+      const instUrl = providerInstanceUrl || 'https://yt.chocolatemoo53.com'
+      candidates = await queryInvidiousInstance(instUrl, query, 5000, mode, page)
+      newNextPageNum = page + 1
+    } else if (providerType === 'youtube_api') {
+      if (!nextPageToken) {
+        return {
+          newResults: [],
+          totalResults: existingResults,
+          hasMore: false,
+          message: 'No more results available from YouTube API',
+        }
+      }
+      const apiRes = await queryYouTubeDataApi(query, 6000, nextPageToken)
+      candidates = apiRes.candidates
+      newNextToken = apiRes.nextPageToken
+    } else {
+      return {
+        newResults: [],
+        totalResults: existingResults,
+        hasMore: false,
+        message: 'Current provider does not support pagination',
+      }
+    }
+
+    const filtered = filterAndDedupeResults(candidates, mode)
+    const deduped: SearchResult[] = []
+    for (const item of filtered) {
+      const idKey = item.youtubeVideoId || item.id
+      if (!existingIds.has(idKey)) {
+        existingIds.add(idKey)
+        deduped.push(item)
+      }
+    }
+
+    const maxToTake = Math.max(0, 100 - existingResults.length)
+    const toAdd = deduped.slice(0, Math.min(20, maxToTake))
+    const totalResults = [...existingResults, ...toAdd]
+    const hasMore =
+      totalResults.length < 100 &&
+      (providerType === 'piped' ? Boolean(newNextToken) : true) &&
+      toAdd.length > 0
+
+    return {
+      newResults: toAdd,
+      totalResults,
+      nextPageToken: newNextToken,
+      nextPageNumber: newNextPageNum,
+      hasMore,
+      message: toAdd.length === 0 ? 'No more unique tracks found' : undefined,
     }
   } catch (err) {
-    console.warn('[Search] loadMoreSearchResults failed:', err)
-    return { results: [] }
+    const msg = err instanceof Error ? err.message : String(err)
+    return {
+      newResults: [],
+      totalResults: existingResults,
+      hasMore: false,
+      message: `Failed to load more results: ${msg}`,
+    }
   }
 }
 

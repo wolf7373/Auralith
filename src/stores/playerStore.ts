@@ -145,7 +145,8 @@ export const usePlayerStore = create<PlayerState>()(
         },
         setIsPlaying: (isPlaying) => set({ isPlaying }),
         setIsAutoplayBlocked: (isAutoplayBlocked) => set({ isAutoplayBlocked }),
-        resetConsecutiveSkips: () => set({ consecutiveSkips: 0, consecutiveFailureReasons: [] }),
+        resetConsecutiveSkips: () =>
+          set({ consecutiveSkips: 0, consecutiveFailureReasons: [], errorMessage: null }),
         setErrorMessage: (errorMessage) => {
           set({ errorMessage })
           const current = get().currentTrack
@@ -401,6 +402,7 @@ export const usePlayerStore = create<PlayerState>()(
           }
 
           if (genToken !== playTrackGeneration) return
+          set({ currentTrack: targetTrack })
 
           // 8-second watchdog starts AFTER resolution and adapter load
           clearWatchdogTimer()

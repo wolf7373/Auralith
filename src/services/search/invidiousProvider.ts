@@ -16,14 +16,16 @@ export async function queryInvidiousInstance(
   instanceUrl: string,
   query: string,
   timeoutMs = 4000,
-  mode: SearchMode = 'videos'
+  mode: SearchMode = 'videos',
+  page = 1
 ): Promise<RawTrackCandidate[]> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
     const typeParam = mode === 'videos' ? '&type=video' : ''
-    const endpoint = `${instanceUrl.replace(/\/$/, '')}/api/v1/search?q=${encodeURIComponent(query)}${typeParam}`
+    const pageParam = page > 1 ? `&page=${page}` : ''
+    const endpoint = `${instanceUrl.replace(/\/$/, '')}/api/v1/search?q=${encodeURIComponent(query)}${typeParam}${pageParam}`
     const res = await fetch(proxifyUrl(endpoint), {
       signal: controller.signal,
       headers: { Accept: 'application/json' },

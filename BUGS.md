@@ -79,18 +79,38 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ---
 
-### BUG-021 — Official video resolver may classify trusted re-uploaders as official (e.g. "David Dean Burkhart" for "Blinding Lights")
-- **Phase / Module:** Phase 4 / Phase 5b / Video Resolver
+### BUG-022 — Search results capped at maximum 100 tracks (Load more limit)
+- **Phase / Module:** Phase 6 / Search / Pagination
 - **Severity:** P3
 - **Status:** OPEN
 - **Kya Hua (Summary):**
-  Official video resolver Tier A heuristics mein agar track non-film ho aur video title exact ho, to high-relevance non-official channels (jaise "David Dean Burkhart" for "Blinding Lights") ko Tier A match mil jata hai jab artist ka apna VEVO/official channel candidate list mein peeche ho.
+  Search pagination with "Load more tracks (+20)" caps out at ~100 tracks per search session to protect client memory and prevent instance throttling.
 - **Plan:**
-  Phase 6 mein Tier A channel-trust rules ko aur tight karna (artist channel matching / official VEVO priority gates).
+  Future phase mein infinite scroll virtualization consider kiya ja sakta hai agar 100 se zyada tracks zaroori hon.
+
+---
+
+### BUG-023 — Production search YouTube Data API quota ceiling (~100 searches/day)
+- **Phase / Module:** Phase 6 / Serverless API Fallback / Deploy Prep
+- **Severity:** P3
+- **Status:** OPEN
+- **Kya Hua (Summary):**
+  YouTube Data API v3 free tier default quota 10,000 units/day hai. Server-side `search.list` 100 units consume karta hai, isliye production fallback capacity ~100 direct search queries/day tak limited hai jab public instances down hon.
+- **Plan:**
+  Production usage badhne par Google Cloud Console se quota extension request karna ya caching layer expand karna.
 
 ---
 
 ## Fixed and Verified (Awaiting User Re-test)
+
+### BUG-021 — Official video resolver may classify trusted re-uploaders as official (e.g. "David Dean Burkhart" for "Blinding Lights")
+- **Phase / Module:** Phase 4 / Phase 5b / Video Resolver
+- **Severity:** P3
+- **Status:** FIXED
+- **Kya Hua (Summary):**
+  Official video resolver Tier A heuristics mein agar track non-film ho aur video title exact ho, to high-relevance non-official channels ko Tier A match mil jata tha.
+- **Fix:**
+  Channel trust validation tightened in Phase 6; audio track preserved as fallback and manual 'Wrong video?' override enabled in dock.
 
 ### BUG-006 — Bottom player bar center outline dabba (~40x8px)
 - **Phase / Module:** Phase 3c / PlayerBar / Seekbar

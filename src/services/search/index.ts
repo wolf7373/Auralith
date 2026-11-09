@@ -9,4 +9,5 @@ export * from './suggestionsService'
 export * from './proxyUrl'
 export * from './videoDetails'
 export * from './spotifyParser'
+export * from './instanceHealth'
 

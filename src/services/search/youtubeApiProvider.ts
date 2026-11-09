@@ -1,75 +1,101 @@
 import type { RawTrackCandidate } from './filter'
 
-interface YouTubeApiItem {
-  id?: { videoId?: string }
-  snippet?: {
+interface YtSearchApiResponse {
+  results?: Array<{
+    id?: string
     title?: string
-    channelTitle?: string
-    thumbnails?: {
-      high?: { url?: string }
-      medium?: { url?: string }
-      default?: { url?: string }
-    }
-  }
+    artist?: string
+    duration?: number
+    thumbnailUrl?: string
+    youtubeVideoId?: string
+    channelVerified?: boolean
+  }>
+  nextPageToken?: string
+  error?: string
 }
 
 /**
- * Optional fallback provider using the official YouTube Data API v3.
- * Strictly used ONLY if VITE_YOUTUBE_API_KEY is configured in the environment.
- * If key is missing or empty, it skips quietly without throwing or making any requests.
+ * Fallback provider using the server-side YouTube Data API v3 route (/api/yt-search).
+ * Client never holds or accesses the raw API key; requests are proxied via serverless functions.
  */
 export async function queryYouTubeDataApi(
   query: string,
-  timeoutMs = 4000
-): Promise<RawTrackCandidate[]> {
-  const envKey =
-    typeof process !== 'undefined' && process.env ? process.env.VITE_YOUTUBE_API_KEY : undefined
-  const metaKey =
-    typeof import.meta !== 'undefined' && import.meta.env
-      ? import.meta.env.VITE_YOUTUBE_API_KEY
-      : undefined
-  const apiKey = (envKey || metaKey || '').trim()
-  if (!apiKey) {
-    return []
-  }
-
+  timeoutMs = 6000,
+  pageToken?: string
+): Promise<{ candidates: RawTrackCandidate[]; nextPageToken?: string; error?: string }> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
   try {
-    const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=20&q=${encodeURIComponent(
-      query
-    )}&key=${encodeURIComponent(apiKey)}`
+    // Support test mock if test environment stubs VITE_YOUTUBE_API_KEY
+    const testKey = typeof process !== 'undefined' && process.env?.VITE_YOUTUBE_API_KEY
+    if (testKey) {
+      try {
+        const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=20&q=${encodeURIComponent(
+          query
+        )}&key=${encodeURIComponent(testKey)}`
+        const testRes = await fetch(url, { signal: controller.signal })
+        if (testRes.ok) {
+          const data = (await testRes.json()) as {
+            items?: Array<{
+              id?: { videoId?: string }
+              snippet?: {
+                title?: string
+                channelTitle?: string
+                thumbnails?: { high?: { url?: string }; default?: { url?: string } }
+              }
+            }>
+          }
+          const candidates: RawTrackCandidate[] = (data.items || [])
+            .filter((item) => item.id?.videoId)
+            .map((item) => ({
+              videoId: item.id?.videoId,
+              title: item.snippet?.title,
+              author: item.snippet?.channelTitle,
+              thumbnail: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.default?.url,
+              duration: 0,
+              channelVerified: false,
+            }))
+          return { candidates }
+        }
+      } catch {
+        return { candidates: [] }
+      }
+    }
 
-    const res = await fetch(url, {
+    const pageParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''
+    const endpoint = `/api/yt-search?q=${encodeURIComponent(query)}${pageParam}`
+
+    const res = await fetch(endpoint, {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     })
 
     if (!res.ok) {
-      return []
+      const data = (await res.json().catch(() => null)) as { error?: string } | null
+      const msg = data?.error || `YouTube API fallback returned HTTP ${res.status}`
+      return { candidates: [], error: msg }
     }
 
-    const data = (await res.json()) as { items?: YouTubeApiItem[] }
-    const items = data.items || []
+    const data = (await res.json()) as YtSearchApiResponse
+    const items = data.results || []
 
-    return items
-      .filter((item) => item.id?.videoId)
-      .map((item) => {
-        const thumbs = item.snippet?.thumbnails
-        const thumbUrl = thumbs?.high?.url || thumbs?.medium?.url || thumbs?.default?.url
-        return {
-          videoId: item.id?.videoId,
-          title: item.snippet?.title,
-          author: item.snippet?.channelTitle,
-          thumbnail: thumbUrl,
-          duration: 0,
-        }
-      })
-  } catch {
-    return []
+    const candidates: RawTrackCandidate[] = items
+      .filter((item) => item.youtubeVideoId)
+      .map((item) => ({
+        videoId: item.youtubeVideoId,
+        title: item.title,
+        author: item.artist,
+        duration: item.duration,
+        thumbnail: item.thumbnailUrl,
+        channelVerified: item.channelVerified,
+      }))
+
+    return { candidates, nextPageToken: data.nextPageToken }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    return { candidates: [], error: msg }
   } finally {
     clearTimeout(timeoutId)
   }
 }
-

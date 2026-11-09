@@ -13,7 +13,10 @@ export interface SearchResponse {
   correctedQuery?: string
   spotifyCollection?: SpotifyCollection
   nextPageToken?: string
+  nextPageNumber?: number
+  providerType?: 'piped' | 'invidious' | 'youtube_api'
   providerInstanceUrl?: string
+  hasMore?: boolean
   errorType?: 'not_found' | 'provider_error'
   lastStatusCode?: number
   lastErrorMessage?: string

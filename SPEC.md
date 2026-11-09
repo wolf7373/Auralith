@@ -182,6 +182,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 10. **Crossfade & Test Scripts Limits:** Crossfade sirf local audio files par hoga (YouTube iframe par possible nahi), Phase 6 mein. Test scripts (scratch/) mute Chrome se chalti hain (scratch/lib/launchChrome.mjs).
 11. **Offline Playback & App Shell:** YouTube/Spotify gaane offline nahi chalte (download allowed nahi); sirf local vault files chalti hain. App shell ko offline kholna Phase 9 (PWA) mein implement hoga.
 12. **Production Preview & Daily Use:** Daily use ke liye recommended command hai `npm run build && npm run preview` (production bundle optimized + search proxy enabled on preview).
+13. **Public Search Instances & Production Server-Side Fallback:** Public search instances data-center IPs ko block kar sakte hain; production mein search ka reliable raasta server-side YouTube Data API fallback hai (`/api/yt-search`). YouTube API quota ka hisaab: `search.list` = 100 quota units per search query; free tier default allowance = 10,000 units/day (~100 search queries/day). YouTube ke terms: strictly personal/portfolio use.
 
 ---
 

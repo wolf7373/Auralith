@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { parseHash, navigateTo } from '../../utils/hashRouter'
 import {
   executeSearch,
+  loadMoreSearchResults,
   getSearchHistory,
   addSearchHistory,
   clearSearchHistory,
@@ -14,6 +15,9 @@ export function useSearchController() {
   const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [loadMoreError, setLoadMoreError] = useState<string | null>(null)
+  const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [results, setResults] = useState<SearchResult[]>([])
   const [provider, setProvider] = useState<string>('')
@@ -21,6 +25,13 @@ export function useSearchController() {
   const [spotifyCollection, setSpotifyCollection] = useState<SpotifyCollection | null>(null)
   const [history, setHistory] = useState<string[]>([])
   const [suggestions, setSuggestions] = useState<string[]>([])
+
+  const paginationRef = useRef<{
+    nextPageToken?: string
+    nextPageNumber?: number
+    providerType?: 'piped' | 'invidious' | 'youtube_api'
+    providerInstanceUrl?: string
+  }>({})
 
   const suggestionsAbortRef = useRef<AbortController | null>(null)
   const lastSubmittedQueryRef = useRef<string | null>(null)
@@ -109,6 +120,13 @@ export function useSearchController() {
       } else {
         setResults(res.results)
         setProvider(res.provider)
+        setHasMore(Boolean(res.hasMore) && res.results.length < 100)
+        paginationRef.current = {
+          nextPageToken: res.nextPageToken,
+          nextPageNumber: res.nextPageNumber,
+          providerType: res.providerType,
+          providerInstanceUrl: res.providerInstanceUrl,
+        }
         if (res.correctedQuery && res.results.length > 0) setCorrectedQuery(res.correctedQuery)
         if (res.results.length > 0) setHistory(addSearchHistory(q))
       }
@@ -130,13 +148,46 @@ export function useSearchController() {
     }
   }
 
+  const handleLoadMore = async () => {
+    if (isLoadingMore || !hasMore || results.length >= 100 || !submittedQuery) return
+    setIsLoadingMore(true)
+    setLoadMoreError(null)
+
+    try {
+      const more = await loadMoreSearchResults({
+        query: submittedQuery,
+        existingResults: results,
+        nextPageToken: paginationRef.current.nextPageToken,
+        nextPageNumber: paginationRef.current.nextPageNumber,
+        providerType: paginationRef.current.providerType,
+        providerInstanceUrl: paginationRef.current.providerInstanceUrl,
+      })
+
+      setResults(more.totalResults)
+      setHasMore(more.hasMore && more.totalResults.length < 100)
+      paginationRef.current = {
+        ...paginationRef.current,
+        nextPageToken: more.nextPageToken,
+        nextPageNumber: more.nextPageNumber,
+      }
+      if (more.message && more.newResults.length === 0) {
+        setLoadMoreError(more.message)
+      }
+    } catch (err: unknown) {
+      setLoadMoreError(err instanceof Error ? err.message : 'Failed to load more results')
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
+
   const handleClearHistory = () => {
     clearSearchHistory()
     setHistory([])
   }
 
   return {
-    query, setQuery, submittedQuery, isLoading, error, results, provider,
-    correctedQuery, spotifyCollection, history, suggestions, handleSearch, handleClearHistory,
+    query, setQuery, submittedQuery, isLoading, isLoadingMore, loadMoreError, hasMore,
+    error, results, provider, correctedQuery, spotifyCollection, history, suggestions,
+    handleSearch, handleLoadMore, handleClearHistory,
   }
 }

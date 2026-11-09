@@ -29,7 +29,7 @@
 | **Phase 5a** | Synced Lyrics & Cleanup | APPROVED |
 | **Phase 5a.1** | Phase 5a Fixes & Performance Pass | APPROVED |
 | **Phase 5b** | Playback Controls (Shuffle, Repeat, Smart Previous, Queue Reorder/Remove, Sleep Timer) | APPROVED |
-| **Phase 6** | Library & Offline Vault (IndexedDB) | READY FOR REVIEW |
+| **Phase 6** | Library & Offline Vault (IndexedDB) | APPROVED |
 | **Phase 6b** | Crossfade (sirf local audio) | NOT STARTED |
 | **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |
 | **Phase 8** | 3D Visualizer Studio (Three.js) | NOT STARTED |

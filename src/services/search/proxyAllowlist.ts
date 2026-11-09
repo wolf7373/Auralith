@@ -39,6 +39,8 @@ export function isAllowedProxyTarget(target: string): boolean {
       pathname.startsWith('/api/v1/captions') ||
       pathname === '/api/get' ||
       pathname === '/api/search' ||
+      pathname === '/nextpage/search' ||
+      pathname.startsWith('/nextpage/search/') ||
       pathname.startsWith('/embed/playlist') ||
       pathname.startsWith('/embed/album') ||
       pathname.startsWith('/embed/track') ||

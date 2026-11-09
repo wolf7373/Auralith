@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
+import { playbackManager } from '../adapters/PlaybackAdapterManager'
 import { useQueueStore } from '../stores/queueStore'
 import { usePlayerStore } from '../stores/playerStore'
 import { useLibraryStore } from '../stores/libraryStore'
@@ -446,6 +447,266 @@ describe('Phase 6 Fixes Test Suite', () => {
       const logs = getPlaybackLogs()
       expect(logs.find((l) => l.trackId === 'track-nf')?.details).toBe('not_found')
       expect(logs.find((l) => l.trackId === 'track-pe')?.details).toBe('provider_error')
+    })
+  })
+
+  // 8. Rule Fix: Manual Next on 3 Failures State
+  describe('8. Rule Fix: Manual Next resets consecutive skips & advances', () => {
+    it('3 failures stopped: manual next() resets failure counter, clears error message, and advances to next track', () => {
+      const t1 = makeTestTrack('t-1', 'Track 1')
+      const t2 = makeTestTrack('t-2', 'Track 2')
+      const t3 = makeTestTrack('t-3', 'Track 3')
+      useQueueStore.getState().setQueue([t1, t2, t3], 0)
+
+      usePlayerStore.setState({
+        status: 'error',
+        isPlaying: false,
+        consecutiveSkips: 3,
+        errorMessage: 'Playback stopped: 3 consecutive tracks failed to play',
+      })
+
+      // Manual Next click (isManual = true)
+      const nextTrack = useQueueStore.getState().next(true)
+      expect(nextTrack?.id).toBe('t-2')
+      expect(useQueueStore.getState().currentIndex).toBe(1)
+      expect(usePlayerStore.getState().consecutiveSkips).toBe(0)
+      expect(usePlayerStore.getState().errorMessage).toBeNull()
+    })
+  })
+
+  // 9. Instance Health Circuit Breaker
+  describe('9. Instance Health Circuit Breaker & Rolling Metrics', () => {
+    it('instance health breaker: trips after 2 consecutive failures and excludes instance from eligible list', async () => {
+      const {
+        recordInstanceFailure,
+        recordInstanceSuccess,
+        getEligibleInstances,
+        resetInstanceHealth,
+        getInstanceHealthSnapshot,
+      } = await import('../services/search/instanceHealth')
+
+      resetInstanceHealth()
+
+      const testInstances = [
+        { url: 'https://test-inst-1.local', type: 'piped' as const },
+        { url: 'https://test-inst-2.local', type: 'invidious' as const },
+      ]
+
+      // Initially both are healthy
+      let eligible = getEligibleInstances(testInstances)
+      expect(eligible.length).toBe(2)
+
+      // 1 failure on inst-1 -> still healthy
+      recordInstanceFailure('https://test-inst-1.local')
+      eligible = getEligibleInstances(testInstances)
+      expect(eligible.length).toBe(2)
+
+      // 2nd failure on inst-1 -> circuit breaker TRIPS
+      recordInstanceFailure('https://test-inst-1.local')
+      eligible = getEligibleInstances(testInstances)
+      expect(eligible.length).toBe(1)
+      expect(eligible[0]?.url).toBe('https://test-inst-2.local')
+
+      const snap = getInstanceHealthSnapshot()
+      const rec1 = snap.find((r) => r.url === 'https://test-inst-1.local')
+      expect(rec1?.status).toBe('tripped')
+      expect(rec1?.consecutiveFailures).toBe(2)
+
+      // Recovery: successful probe brings it back
+      recordInstanceSuccess('https://test-inst-1.local', 250)
+      eligible = getEligibleInstances(testInstances)
+      expect(eligible.length).toBe(2)
+      const rec1After = getInstanceHealthSnapshot().find((r) => r.url === 'https://test-inst-1.local')
+      expect(rec1After?.status).toBe('healthy')
+      expect(rec1After?.consecutiveFailures).toBe(0)
+      expect(rec1After?.avgLatency).toBe(250)
+
+      resetInstanceHealth()
+    })
+
+    it('instance health breaker: cooldown expiration allows at most 1 probe candidate', async () => {
+      const {
+        recordInstanceFailure,
+        getEligibleInstances,
+        resetInstanceHealth,
+      } = await import('../services/search/instanceHealth')
+
+      resetInstanceHealth()
+
+      const testInstances = [
+        { url: 'https://healthy.local', type: 'piped' as const },
+        { url: 'https://tripped-1.local', type: 'invidious' as const },
+        { url: 'https://tripped-2.local', type: 'invidious' as const },
+      ]
+
+      recordInstanceFailure('https://tripped-1.local')
+      recordInstanceFailure('https://tripped-1.local')
+      recordInstanceFailure('https://tripped-2.local')
+      recordInstanceFailure('https://tripped-2.local')
+
+      // Advance time by 11 minutes (past 10 min cooldown)
+      const originalNow = Date.now
+      Date.now = () => originalNow() + 11 * 60 * 1000
+
+      const eligible = getEligibleInstances(testInstances)
+      // Exactly healthy (1) + 1 probe = 2
+      expect(eligible.length).toBe(2)
+      expect(eligible.some((i) => i.url === 'https://healthy.local')).toBe(true)
+
+      Date.now = originalNow
+      resetInstanceHealth()
+    })
+  })
+
+  // 10. Allowlist Synchronization
+  describe('10. Proxy Allowlist Synchronization Test', () => {
+    it('ensures api/_allowlist.js and src/services/search/proxyAllowlist.ts have identical allowed hosts', async () => {
+      const { ALLOWED_HOSTS: tsHosts, isAllowedProxyTarget: tsCheck } = await import(
+        '../services/search/proxyAllowlist'
+      )
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-ignore
+      const { ALLOWED_HOSTS: jsHosts, isAllowedProxyTarget: jsCheck } = await import('../../api/_allowlist.js')
+
+      expect(jsHosts.size).toBe(tsHosts.size)
+      for (const host of tsHosts) {
+        expect(jsHosts.has(host)).toBe(true)
+      }
+
+      // Check common allowed and disallowed targets
+      const testCases = [
+        { url: 'https://pipedapi.ducks.party/search?q=test', allowed: true },
+        { url: 'https://pipedapi.ducks.party/nextpage/search?nextpage=abc&q=test', allowed: true },
+        { url: 'https://invidious.nerdvpn.de/api/v1/search?q=test', allowed: true },
+        { url: 'https://lrclib.net/api/get?track_name=test', allowed: true },
+        { url: 'https://malicious.org/leak', allowed: false },
+        { url: 'ftp://pipedapi.ducks.party/search', allowed: false },
+      ]
+
+      for (const tc of testCases) {
+        expect(tsCheck(tc.url)).toBe(tc.allowed)
+        expect(jsCheck(tc.url)).toBe(tc.allowed)
+      }
+    })
+  })
+
+  // 11. Rapid Next Presses
+  describe('11. Rapid Next Press advances index cleanly without duplicate playback', () => {
+    it('5 rapid next presses advance index to queue end, intermediate loads are superseded, only final loads', async () => {
+      const tracks = [
+        makeTestTrack('rn-0', 'Track 0'),
+        makeTestTrack('rn-1', 'Track 1'),
+        makeTestTrack('rn-2', 'Track 2'),
+        makeTestTrack('rn-3', 'Track 3'),
+        makeTestTrack('rn-4', 'Track 4'),
+      ]
+
+      useQueueStore.getState().setRepeatMode('off')
+      useQueueStore.getState().setShuffle(false)
+      useQueueStore.getState().setQueue(tracks, 0)
+      usePlayerStore.setState({ currentTrack: tracks[0], status: 'playing' })
+
+      const playTrackSpy = vi.spyOn(playbackManager, 'playTrack').mockResolvedValue()
+
+      // Rapidly call next 5 times
+      for (let i = 0; i < 5; i++) {
+        const nextTr = useQueueStore.getState().next(true)
+        if (nextTr) void usePlayerStore.getState().playTrack(nextTr)
+      }
+
+      // Index should be at the last track (4)
+      expect(useQueueStore.getState().currentIndex).toBe(4)
+
+      // Allow microtasks and generation checks to settle
+      await new Promise((r) => setTimeout(r, 100))
+
+      // Only the final track (Track 4) should have triggered playbackManager.playTrack
+      expect(playTrackSpy).toHaveBeenCalledTimes(1)
+      const played = playTrackSpy.mock.calls[0]![0] as Track
+      expect(played.id).toBe('rn-4')
+      expect(usePlayerStore.getState().currentTrack?.id).toBe('rn-4')
+
+      playTrackSpy.mockRestore()
+    })
+  })
+
+  // 12. Search 20 Limit & Load More Results
+  describe('12. Search 20 Limit & Load More Results Pagination', () => {
+    it('loads more results, deduplicates by videoId, appends tracks, and respects 100 cap', async () => {
+      const { loadMoreSearchResults } = await import('../services/search/searchService')
+
+      const initialTracks = Array.from({ length: 20 }, (_, i) => {
+        const vid = `init_${String(i).padStart(6, '0')}` // Exactly 11 chars
+        return {
+          ...makeTestTrack(`init-${i}`, `Initial Song ${i}`),
+          youtubeVideoId: vid,
+          sourceType: 'youtube' as const,
+        }
+      })
+
+      // Mock Piped nextpage returning 20 candidates (2 duplicate videoIds + 18 new)
+      const rawCandidates = [
+        { videoId: initialTracks[0]?.youtubeVideoId, title: 'Duplicate 0', duration: 180 },
+        { videoId: initialTracks[1]?.youtubeVideoId, title: 'Duplicate 1', duration: 180 },
+        ...Array.from({ length: 18 }, (_, i) => ({
+          videoId: `new_${String(i).padStart(7, '0')}`, // Exactly 11 chars
+          title: `New Song ${i}`,
+          duration: 200,
+        })),
+      ]
+
+      const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+        if (String(url).includes('/nextpage/search')) {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              items: rawCandidates.map((c) => ({
+                url: `/watch?v=${c.videoId}`,
+                title: c.title,
+                duration: c.duration,
+                type: 'stream',
+              })),
+              nextpage: 'token_page_3',
+            }),
+          } as Response
+        }
+        return { ok: false, status: 404 } as Response
+      })
+
+      const loadRes = await loadMoreSearchResults({
+        query: 'test query',
+        existingResults: initialTracks,
+        nextPageToken: 'token_page_2',
+        providerType: 'piped',
+        providerInstanceUrl: 'https://pipedapi.ducks.party',
+      })
+
+      // 18 unique tracks added, total 38
+      expect(loadRes.newResults.length).toBe(18)
+      expect(loadRes.totalResults.length).toBe(38)
+      expect(loadRes.hasMore).toBe(true)
+      expect(loadRes.nextPageToken).toBe('token_page_3')
+
+      // Now test 100 max cap
+      const hundredTracks = Array.from({ length: 100 }, (_, i) => ({
+        ...makeTestTrack(`h-${i}`, `Song ${i}`),
+        youtubeVideoId: `hnd_${String(i).padStart(7, '0')}`,
+        sourceType: 'youtube' as const,
+      }))
+
+      const cappedRes = await loadMoreSearchResults({
+        query: 'test query',
+        existingResults: hundredTracks,
+        nextPageToken: 'token_page_3',
+        providerType: 'piped',
+      })
+
+      expect(cappedRes.hasMore).toBe(false)
+      expect(cappedRes.newResults.length).toBe(0)
+      expect(cappedRes.message).toContain('100')
+
+      fetchSpy.mockRestore()
     })
   })
 })

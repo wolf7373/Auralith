@@ -8,7 +8,7 @@ const searchProxyOption = {
   target: 'http://127.0.0.1:5173',
   changeOrigin: true,
   bypass: async (req: import('http').IncomingMessage, res: import('http').ServerResponse | undefined) => {
-    if (!req.url?.startsWith('/api/search-proxy') || !res) return
+    if ((!req.url?.startsWith('/api/search-proxy') && !req.url?.startsWith('/api/proxy')) || !res) return
     try {
       const parsedUrl = new URL(req.url, 'http://localhost')
       const target = parsedUrl.searchParams.get('target')
@@ -85,6 +85,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api/search-proxy': searchProxyOption,
+      '/api/proxy': searchProxyOption,
     },
   },
   preview: {
@@ -92,6 +93,7 @@ export default defineConfig({
     port: 4173,
     proxy: {
       '/api/search-proxy': searchProxyOption,
+      '/api/proxy': searchProxyOption,
     },
   },
   build: {
