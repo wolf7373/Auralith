@@ -5,10 +5,10 @@
 
 import { isAllowedProxyTarget } from './_allowlist.js'
 
-// Simple in-memory rate limiter per IP: max 60 requests per minute
+// Simple in-memory rate limiter per IP: max 120 requests per minute
 const rateLimitMap = new Map()
 const RATE_LIMIT_WINDOW_MS = 60 * 1000
-const MAX_REQUESTS_PER_WINDOW = 60
+const MAX_REQUESTS_PER_WINDOW = 120
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024 // 2 MB
 
 function checkRateLimit(ip) {
@@ -88,7 +88,7 @@ export default async function handler(req, res) {
   if (!checkRateLimit(clientIp)) {
     res.statusCode = 429
     res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ error: 'Too Many Requests: Rate limit 60 req/min exceeded' }))
+    res.end(JSON.stringify({ error: 'Too Many Requests: Rate limit 120 req/min exceeded' }))
     return
   }
 
