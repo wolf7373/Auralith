@@ -4,6 +4,7 @@ import App from './App'
 import { usePlayerStore } from './stores/playerStore'
 import { useUIStore } from './stores/uiStore'
 import { SeekSlider } from './components/player/SeekSlider'
+import { APP_NAME } from './config/app'
 import type { Track } from './types'
 
 describe('Phase 3 Component Tests', () => {
@@ -35,7 +36,7 @@ describe('Phase 3 Component Tests', () => {
     render(<App />)
     const anchor = screen.getByTestId('dock-anchor')
     expect(anchor).toBeInTheDocument()
-    expect(screen.getAllByText('Again-gain').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText(APP_NAME).length).toBeGreaterThanOrEqual(1)
   })
 
   // 2. Mobile nav tab switch

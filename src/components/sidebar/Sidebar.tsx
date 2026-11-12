@@ -4,6 +4,7 @@ import { useLibraryStore } from '../../stores/libraryStore'
 import { navigateTo } from '../../utils/hashRouter'
 import { Home, Search, Library, Settings, Box, Music, Plus, PressScale } from '../ui'
 import { CreatePlaylistModal } from '../library/CreatePlaylistModal'
+import { APP_NAME } from '../../config/app'
 
 interface NavItem {
   id: ActiveTab
@@ -36,7 +37,7 @@ export function Sidebar() {
         <div className="w-8 h-8 rounded-lg bg-[var(--accent-glow-subtle)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)]">
           <Music className="w-4 h-4" />
         </div>
-        <span className="font-bold tracking-tight text-[var(--text-primary)] text-base">Again-gain</span>
+        <span className="font-bold tracking-tight text-[var(--text-primary)] text-base">{APP_NAME}</span>
       </div>
 
       {/* Main Nav */}

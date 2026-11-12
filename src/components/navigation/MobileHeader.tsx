@@ -1,5 +1,6 @@
 import { Music, Search } from '../ui'
 import { navigateTo } from '../../utils/hashRouter'
+import { APP_NAME } from '../../config/app'
 
 export function MobileHeader() {
   return (
@@ -12,7 +13,7 @@ export function MobileHeader() {
           <Music className="w-3.5 h-3.5 text-[var(--color-primary)]" />
         </div>
         <span className="font-bold tracking-tight text-[var(--text-primary)] text-sm">
-          Again-gain
+          {APP_NAME}
         </span>
       </div>
 

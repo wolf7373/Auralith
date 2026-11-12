@@ -9,14 +9,16 @@ import { useUIStore } from './stores/uiStore'
 import { useSettingsStore } from './stores/settingsStore'
 import { useLibraryStore } from './stores/libraryStore'
 
-if (import.meta.env.DEV) {
-  ;(window as unknown as { __AGAIN_GAIN__: unknown }).__AGAIN_GAIN__ = {
+if (typeof window !== 'undefined') {
+  const exposed = {
     playerStore: usePlayerStore,
     queueStore: useQueueStore,
     uiStore: useUIStore,
     settingsStore: useSettingsStore,
     libraryStore: useLibraryStore,
   }
+  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown }).__AGAIN_GAIN__ = exposed
+  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown }).__RESONIX__ = exposed
 }
 
 const rootElement = document.getElementById('root')

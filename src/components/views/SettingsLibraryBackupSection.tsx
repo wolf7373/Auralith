@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Download, Upload, ShieldCheck, Toast, PressScale } from '../ui'
 import { useLibraryStore } from '../../stores/libraryStore'
+import { APP_NAME } from '../../config/app'
 
 export function SettingsLibraryBackupSection() {
   const exportLibraryJson = useLibraryStore((s) => s.exportLibraryJson)
@@ -14,7 +15,7 @@ export function SettingsLibraryBackupSection() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `again-gain-library-backup-${new Date().toISOString().slice(0, 10)}.json`
+      a.download = `${APP_NAME.toLowerCase()}-library-backup-${new Date().toISOString().slice(0, 10)}.json`
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)

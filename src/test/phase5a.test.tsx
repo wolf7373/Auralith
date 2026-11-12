@@ -18,6 +18,7 @@ import {
 import { parseLinkUrl } from '../services/search/linkParser'
 import { DockPasteModal } from '../components/dock/DockPasteModal'
 import { LyricsView } from '../components/player/LyricsView'
+import { APP_NAME } from '../config/app'
 import type { Track } from '../types'
 
 describe('Phase 5a: Synced Lyrics, Throttled Storage & Video Override', () => {
@@ -816,7 +817,7 @@ Second caption [music] line
       const { MobileHeader } = await import('../components/navigation/MobileHeader')
       render(<MobileHeader />)
 
-      expect(screen.getByText('Again-gain')).toBeInTheDocument()
+      expect(screen.getByText(APP_NAME)).toBeInTheDocument()
       const searchBtn = screen.getByRole('button', { name: /open search/i })
       expect(searchBtn).toBeInTheDocument()
       fireEvent.click(searchBtn)

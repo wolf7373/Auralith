@@ -7,6 +7,7 @@ import { SettingsLyricsSection } from './SettingsLyricsSection'
 import { SettingsLibraryBackupSection } from './SettingsLibraryBackupSection'
 import { SettingsPlaybackControlsSection } from './SettingsPlaybackControlsSection'
 import { SettingsDebugLogSection } from './SettingsDebugLogSection'
+import { APP_NAME } from '../../config/app'
 
 const TIERS: { id: PerformanceTier; label: string; desc: string }[] = [
   { id: 'low', label: 'Low', desc: 'Static aurora, animations disabled' },
@@ -116,7 +117,7 @@ export function SettingsView() {
       {/* About */}
       <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">About Again-gain</h2>
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">About {APP_NAME}</h2>
           <p className="text-xs text-[var(--text-secondary)]">Modern Hybrid Music Experience</p>
         </div>
         <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--accent-primary)]">

@@ -5,11 +5,13 @@ import type { Track } from './types'
 import './adapters' // Ensure adapters register with adapterRegistry
 
 if (typeof window !== 'undefined') {
-  ;(window as unknown as { __AGAIN_GAIN__: unknown }).__AGAIN_GAIN__ = {
+  const exposed = {
     playerStore: usePlayerStore,
     queueStore: useQueueStore,
     sleepStore: useSleepStore,
   }
+  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown }).__AGAIN_GAIN__ = exposed
+  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown }).__RESONIX__ = exposed
 }
 
 function formatTime(seconds: number): string {

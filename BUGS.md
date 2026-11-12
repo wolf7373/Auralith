@@ -117,7 +117,7 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 - **Severity:** P3
 - **Status:** INVALID (external overlay)
 - **Kya Hua (Summary):**
-  Bottom player bar ke seekbar ke beech ek chhota outline dabba (~40x8px) hamesha dikhta tha. Investigation & confirmation se clear hua ki ye Again-gain application ka bug nahi tha, balki user ke desktop par chal rahe external application (Wispr Flow) ka screen overlay tha.
+  Bottom player bar ke seekbar ke beech ek chhota outline dabba (~40x8px) hamesha dikhta tha. Investigation & confirmation se clear hua ki ye Resonix (formerly Again-gain) application ka bug nahi tha, balki user ke desktop par chal rahe external application (Wispr Flow) ka screen overlay tha.
 - **Root Cause (After investigation):**
   External desktop overlay (Wispr Flow). App code mein koi persistent dabba nahi tha.
 - **Fix:**

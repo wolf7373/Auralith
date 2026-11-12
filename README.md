@@ -1,4 +1,4 @@
-# Again-gain 🎵
+# Resonix 🎵
 
 Personalized, ad-free music web application with lyrics synchronization, official video matching, offline local vault, and resilient search instance fallback.
 
