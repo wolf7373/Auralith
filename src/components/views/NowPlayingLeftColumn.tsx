@@ -1,13 +1,17 @@
 import type { Track } from '../../types'
 import { Seekbar } from '../player/Seekbar'
 import { cleanArtistName } from '../../utils/cleanArtist'
-import { NowPlayingMediaBox } from './NowPlayingMediaBox'
 import { SleepTimerControl } from '../player/SleepTimerControl'
 import { NowPlayingPageControls } from './NowPlayingPageControls'
+import { SwipeableMediaCard } from '../ui/SwipeableMediaCard'
+import { SwipeHintBanner } from '../ui/SwipeHintBanner'
+import { NextInQueueCard } from '../player/NextInQueueCard'
 import { Video, VideoOff, Maximize2, Heart } from '../ui'
 
 interface NowPlayingLeftColumnProps {
   currentTrack: Track | null
+  prevTrack: Track | null
+  nextTrack: Track | null
   isPlaying: boolean
   isLiked: boolean
   isVideoMode: boolean
@@ -17,10 +21,13 @@ interface NowPlayingLeftColumnProps {
   onPrevious: () => void
   onToggleLike: () => void
   onToggleVideoMode: () => void
+  onOpenQueueTab: () => void
 }
 
 export function NowPlayingLeftColumn({
   currentTrack,
+  prevTrack,
+  nextTrack,
   isPlaying,
   isLiked,
   isVideoMode,
@@ -30,6 +37,7 @@ export function NowPlayingLeftColumn({
   onPrevious,
   onToggleLike,
   onToggleVideoMode,
+  onOpenQueueTab,
 }: NowPlayingLeftColumnProps) {
   const handleFullscreen = () => {
     const container = document.getElementById('yt-player-container')
@@ -40,7 +48,20 @@ export function NowPlayingLeftColumn({
 
   return (
     <div className="flex flex-col justify-between space-y-4 min-h-0">
-      <NowPlayingMediaBox currentTrack={currentTrack} isVideoMode={isVideoMode} isYouTube={isYouTube} />
+      <div className="flex justify-center flex-shrink-0">
+        <SwipeHintBanner />
+      </div>
+
+      <SwipeableMediaCard
+        currentTrack={currentTrack}
+        prevTrack={prevTrack}
+        nextTrack={nextTrack}
+        isVideoMode={isVideoMode}
+        isYouTube={isYouTube}
+        onNext={onNext}
+        onPrevious={onPrevious}
+        onTogglePlay={onTogglePlay}
+      />
 
       {/* Title Row + Action Controls */}
       <div className="flex items-center justify-between gap-4">
@@ -60,7 +81,11 @@ export function NowPlayingLeftColumn({
             className="px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer"
             aria-label={isVideoMode ? 'Switch to Audio' : 'Switch to Video'}
           >
-            {isVideoMode ? <Video className="w-3.5 h-3.5 text-[var(--color-primary)]" /> : <VideoOff className="w-3.5 h-3.5" />}
+            {isVideoMode ? (
+              <Video className="w-3.5 h-3.5 text-[var(--color-primary)]" />
+            ) : (
+              <VideoOff className="w-3.5 h-3.5" />
+            )}
             <span className="hidden sm:inline">{isVideoMode ? 'Audio' : 'Video'}</span>
           </button>
           <button
@@ -78,7 +103,11 @@ export function NowPlayingLeftColumn({
             className="p-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--color-primary)] cursor-pointer"
             aria-label="Like track"
           >
-            <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-current text-[var(--color-primary)]' : ''}`} />
+            <Heart
+              className={`w-3.5 h-3.5 ${
+                isLiked ? 'fill-current text-[var(--color-primary)]' : ''
+              }`}
+            />
           </button>
         </div>
       </div>
@@ -93,6 +122,9 @@ export function NowPlayingLeftColumn({
         onNext={onNext}
         onPrevious={onPrevious}
       />
+
+      {/* Next in Queue Card */}
+      <NextInQueueCard nextTrack={nextTrack} onOpenQueueTab={onOpenQueueTab} />
     </div>
   )
 }

@@ -158,6 +158,12 @@ body {
   background: black !important;
 }
 
+/* Allow swipe/tap gestures to reach the card overlay when not in fullscreen */
+#yt-player-container:not(:fullscreen) {
+  pointer-events: none !important;
+}
+
+
 #yt-player-container:fullscreen iframe {
   width: 100% !important;
   height: 100% !important;

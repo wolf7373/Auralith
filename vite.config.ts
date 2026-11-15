@@ -83,6 +83,9 @@ export default defineConfig({
     },
     host: true,
     port: 5173,
+    watch: {
+      ignored: ['**/scratch/**', '**/tmp/**'],
+    },
     proxy: {
       '/api/search-proxy': searchProxyOption,
       '/api/proxy': searchProxyOption,

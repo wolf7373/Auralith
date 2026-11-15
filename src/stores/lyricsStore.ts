@@ -13,7 +13,9 @@ import {
   fetchVideoCaptions,
   getPastedLyrics,
   savePastedLyrics,
-  detectScriptFamily,
+  detectLyricsScript,
+  resolveEffectiveScriptView,
+  type DetectedScript,
 } from '../services/lyrics'
 import { usePlayerStore } from './playerStore'
 import { useSettingsStore } from './settingsStore'
@@ -41,6 +43,7 @@ interface LyricsState {
   captionsLabel?: string
   cachedCandidates: LrclibResponse[]
   scriptPreference: 'original' | 'roman'
+  detectedScript: DetectedScript
 
   // Actions
   fetchLyricsForTrack: (track: Track | null, playingDuration?: number) => Promise<void>
@@ -71,11 +74,17 @@ function loadScriptPreference(): 'original' | 'roman' {
   return 'roman'
 }
 
-function computeScriptPreferenceForText(text: string, currentPref: 'original' | 'roman'): 'original' | 'roman' {
-  const fam = detectScriptFamily(text)
-  if (fam === 'south_indic') return 'roman'
-  if (fam === 'devanagari') return 'original'
-  return currentPref
+function computeScriptPreferenceForText(
+  text: string
+): { pref: 'original' | 'roman'; detectedScript: DetectedScript } {
+  const det = detectLyricsScript(text)
+  const settings = useSettingsStore.getState()
+  const pref = resolveEffectiveScriptView(
+    det.script,
+    settings.lyricsScriptDefault,
+    settings.scriptOverrides
+  )
+  return { pref, detectedScript: det.script }
 }
 
 let memoryCache: Map<string, { data: LyricsData; accessedAt: number }> | null = null
@@ -176,6 +185,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
   durationDiff: 0,
   cachedCandidates: [],
   scriptPreference: loadScriptPreference(),
+  detectedScript: 'unknown',
 
   fetchLyricsForTrack: async (track: Track | null, playingDuration?: number) => {
     const token = ++generationCounter
@@ -230,7 +240,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
     if (pasted) {
       if (get().generationToken === token) {
         const textSample = pasted.lines.map((l) => l.text).join(' ') || pasted.plainText || `${track.title} ${track.artist}`
-        const pref = computeScriptPreferenceForText(textSample, get().scriptPreference)
+        const { pref, detectedScript } = computeScriptPreferenceForText(textSample)
         set({
           status: pasted.status,
           lines: pasted.lines,
@@ -242,6 +252,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
           source: 'pasted',
           durationDiff: 0,
           scriptPreference: pref,
+          detectedScript,
         })
       }
       return
@@ -255,7 +266,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
       saveCache(cache)
       if (get().generationToken === token) {
         const textSample = cached.data.lines.map((l) => l.text).join(' ') || cached.data.plainText || `${track.title} ${track.artist}`
-        const pref = computeScriptPreferenceForText(textSample, get().scriptPreference)
+        const { pref, detectedScript } = computeScriptPreferenceForText(textSample)
         set({
           status: cached.data.status,
           lines: cached.data.lines,
@@ -268,6 +279,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
           durationDiff: cached.data.durationDiff || 0,
           captionsLabel: cached.data.captionsLabel,
           scriptPreference: pref,
+          detectedScript,
         })
       }
       return
@@ -335,7 +347,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
           saveCache(cache)
 
           const textSample = lines.map((l) => l.text).join(' ') || plainText || `${track.title} ${track.artist}`
-          const pref = computeScriptPreferenceForText(textSample, get().scriptPreference)
+          const { pref, detectedScript } = computeScriptPreferenceForText(textSample)
 
           set({
             status,
@@ -349,6 +361,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
             durationDiff,
             cachedCandidates: candidates,
             scriptPreference: pref,
+            detectedScript,
           })
 
           if (grade === 'mismatch' && useSettingsStore.getState().autoSwitchAudioOnMismatch) {
@@ -385,7 +398,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
           saveCache(cache)
 
           const textSample = captions.lines.map((l) => l.text).join(' ') || `${track.title} ${track.artist}`
-          const pref = computeScriptPreferenceForText(textSample, get().scriptPreference)
+          const { pref, detectedScript } = computeScriptPreferenceForText(textSample)
 
           set({
             status: 'synced',
@@ -400,6 +413,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
             captionsLabel: captions.label,
             cachedCandidates: [],
             scriptPreference: pref,
+            detectedScript,
           })
           return
         }
@@ -518,7 +532,11 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
   },
 
   setScriptPreference: (pref: 'original' | 'roman') => {
+    const { detectedScript } = get()
     set({ scriptPreference: pref })
+    if (detectedScript && detectedScript !== 'unknown' && detectedScript !== 'latin') {
+      useSettingsStore.getState().setScriptOverride(detectedScript, pref)
+    }
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
         window.localStorage.setItem(SCRIPT_STORAGE_KEY, pref)

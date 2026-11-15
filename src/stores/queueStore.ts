@@ -7,6 +7,7 @@ import { useSettingsStore } from './settingsStore'
 import { useLibraryStore } from './libraryStore'
 import { snapshotToTrack } from './libraryTypes'
 import { isOnline } from '../services/network/onlineStatus'
+import { artistSpreadShuffle } from '../services/playback/artistSpreadShuffle'
 
 export type RepeatMode = 'off' | 'all' | 'one'
 
@@ -22,8 +23,10 @@ interface QueueState {
   currentIndex: number
   shuffle: boolean
   repeatMode: RepeatMode
+  shuffleCyclePlayedIds: string[]
 
   setQueue: (tracks: Track[], startIndex?: number) => void
+  shufflePlay: (tracks: Track[]) => void
   addToQueue: (track: Track) => void
   playNext: (track: Track) => void
   setUpcomingQueue: (tracks: Track[]) => void
@@ -44,7 +47,7 @@ interface QueueState {
   removeFromQueue: (index: number) => void
 }
 
-function fisherYatesShuffle<T>(arr: T[]): T[] {
+export function fisherYatesShuffle<T>(arr: T[]): T[] {
   const copy = [...arr]
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
@@ -66,6 +69,7 @@ export const useQueueStore = create<QueueState>()(
       currentIndex: -1,
       shuffle: false,
       repeatMode: 'off',
+      shuffleCyclePlayedIds: [],
 
       setQueue: (queue, startIndex = 0) => {
         const nextIndex =
@@ -79,7 +83,24 @@ export const useQueueStore = create<QueueState>()(
           originalQueue: [],
           currentIndex: nextIndex,
           shuffle: false,
+          shuffleCyclePlayedIds: nextIndex >= 0 && queue[nextIndex] ? [queue[nextIndex]!.id] : [],
         })
+      },
+
+      shufflePlay: (tracks: Track[]) => {
+        if (!tracks || tracks.length === 0) return
+        const shuffled = artistSpreadShuffle(tracks)
+        const first = shuffled[0]
+        set({
+          queue: shuffled,
+          originalQueue: tracks,
+          currentIndex: 0,
+          shuffle: true,
+          shuffleCyclePlayedIds: first ? [first.id] : [],
+        })
+        if (first) {
+          void usePlayerStore.getState().playTrack(first)
+        }
       },
 
       addToQueue: (track) =>
@@ -168,7 +189,14 @@ export const useQueueStore = create<QueueState>()(
           }
         }),
 
-      clearQueue: () => set({ queue: [], originalQueue: [], currentIndex: -1 }),
+      clearQueue: () => set({ queue: [], originalQueue: [], currentIndex: -1, shuffleCyclePlayedIds: [] }),
+
+      markPlayedInCycle: (trackId: string) => {
+        const played = get().shuffleCyclePlayedIds
+        if (!played.includes(trackId)) {
+          set({ shuffleCyclePlayedIds: [...played, trackId] })
+        }
+      },
 
       toggleShuffle: () => {
         const state = get()
@@ -184,32 +212,35 @@ export const useQueueStore = create<QueueState>()(
               queue: state.originalQueue,
               currentIndex: origIdx !== -1 ? origIdx : 0,
               originalQueue: [],
+              shuffleCyclePlayedIds: [],
             })
           } else {
-            set({ shuffle: false, originalQueue: [] })
+            set({ shuffle: false, originalQueue: [], shuffleCyclePlayedIds: [] })
           }
         } else {
-          // SHUFFLE ON: Fisher-Yates on whole queue keeping current track at index 0
-          // (e.g. at index 94 of 100 queue, Up next is 99, not 4)
+          // SHUFFLE ON: Artist-spread shuffle on whole queue keeping current track at index 0
           const original = [...state.queue]
           const idx = state.currentIndex
           if (idx === -1 || idx >= original.length) {
+            const shuffled = artistSpreadShuffle(original)
             set({
               shuffle: true,
               originalQueue: original,
-              queue: fisherYatesShuffle(original),
+              queue: shuffled,
               currentIndex: -1,
+              shuffleCyclePlayedIds: [],
             })
           } else {
             const current = state.queue[idx]
             const others = state.queue.filter((_, i) => i !== idx)
-            const shuffledOthers = fisherYatesShuffle(others)
+            const shuffledOthers = artistSpreadShuffle(others)
             const newQueue = current ? [current, ...shuffledOthers] : shuffledOthers
             set({
               shuffle: true,
               originalQueue: original,
               queue: newQueue,
               currentIndex: 0,
+              shuffleCyclePlayedIds: current ? [current.id] : [],
             })
           }
         }
@@ -286,8 +317,10 @@ export const useQueueStore = create<QueueState>()(
         // 4. Normal next in queue
         if (currentIndex + 1 < queue.length) {
           const nextIndex = currentIndex + 1
-          set({ currentIndex: nextIndex })
           const nextTrack = queue[nextIndex] ?? null
+          const played = get().shuffleCyclePlayedIds
+          const newPlayed = nextTrack && !played.includes(nextTrack.id) ? [...played, nextTrack.id] : played
+          set({ currentIndex: nextIndex, shuffleCyclePlayedIds: newPlayed })
           if (!isManual && nextTrack && !nextTrack.youtubeVideoId) {
             void usePlayerStore.getState().playTrack(nextTrack)
             return null
@@ -300,14 +333,18 @@ export const useQueueStore = create<QueueState>()(
           if (shuffle) {
             // New shuffle cycle on repeat-all loop: first track != immediate last track
             const lastTrack = currentIndex >= 0 ? queue[currentIndex] : null
-            const reshuffled = fisherYatesShuffle(queue)
+            const reshuffled = artistSpreadShuffle(queue)
             if (reshuffled.length > 1 && lastTrack && reshuffled[0]?.id === lastTrack.id) {
               const temp = reshuffled[0]
               reshuffled[0] = reshuffled[1]!
               reshuffled[1] = temp
             }
-            set({ queue: reshuffled, currentIndex: 0 })
             const nextTrack = reshuffled[0] ?? null
+            set({
+              queue: reshuffled,
+              currentIndex: 0,
+              shuffleCyclePlayedIds: nextTrack ? [nextTrack.id] : [],
+            })
             if (!isManual && nextTrack && !nextTrack.youtubeVideoId) {
               void usePlayerStore.getState().playTrack(nextTrack)
               return null
@@ -447,6 +484,7 @@ export const useQueueStore = create<QueueState>()(
           currentIndex: state.currentIndex,
           shuffle: state.shuffle,
           repeatMode: state.repeatMode,
+          shuffleCyclePlayedIds: state.shuffleCyclePlayedIds || [],
         }
       },
     }

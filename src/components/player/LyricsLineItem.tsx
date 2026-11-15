@@ -8,6 +8,7 @@ interface LyricsLineItemProps {
   elapsedInLine: number
   onSeek: (time: number) => void
   lineRef?: React.Ref<HTMLDivElement>
+  variant?: 'standard' | 'spotify'
 }
 
 export const LyricsLineItem = memo(function LyricsLineItem({
@@ -17,6 +18,7 @@ export const LyricsLineItem = memo(function LyricsLineItem({
   elapsedInLine,
   onSeek,
   lineRef,
+  variant = 'standard',
 }: LyricsLineItemProps) {
   // Approximate word fill progress based on character count
   const words = useMemo(() => line.text.split(/(\s+)/), [line.text])
@@ -29,14 +31,22 @@ export const LyricsLineItem = memo(function LyricsLineItem({
 
   let runningCharCount = 0
 
+  const isSpotify = variant === 'spotify'
+
+  const activeClasses = isSpotify
+    ? 'text-white font-extrabold text-[clamp(26px,3.4vw,38px)] leading-tight opacity-100 scale-100 drop-shadow-sm'
+    : 'bg-[var(--accent-glow-subtle)] text-[var(--text-primary)] text-sm font-semibold scale-[1.02]'
+
+  const inactiveClasses = isSpotify
+    ? 'text-white/45 hover:text-white/80 font-bold text-[clamp(22px,3vw,32px)] leading-tight opacity-45 hover:opacity-80 transition-opacity'
+    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5 text-xs'
+
   return (
     <div
       ref={lineRef}
       onClick={() => onSeek(line.time)}
-      className={`py-2 px-3 rounded-xl transition-all duration-200 cursor-pointer select-none text-left ${
-        isActive
-          ? 'bg-[var(--accent-glow-subtle)] text-[var(--text-primary)] text-sm font-semibold scale-[1.02]'
-          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5 text-xs'
+      className={`py-2 px-3 rounded-2xl transition-all duration-200 cursor-pointer select-none text-left ${
+        isActive ? activeClasses : inactiveClasses
       }`}
       role="button"
       tabIndex={0}

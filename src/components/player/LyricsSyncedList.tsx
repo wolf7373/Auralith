@@ -14,6 +14,7 @@ interface LyricsSyncedListProps {
   currentTime: number
   userOffset: number
   onSeek: (time: number) => void
+  variant?: 'standard' | 'spotify'
 }
 
 export function LyricsSyncedList({
@@ -22,6 +23,7 @@ export function LyricsSyncedList({
   currentTime,
   userOffset,
   onSeek,
+  variant = 'standard',
 }: LyricsSyncedListProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
   const activeLineRef = useRef<HTMLDivElement>(null)
@@ -54,13 +56,24 @@ export function LyricsSyncedList({
     elapsedInLine > Math.max(MIN_LINE_SING_DURATION, activeLine.text.length * CHAR_SING_DURATION) &&
     nextLine.time - effectiveTime > PRE_LINE_RESUME_TIME
 
+  const maskStyle =
+    variant === 'spotify'
+      ? {
+          maskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 12%, black 88%, transparent 100%)',
+        }
+      : undefined
+
   return (
     <div
       ref={scrollContainerRef}
       onScroll={handleUserScroll}
       onWheel={handleUserScroll}
       onTouchMove={handleUserScroll}
-      className="flex-1 overflow-y-auto p-4 pt-6 space-y-2 min-h-0 scroll-smooth"
+      style={maskStyle}
+      className={`flex-1 overflow-y-auto min-h-0 scroll-smooth ${
+        variant === 'spotify' ? 'p-6 pt-10 pb-16 space-y-4' : 'p-4 pt-6 space-y-2'
+      }`}
     >
       {lines.map((line, idx) => (
         <div key={`${line.time}-${idx}`}>
@@ -71,6 +84,7 @@ export function LyricsSyncedList({
             elapsedInLine={idx === activeIndex ? elapsedInLine : 0}
             onSeek={onSeek}
             lineRef={idx === activeIndex ? activeLineRef : undefined}
+            variant={variant}
           />
           {idx === activeIndex && isInterlude && (
             <div className="py-2 text-center text-xs text-[var(--text-muted)] animate-pulse tracking-widest">♪</div>

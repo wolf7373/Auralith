@@ -218,10 +218,32 @@ export function pickBestCandidate(
   const cleanArtist = cleanLyricsArtist(artist).toLowerCase()
   const artists = splitArtists(cleanArtist)
 
+  const cleanTitleWords = Array.from(
+    new Set(
+      cleanTitle
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .split(/\s+/)
+        .map((w) => w.trim())
+        .filter((w) => w.length >= 2)
+    )
+  )
+
   const scored = valid.map((c) => {
     let score = 0
     const candTitle = (c.trackName || c.name || '').toLowerCase()
     const candArtist = (c.artistName || '').toLowerCase()
+
+    // Title gate: candidate title must match all significant words of core title
+    if (cleanTitleWords.length > 0) {
+      const candTitleNorm = candTitle.replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      const candTitleWordSet = new Set(candTitleNorm.split(/\s+/).map((w) => w.trim()))
+      const passesGate = cleanTitleWords.every(
+        (w) => candTitleNorm.includes(w) || candTitleWordSet.has(w)
+      )
+      if (!passesGate) {
+        return { candidate: c, score: -1000 }
+      }
+    }
 
     // 1. Prefer synced lyrics strongly
     if (c.syncedLyrics && c.syncedLyrics.trim().length > 0) {
@@ -257,19 +279,27 @@ export function pickBestCandidate(
       score += 30
     }
 
-    // 5. Roman script preference bonus if requested or South Indic query with Latin synced within duration tolerance
-    const isSouthIndic = /[\u0B80-\u0D7F]/.test(title + ' ' + artist)
+    // 5. Script preference: Latin first (Spotify-style Roman) > Devanagari > Shahmukhi
     const lrcText = c.syncedLyrics || c.plainLyrics || ''
     const isLatinLyrics = lrcText.length > 0 && !hasNonLatinScript(lrcText)
+    const isDevanagariLyrics = /[\u0900-\u097F]/.test(lrcText)
+    const isShahmukhiLyrics = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(lrcText)
     const candDiff =
       playingDuration && playingDuration > 0 && c.duration && c.duration > 0
         ? Math.abs(playingDuration - c.duration)
         : 0
+    const isWithinDuration = !playingDuration || candDiff <= 8
 
-    if (isSouthIndic && isLatinLyrics && Boolean(c.syncedLyrics) && candDiff <= 8) {
-      score += 25
-    } else if (preferRoman && isLatinLyrics) {
-      score += 15
+    if (isLatinLyrics && Boolean(c.syncedLyrics) && isWithinDuration) {
+      score += 60
+    } else if (isLatinLyrics) {
+      score += preferRoman ? 25 : 20
+    } else if (isDevanagariLyrics && Boolean(c.syncedLyrics) && isWithinDuration) {
+      score += 45
+    }
+
+    if (isShahmukhiLyrics) {
+      score -= 40
     }
 
     return { candidate: c, score }

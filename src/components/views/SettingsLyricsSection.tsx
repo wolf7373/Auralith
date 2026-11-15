@@ -1,16 +1,55 @@
-import { useSettingsStore } from '../../stores/settingsStore'
+import { useSettingsStore, type LyricsScriptMode } from '../../stores/settingsStore'
 
 export function SettingsLyricsSection() {
   const autoSwitchAudio = useSettingsStore((s) => s.autoSwitchAudioOnMismatch)
   const setAutoSwitchAudio = useSettingsStore((s) => s.setAutoSwitchAudioOnMismatch)
   const allowAutoCaptions = useSettingsStore((s) => s.allowAutoCaptions)
   const setAllowAutoCaptions = useSettingsStore((s) => s.setAllowAutoCaptions)
+  const lyricsScriptDefault = useSettingsStore((s) => s.lyricsScriptDefault)
+  const setLyricsScriptDefault = useSettingsStore((s) => s.setLyricsScriptDefault)
+
+  const SCRIPT_OPTIONS: { id: LyricsScriptMode; label: string; desc: string }[] = [
+    { id: 'auto', label: 'Auto', desc: 'Devanagari original, baaki regional scripts Roman' },
+    { id: 'original', label: 'Original', desc: 'Original native script mein dikhao' },
+    { id: 'roman', label: 'Roman', desc: 'Hinglish / English script prefer karo' },
+  ]
 
   return (
     <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
       <div>
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Lyrics Sync</h2>
-        <p className="text-xs text-[var(--text-secondary)]">Manage automatic audio fallback and captions</p>
+        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Lyrics Sync &amp; Script</h2>
+        <p className="text-xs text-[var(--text-secondary)]">Manage automatic audio fallback, captions, and script defaults</p>
+      </div>
+
+      {/* Lyrics Script Preference */}
+      <div className="p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-2">
+        <div>
+          <p className="text-xs font-semibold text-[var(--text-primary)]">Lyrics script default</p>
+          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Choose preferred text rendering style for song lyrics</p>
+        </div>
+        <div className="grid grid-cols-3 gap-2 pt-1">
+          {SCRIPT_OPTIONS.map((opt) => {
+            const isSelected = lyricsScriptDefault === opt.id
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setLyricsScriptDefault(opt.id)}
+                className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[var(--accent-glow-subtle)] border-[var(--color-primary)] text-[var(--text-primary)]'
+                    : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--color-primary)]/40'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold">{opt.label}</span>
+                  {isSelected && <span className="w-2 h-2 rounded-full bg-[var(--color-primary)]" />}
+                </div>
+                <p className="text-[10px] text-[var(--text-muted)] mt-1 line-clamp-2 leading-tight">{opt.desc}</p>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
@@ -53,4 +92,3 @@ export function SettingsLyricsSection() {
     </section>
   )
 }
-

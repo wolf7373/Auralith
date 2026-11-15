@@ -4,21 +4,27 @@ import { useLyricsStore } from '../../stores/lyricsStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { findActiveLyricIndex, hasNonLatinScript, transliterateToRoman } from '../../services/lyrics'
 import { LyricsControls } from './LyricsControls'
-import { LyricsFindModal } from './LyricsFindModal'
-import { LyricsPasteModal } from './LyricsPasteModal'
 import { LyricsLoadingState, LyricsPlainView, LyricsEmptyState } from './LyricsStates'
 import { LyricsHeaderBanner } from './LyricsHeaderBanner'
 import { LyricsSyncedList } from './LyricsSyncedList'
+import { SpotifyLyricsHeader } from './SpotifyLyricsHeader'
+import { LyricsModalsWrapper } from './LyricsModalsWrapper'
 
-export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
+interface LyricsViewProps {
+  showHeader?: boolean
+  variant?: 'standard' | 'spotify'
+  onToggleFocus?: () => void
+  isFocusMode?: boolean
+}
+
+export function LyricsView({ showHeader = false, variant = 'standard', onToggleFocus, isFocusMode = false }: LyricsViewProps) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const currentTime = usePlayerStore((s) => s.currentTime)
-  const seek = usePlayerStore((s) => s.seek)
-  const setAudioOnly = usePlayerStore((s) => s.setAudioOnlyForCurrentTrack)
+  const { seek, setAudioOnlyForCurrentTrack: setAudioOnly } = usePlayerStore.getState()
 
   const {
     status, lines, plainText, userOffset, isApproximate, grade, source,
-    captionsLabel, scriptPreference, fetchLyricsForTrack, setUserOffset,
+    captionsLabel, scriptPreference, detectedScript, fetchLyricsForTrack, setUserOffset,
     adjustUserOffset, resetUserOffset, setScriptPreference, savePastedLyricsForCurrentTrack,
   } = useLyricsStore()
 
@@ -26,9 +32,7 @@ export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
   const [isFindModalOpen, setIsFindModalOpen] = useState(false)
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false)
 
-  useEffect(() => {
-    void fetchLyricsForTrack(currentTrack)
-  }, [currentTrack, fetchLyricsForTrack])
+  useEffect(() => { void fetchLyricsForTrack(currentTrack) }, [currentTrack, fetchLyricsForTrack])
 
   const hasNonLatin = useMemo(() => {
     if (lines.length > 0) return lines.some((l) => hasNonLatinScript(l.text))
@@ -36,10 +40,9 @@ export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
   }, [lines, plainText])
 
   const displayLines = useMemo(() => {
-    if (scriptPreference === 'roman' && hasNonLatin) {
-      return lines.map((l) => ({ ...l, text: transliterateToRoman(l.text) }))
-    }
-    return lines
+    return scriptPreference === 'roman' && hasNonLatin
+      ? lines.map((l) => ({ ...l, text: transliterateToRoman(l.text) }))
+      : lines
   }, [lines, scriptPreference, hasNonLatin])
 
   const displayPlainText = useMemo(() => {
@@ -64,45 +67,39 @@ export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
   const renderContent = () => {
     if (status === 'loading') return <LyricsLoadingState />
     if (status === 'plain' && displayPlainText) {
-      return (
-        <LyricsPlainView
-          plainText={displayPlainText}
-          onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined}
-        />
-      )
+      return <LyricsPlainView plainText={displayPlainText} onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined} />
     }
     if (status === 'none' || (status === 'synced' && displayLines.length === 0)) {
       return (
         <LyricsEmptyState
           onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined}
           onPasteLyrics={currentTrack ? () => setIsPasteModalOpen(true) : undefined}
-          onShowAutoCaptions={
-            currentTrack
-              ? () => {
-                  useSettingsStore.getState().setAllowAutoCaptions(true)
-                  void fetchLyricsForTrack(currentTrack)
-                }
-              : undefined
-          }
+          onShowAutoCaptions={currentTrack ? () => {
+            useSettingsStore.getState().setAllowAutoCaptions(true)
+            void fetchLyricsForTrack(currentTrack)
+          } : undefined}
         />
       )
     }
     return (
       <>
-        <LyricsControls
-          offset={userOffset}
-          isAlignMode={isAlignMode}
-          onToggleAlign={() => setIsAlignMode(!isAlignMode)}
-          onAdjust={adjustUserOffset}
-          onReset={resetUserOffset}
-          onOpenFindModal={() => setIsFindModalOpen(true)}
-        />
+        {(variant !== 'spotify' || isAlignMode) && (
+          <LyricsControls
+            offset={userOffset}
+            isAlignMode={isAlignMode}
+            onToggleAlign={() => setIsAlignMode(!isAlignMode)}
+            onAdjust={adjustUserOffset}
+            onReset={resetUserOffset}
+            onOpenFindModal={() => setIsFindModalOpen(true)}
+          />
+        )}
         <LyricsSyncedList
           lines={displayLines}
           activeIndex={activeIndex}
           currentTime={currentTime}
           userOffset={userOffset}
           onSeek={handleLineClick}
+          variant={variant}
         />
       </>
     )
@@ -110,30 +107,41 @@ export function LyricsView({ showHeader = false }: { showHeader?: boolean }) {
 
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 select-none">
-      <LyricsHeaderBanner
-        currentTrack={currentTrack}
-        showHeader={showHeader}
-        grade={grade}
-        source={source}
-        captionsLabel={captionsLabel}
-        isApproximate={isApproximate}
-        hasNonLatin={hasNonLatin}
-        scriptPreference={scriptPreference}
-        onSelectScriptPreference={setScriptPreference}
-        onActivateAlign={() => setIsAlignMode(true)}
-        onSwitchToAudio={() => void setAudioOnly()}
-      />
-      {renderContent()}
-      {currentTrack && (
-        <>
-          <LyricsFindModal track={currentTrack} isOpen={isFindModalOpen} onClose={() => setIsFindModalOpen(false)} />
-          <LyricsPasteModal
-            isOpen={isPasteModalOpen}
-            onClose={() => setIsPasteModalOpen(false)}
-            onConfirm={(text) => savePastedLyricsForCurrentTrack(text)}
-          />
-        </>
+      {variant === 'spotify' ? (
+        <SpotifyLyricsHeader
+          hasNonLatin={hasNonLatin}
+          scriptPreference={scriptPreference}
+          detectedScript={detectedScript}
+          onToggleScript={() => setScriptPreference(scriptPreference === 'roman' ? 'original' : 'roman')}
+          onToggleSync={() => setIsAlignMode(!isAlignMode)}
+          onOpenFind={() => setIsFindModalOpen(true)}
+          onToggleFocus={onToggleFocus}
+          isFocusMode={isFocusMode}
+        />
+      ) : (
+        <LyricsHeaderBanner
+          currentTrack={currentTrack}
+          showHeader={showHeader}
+          grade={grade}
+          source={source}
+          captionsLabel={captionsLabel}
+          isApproximate={isApproximate}
+          hasNonLatin={hasNonLatin}
+          scriptPreference={scriptPreference}
+          onSelectScriptPreference={setScriptPreference}
+          onActivateAlign={() => setIsAlignMode(true)}
+          onSwitchToAudio={() => void setAudioOnly()}
+        />
       )}
+      {renderContent()}
+      <LyricsModalsWrapper
+        currentTrack={currentTrack}
+        isFindModalOpen={isFindModalOpen}
+        isPasteModalOpen={isPasteModalOpen}
+        onCloseFind={() => setIsFindModalOpen(false)}
+        onClosePaste={() => setIsPasteModalOpen(false)}
+        onConfirmPaste={(text) => savePastedLyricsForCurrentTrack(text)}
+      />
     </div>
   )
 }

@@ -2,16 +2,17 @@ import { Play, Pause, SkipForward, SkipBack, PressScale } from '../ui'
 import { ShuffleButton } from './ShuffleButton'
 import { RepeatButton } from './RepeatButton'
 import { SleepTimerControl } from './SleepTimerControl'
-import type { NowPlayingTab } from './NowPlayingVisual'
+
+export type NowPlayingDrawerTab = 'media' | 'lyrics' | 'queue'
 
 interface NowPlayingControlsProps {
   isPlaying: boolean
   hasTrack: boolean
-  activeTab: NowPlayingTab
+  activeTab: NowPlayingDrawerTab
   onTogglePlay: () => void
   onNext: () => void
   onPrevious: () => void
-  onSelectTab: (tab: NowPlayingTab) => void
+  onSelectTab: (tab: NowPlayingDrawerTab) => void
 }
 
 export function NowPlayingControls({
@@ -23,6 +24,12 @@ export function NowPlayingControls({
   onPrevious,
   onSelectTab,
 }: NowPlayingControlsProps) {
+  const tabs: { id: NowPlayingDrawerTab; label: string }[] = [
+    { id: 'media', label: 'Cover/Video' },
+    { id: 'lyrics', label: 'Lyrics' },
+    { id: 'queue', label: 'Up next' },
+  ]
+
   return (
     <div className="space-y-3 w-full">
       {/* Controls Row: Shuffle, Previous, Play/Pause, Next, Repeat */}
@@ -68,31 +75,28 @@ export function NowPlayingControls({
         <RepeatButton className="w-10 h-10 min-h-[44px] min-w-[44px]" />
       </div>
 
-      {/* Segmented Bottom Tabs: Cover | Video | Vinyl | Lyrics */}
+      {/* Segmented Tabs: Cover/Video | Lyrics | Up next */}
       <div className="flex items-center justify-between gap-1 p-1 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-2xl w-full">
-        {(['cover', 'video', 'vinyl', 'lyrics'] as NowPlayingTab[]).map((tab) => {
-          const isActive = activeTab === tab
-          const label =
-            tab === 'cover' ? 'Art' : tab === 'video' ? 'Video' : tab === 'vinyl' ? 'Vinyl' : 'Lyrics'
-
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id
           return (
             <button
-              key={tab}
+              key={tab.id}
               type="button"
-              onClick={() => onSelectTab(tab)}
+              onClick={() => onSelectTab(tab.id)}
               className={`flex-1 py-1.5 text-xs font-semibold rounded-xl transition-all cursor-pointer ${
                 isActive
                   ? 'bg-[var(--accent-glow)] text-[var(--text-primary)] shadow-sm'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
-              {label}
+              {tab.label}
             </button>
           )
         })}
       </div>
 
-      {/* Sleep Timer & Ambient Options */}
+      {/* Sleep Timer */}
       <div className="flex items-center justify-center pt-1">
         <SleepTimerControl />
       </div>

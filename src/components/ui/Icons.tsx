@@ -43,5 +43,7 @@ export {
   Upload,
   ShieldCheck,
   HardDrive,
+  ChevronRight,
+  Sliders,
 } from 'lucide-react'
 

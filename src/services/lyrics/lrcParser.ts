@@ -1,4 +1,5 @@
 import type { LyricLine } from './types'
+import { cleanMixedScriptLine } from './scriptDetector'
 
 const TIMESTAMP_REGEX = /\[(\d{1,3}):(\d{2})(?:\.(\d{2,3}))?\]/g
 const METADATA_TAG_REGEX = /^\[[a-zA-Z]+:[^\]]*\]/
@@ -42,7 +43,8 @@ export function parseLrc(lrcContent: string): LyricLine[] {
     if (timestamps.length === 0) continue
 
     // The text is the line stripped of all timestamps
-    const text = trimmed.replace(TIMESTAMP_REGEX, '').trim()
+    const rawText = trimmed.replace(TIMESTAMP_REGEX, '').trim()
+    const text = cleanMixedScriptLine(rawText)
     if (!text) continue
 
     for (const time of timestamps) {

@@ -6,6 +6,7 @@ export interface ParsedRoute {
   query: string
   playlistId?: string
   libraryTab?: LibraryTab
+  focus?: string
 }
 
 export function parseHash(hash: string): ParsedRoute {
@@ -32,22 +33,27 @@ export function parseHash(hash: string): ParsedRoute {
     tabParam && ['playlists', 'liked', 'local', 'history'].includes(tabParam)
       ? tabParam
       : undefined
+  const focus = params.get('focus') || undefined
 
   const result: ParsedRoute = { tab, query }
   if (playlistId) result.playlistId = playlistId
   if (libraryTab) result.libraryTab = libraryTab
+  if (focus) result.focus = focus
 
   return result
 }
 
 export function buildHash(
   tab: ActiveTab,
-  params?: { query?: string; playlistId?: string; libraryTab?: LibraryTab }
+  params?: { query?: string; playlistId?: string; libraryTab?: LibraryTab; focus?: string }
 ): string {
   if (tab === 'playlist' && params?.playlistId) {
     return `#/playlist/${params.playlistId}`
   }
   const path = tab === 'visualizer' ? 'studio' : tab
+  if (tab === 'now-playing' && params?.focus) {
+    return `#/now-playing?focus=${encodeURIComponent(params.focus)}`
+  }
   if (tab === 'search' && params?.query) {
     const sp = new URLSearchParams()
     sp.set('q', params.query)
@@ -61,7 +67,7 @@ export function buildHash(
 
 export function navigateTo(
   tab: ActiveTab,
-  params?: { query?: string; playlistId?: string; libraryTab?: LibraryTab }
+  params?: { query?: string; playlistId?: string; libraryTab?: LibraryTab; focus?: string }
 ): void {
   if (typeof window === 'undefined') return
   const newHash = buildHash(tab, params)
