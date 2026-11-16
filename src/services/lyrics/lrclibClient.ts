@@ -21,6 +21,42 @@ export interface LrclibResponse {
 
 const LRCLIB_BASE_URL = 'https://lrclib.net'
 
+export function normalizeSpelling(text: string): string {
+  if (!text) return ''
+  return text
+    .toLowerCase()
+    .replace(/aa+/g, 'a')
+    .replace(/ee+/g, 'i')
+    .replace(/oo+/g, 'u')
+    .replace(/([a-z])\1+/g, '$1')
+}
+
+export function levenshteinDistance(s1: string, s2: string): number {
+  if (s1 === s2) return 0
+  if (s1.length === 0) return s2.length
+  if (s2.length === 0) return s1.length
+
+  const d: number[][] = []
+  for (let i = 0; i <= s1.length; i++) {
+    d[i] = [i]
+  }
+  for (let j = 0; j <= s2.length; j++) {
+    d[0]![j] = j
+  }
+
+  for (let i = 1; i <= s1.length; i++) {
+    for (let j = 1; j <= s2.length; j++) {
+      const cost = s1[i - 1] === s2[j - 1] ? 0 : 1
+      d[i]![j] = Math.min(
+        d[i - 1]![j]! + 1,
+        d[i]![j - 1]! + 1,
+        d[i - 1]![j - 1]! + cost
+      )
+    }
+  }
+  return d[s1.length]![s2.length]!
+}
+
 function splitArtists(artist: string): string[] {
   return artist
     .split(/[,&/]|feat\.|\bft\b/i)
@@ -159,8 +195,33 @@ export async function fetchLyricsCandidatesPool(
       }
     }
 
-    // Variant 2: /api/search with q="cleanTitle primaryArtist" and q="cleanTitle"
+    // Variant 2: /api/search with track_name only (title only, without artist)
+    if (candidateMap.size < 20) {
+      try {
+        const p = new URLSearchParams({ track_name: title })
+        const res = await fetch(proxifyUrl(`${LRCLIB_BASE_URL}/api/search?${p.toString()}`), {
+          signal: controller.signal,
+          headers: { Accept: 'application/json' },
+        })
+        if (res.ok) {
+          const data = await res.json()
+          if (Array.isArray(data)) {
+            addCandidates(data)
+          } else if (data && typeof data === 'object') {
+            addCandidates([data as LrclibResponse])
+          }
+        }
+      } catch {
+        // Continue to query variants
+      }
+    }
+
+    // Variant 3: /api/search with q="cleanTitle primaryArtist", q="cleanTitle", q="normTitle"
+    const normTitle = normalizeSpelling(title)
     const searchQueries = [`${title} ${primaryArtist}`, title]
+    if (normTitle && normTitle !== title.toLowerCase()) {
+      searchQueries.push(normTitle)
+    }
     if (track.title !== title) {
       searchQueries.push(track.title)
     }
@@ -233,13 +294,26 @@ export function pickBestCandidate(
     const candTitle = (c.trackName || c.name || '').toLowerCase()
     const candArtist = (c.artistName || '').toLowerCase()
 
-    // Title gate: candidate title must match all significant words of core title
+    // Title gate: candidate title must match all significant words of core title (with fuzzy Levenshtein <= 1 on normalized spelling)
     if (cleanTitleWords.length > 0) {
       const candTitleNorm = candTitle.replace(/[^\p{L}\p{N}\s]/gu, ' ')
-      const candTitleWordSet = new Set(candTitleNorm.split(/\s+/).map((w) => w.trim()))
-      const passesGate = cleanTitleWords.every(
-        (w) => candTitleNorm.includes(w) || candTitleWordSet.has(w)
-      )
+      const candTitleWordList = candTitleNorm
+        .split(/\s+/)
+        .map((w) => w.trim())
+        .filter((w) => w.length >= 2)
+      const candTitleWordSet = new Set(candTitleWordList)
+
+      const passesGate = cleanTitleWords.every((w) => {
+        if (candTitleNorm.includes(w) || candTitleWordSet.has(w)) return true
+        const normW = normalizeSpelling(w)
+        if (candTitleNorm.includes(normW)) return true
+        return candTitleWordList.some((cw) => {
+          const normCW = normalizeSpelling(cw)
+          if (normW === normCW) return true
+          return levenshteinDistance(normW, normCW) <= 1
+        })
+      })
+
       if (!passesGate) {
         return { candidate: c, score: -1000 }
       }

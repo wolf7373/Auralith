@@ -8,6 +8,7 @@ import { useQueueStore } from './stores/queueStore'
 import { useUIStore } from './stores/uiStore'
 import { useSettingsStore } from './stores/settingsStore'
 import { useLibraryStore } from './stores/libraryStore'
+import { useLyricsStore } from './stores/lyricsStore'
 
 if (typeof window !== 'undefined') {
   const exposed = {
@@ -16,6 +17,7 @@ if (typeof window !== 'undefined') {
     uiStore: useUIStore,
     settingsStore: useSettingsStore,
     libraryStore: useLibraryStore,
+    lyricsStore: useLyricsStore,
   }
   ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown }).__AGAIN_GAIN__ = exposed
   ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown }).__RESONIX__ = exposed

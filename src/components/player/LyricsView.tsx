@@ -1,7 +1,6 @@
 import { useEffect, useState, useMemo } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useLyricsStore } from '../../stores/lyricsStore'
-import { useSettingsStore } from '../../stores/settingsStore'
 import { findActiveLyricIndex, hasNonLatinScript, transliterateToRoman } from '../../services/lyrics'
 import { LyricsControls } from './LyricsControls'
 import { LyricsLoadingState, LyricsPlainView, LyricsEmptyState } from './LyricsStates'
@@ -75,8 +74,7 @@ export function LyricsView({ showHeader = false, variant = 'standard', onToggleF
           onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined}
           onPasteLyrics={currentTrack ? () => setIsPasteModalOpen(true) : undefined}
           onShowAutoCaptions={currentTrack ? () => {
-            useSettingsStore.getState().setAllowAutoCaptions(true)
-            void fetchLyricsForTrack(currentTrack)
+            void useLyricsStore.getState().tryAutoCaptionsForCurrentTrack(currentTrack)
           } : undefined}
         />
       )

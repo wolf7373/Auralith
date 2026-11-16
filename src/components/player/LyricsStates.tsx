@@ -101,7 +101,7 @@ export function LyricsEmptyState({
             onClick={onShowAutoCaptions}
             className="text-xs px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium cursor-pointer transition-colors"
           >
-            Show auto captions
+            Auto captions try karo
           </button>
         )}
       </div>

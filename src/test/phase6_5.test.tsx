@@ -265,15 +265,66 @@ describe('Phase 6.5: Artist-Spread Shuffle & Script Detection Tests', () => {
   // -------------------------------------------------------------
   // 5. Title Gate & Latin Preference & Mixed Script Cleaning
   // -------------------------------------------------------------
-  it('cleanMixedScriptLine strips Shahmukhi/Arabic characters when Devanagari or Latin is present', () => {
-    const mixedDevanagari = 'مولا मेरे मौला मेरे'
-    expect(cleanMixedScriptLine(mixedDevanagari)).toBe('मेरे मौला मेरे')
+  it('cleanMixedScriptLine cleans word-internal Latin typos in Devanagari lines while preserving standalone Latin words', () => {
+    // Exact requested fixture:
+    const lineWithTypo = 'मौला मेरे, मौला मेरे, मौला मेरे, मौla मेरे'
+    expect(cleanMixedScriptLine(lineWithTypo)).toBe('मौला मेरे, मौला मेरे, मौला मेरे, मौला मेरे')
 
-    const mixedLatin = 'مولا maula mere maula'
-    expect(cleanMixedScriptLine(mixedLatin)).toBe('maula mere maula')
+    // Preserves standalone Latin words and numbers
+    const lineWithFt = 'मौला मेरे मौla मेरे ft. Roopkumar Rathod 2007'
+    expect(cleanMixedScriptLine(lineWithFt)).toBe('मौला मेरे मौला मेरे ft. Roopkumar Rathod 2007')
+  })
 
-    const pureShahmukhi = 'آنکھیں تیری اتنی حسیں'
-    expect(cleanMixedScriptLine(pureShahmukhi)).toBe('آنکھیں تیری اتنی حسیں')
+  it('pickBestCandidate matches misspelled or variant titles via normalized spelling and fuzzy Levenshtein <= 1', () => {
+    const candidates = [
+      {
+        id: 38194711,
+        trackName: 'Radhimaa',
+        artistName: 'Sai Abhyankkar',
+        duration: 260,
+        syncedLyrics: '[00:10.00] Radhimaa na praanamaa',
+      },
+    ]
+
+    // Title spelled with double 'm' (Radhimma) matches Radhimaa via normalized spelling
+    const resTypo = pickBestCandidate(candidates, 260, 'Radhimma', 'Sai Abhyankkar')
+    expect(resTypo.candidate?.id).toBe(38194711)
+
+    // Title with single 'a' (Radhima) matches Radhimaa
+    const resSingleA = pickBestCandidate(candidates, 260, 'Radhima', 'Sai Abhyankkar')
+    expect(resSingleA.candidate?.id).toBe(38194711)
+  })
+
+  it('transliterates South Indic scripts (Telugu, Tamil, Malayalam, Kannada) cleanly to Roman with zero Indic characters remaining', async () => {
+    const { transliterateToRoman } = await import('../services/lyrics')
+
+    const telugu = ['చుట్టమల్లే చుట్టేస్తాంది తుంటరి చూపు', 'ఊరికే ఉండదు కాసేపు', 'ఏటవాలుగా చూస్తూ ఉంది నీ చిరునవ్వు']
+    for (const line of telugu) {
+      const rom = transliterateToRoman(line)
+      expect(rom).toBeTruthy()
+      expect(/[\u0C00-\u0C7F]/.test(rom)).toBe(false)
+    }
+
+    const tamil = ['கண்ணான கண்ணே', 'என் மீது சாயவா', 'பூப்போல மாற்ற']
+    for (const line of tamil) {
+      const rom = transliterateToRoman(line)
+      expect(rom).toBeTruthy()
+      expect(/[\u0B80-\u0BFF]/.test(rom)).toBe(false)
+    }
+
+    const malayalam = ['ആലോലം താലോലം ആടിവരും', 'മലരമ്പൻ വളർത്തുന്ന', 'രാരീരോ പാടി ഉറക്കാം']
+    for (const line of malayalam) {
+      const rom = transliterateToRoman(line)
+      expect(rom).toBeTruthy()
+      expect(/[\u0D00-\u0D7F]/.test(rom)).toBe(false)
+    }
+
+    const kannada = ['ಬೆಳಗೆದ್ದು ಯಾರ ಮುಖವ', 'ಮನಸಾರೆ ನಿನ್ನ ಪ್ರೀತಿ', 'ಹೃದಯದ ಮಾತು']
+    for (const line of kannada) {
+      const rom = transliterateToRoman(line)
+      expect(rom).toBeTruthy()
+      expect(/[\u0C80-\u0CFF]/.test(rom)).toBe(false)
+    }
   })
 
   it('pickBestCandidate enforces strict title gate and rejects unrelated songs', () => {

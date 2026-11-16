@@ -15,6 +15,7 @@ import {
   savePastedLyrics,
   detectLyricsScript,
   resolveEffectiveScriptView,
+  cleanMixedScriptLine,
   type DetectedScript,
 } from '../services/lyrics'
 import { usePlayerStore } from './playerStore'
@@ -47,6 +48,7 @@ interface LyricsState {
 
   // Actions
   fetchLyricsForTrack: (track: Track | null, playingDuration?: number) => Promise<void>
+  tryAutoCaptionsForCurrentTrack: (track: Track) => Promise<void>
   updatePlayingDuration: (duration: number) => void
   applyCustomLyrics: (data: LyricsData) => void
   setUserOffset: (offset: number) => void
@@ -326,6 +328,9 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
         }
         if (status === 'none' && candidate.plainLyrics && candidate.plainLyrics.trim().length > 0) {
           plainText = candidate.plainLyrics
+            .split('\n')
+            .map((l) => cleanMixedScriptLine(l))
+            .join('\n')
           status = 'plain'
         }
 
@@ -439,6 +444,57 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
     }
   },
 
+  tryAutoCaptionsForCurrentTrack: async (track: Track) => {
+    const videoId = track.youtubeVideoId || track.audioVideoId
+    if (!videoId) return
+    const token = ++generationCounter
+    set({ status: 'loading', generationToken: token })
+    try {
+      const captions = await fetchVideoCaptions(videoId, true)
+      if (get().generationToken === token && captions && captions.lines.length >= 3) {
+        const textSample = captions.lines.map((l) => l.text).join(' ') || `${track.title} ${track.artist}`
+        const { pref, detectedScript } = computeScriptPreferenceForText(textSample)
+        const capData: LyricsData = {
+          status: 'synced',
+          lines: captions.lines,
+          plainText: captions.lines.map((l) => l.text).join('\n'),
+          trackName: track.title,
+          artistName: track.artist,
+          duration: track.duration,
+          approximate: true,
+          grade: 'approximate',
+          source: 'captions',
+          durationDiff: 0,
+          captionsLabel: captions.label,
+        }
+        const cache = loadCache()
+        cache.set(getTrackKey(track), { data: capData, accessedAt: Date.now() })
+        saveCache(cache)
+        set({
+          status: 'synced',
+          lines: captions.lines,
+          plainText: capData.plainText || null,
+          trackName: track.title,
+          artistName: track.artist,
+          isApproximate: true,
+          grade: 'approximate',
+          source: 'captions',
+          durationDiff: 0,
+          captionsLabel: captions.label,
+          cachedCandidates: [],
+          scriptPreference: pref,
+          detectedScript,
+        })
+        return
+      }
+    } catch {
+      // Fall through to none
+    }
+    if (get().generationToken === token) {
+      set({ status: 'none' })
+    }
+  },
+
   updatePlayingDuration: (duration: number) => {
     const state = get()
     if (duration <= 0 || !state.currentTrackId || state.cachedCandidates.length === 0) return
@@ -468,6 +524,9 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
     }
     if (status === 'none' && candidate.plainLyrics && candidate.plainLyrics.trim().length > 0) {
       plainText = candidate.plainLyrics
+        .split('\n')
+        .map((l) => cleanMixedScriptLine(l))
+        .join('\n')
       status = 'plain'
     }
 
