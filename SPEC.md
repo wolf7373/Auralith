@@ -188,7 +188,7 @@ Ye wo critical bugs hain jo purane projects mein aaye the. Current project mein 
 
 ## 9. Open Questions (Decisions & Answers)
 
-1. **App Name:** Official application name is **“Resonix”** (formerly “Again-gain” during initial development phases).
+1. **App Name:** Official application name is **“Auralith”** (formerly “Again-gain” during initial development phases).
 2. **YouTube Search Fallback:** YouTube Data API key optional fallback ke roop mein `.env` mein provide ki ja sakti hai, strictly referrer-restricted hogi.
 3. **Local Audio Supported Formats:** MP3, WAV, M4A pakka (guaranteed); FLAC best-effort (Safari mein support limited hai).
 4. **Scope Confirmation for v1:** Recommendations module (I) post-v1 (Phase 10 ke baad) ke liye shift kiya gaya hai, baaki sab v1 scope mein intact hain.

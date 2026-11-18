@@ -2,8 +2,8 @@
  * Application branding & configuration constants.
  */
 
-export const APP_NAME = 'Resonix'
-export const APP_REPO = 'Resonix'
+export const APP_NAME = 'Auralith'
+export const APP_REPO = 'auralith'
 
 /**
  * INTERNAL STORAGE KEYS:

@@ -10,8 +10,9 @@ if (typeof window !== 'undefined') {
     queueStore: useQueueStore,
     sleepStore: useSleepStore,
   }
-  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown }).__AGAIN_GAIN__ = exposed
-  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown }).__RESONIX__ = exposed
+  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown; __AURALITH__: unknown }).__AGAIN_GAIN__ = exposed
+  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown; __AURALITH__: unknown }).__RESONIX__ = exposed
+  ;(window as unknown as { __AGAIN_GAIN__: unknown; __RESONIX__: unknown; __AURALITH__: unknown }).__AURALITH__ = exposed
 }
 
 function formatTime(seconds: number): string {
