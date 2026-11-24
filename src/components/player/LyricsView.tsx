@@ -22,7 +22,7 @@ export function LyricsView({ showHeader = false, variant = 'standard', onToggleF
   const { seek, setAudioOnlyForCurrentTrack: setAudioOnly } = usePlayerStore.getState()
 
   const {
-    status, lines, plainText, userOffset, isApproximate, grade, source,
+    status, lines, plainText, userOffset, isApproximate, grade, source, durationDiff,
     captionsLabel, scriptPreference, detectedScript, fetchLyricsForTrack, setUserOffset,
     adjustUserOffset, resetUserOffset, setScriptPreference, savePastedLyricsForCurrentTrack,
   } = useLyricsStore()
@@ -34,25 +34,18 @@ export function LyricsView({ showHeader = false, variant = 'standard', onToggleF
   useEffect(() => { void fetchLyricsForTrack(currentTrack) }, [currentTrack, fetchLyricsForTrack])
 
   const hasNonLatin = useMemo(() => {
-    if (lines.length > 0) return lines.some((l) => hasNonLatinScript(l.text))
-    return plainText ? hasNonLatinScript(plainText) : false
+    return lines.length > 0 ? lines.some((l) => hasNonLatinScript(l.text)) : (plainText ? hasNonLatinScript(plainText) : false)
   }, [lines, plainText])
 
   const displayLines = useMemo(() => {
-    return scriptPreference === 'roman' && hasNonLatin
-      ? lines.map((l) => ({ ...l, text: transliterateToRoman(l.text) }))
-      : lines
+    return scriptPreference === 'roman' && hasNonLatin ? lines.map((l) => ({ ...l, text: transliterateToRoman(l.text) })) : lines
   }, [lines, scriptPreference, hasNonLatin])
 
   const displayPlainText = useMemo(() => {
-    if (!plainText) return null
-    return scriptPreference === 'roman' && hasNonLatin ? transliterateToRoman(plainText) : plainText
+    return !plainText ? null : (scriptPreference === 'roman' && hasNonLatin ? transliterateToRoman(plainText) : plainText)
   }, [plainText, scriptPreference, hasNonLatin])
 
-  const activeIndex = useMemo(
-    () => findActiveLyricIndex(displayLines, currentTime, userOffset),
-    [displayLines, currentTime, userOffset]
-  )
+  const activeIndex = useMemo(() => findActiveLyricIndex(displayLines, currentTime, userOffset), [displayLines, currentTime, userOffset])
 
   const handleLineClick = (lineTime: number) => {
     if (isAlignMode) {
@@ -73,9 +66,7 @@ export function LyricsView({ showHeader = false, variant = 'standard', onToggleF
         <LyricsEmptyState
           onFindLyrics={currentTrack ? () => setIsFindModalOpen(true) : undefined}
           onPasteLyrics={currentTrack ? () => setIsPasteModalOpen(true) : undefined}
-          onShowAutoCaptions={currentTrack ? () => {
-            void useLyricsStore.getState().tryAutoCaptionsForCurrentTrack(currentTrack)
-          } : undefined}
+          onShowAutoCaptions={currentTrack ? () => { void useLyricsStore.getState().tryAutoCaptionsForCurrentTrack(currentTrack) } : undefined}
         />
       )
     }
@@ -103,6 +94,8 @@ export function LyricsView({ showHeader = false, variant = 'standard', onToggleF
     )
   }
 
+  const isAutoRoman = Boolean(hasNonLatin && scriptPreference === 'roman')
+
   return (
     <div className="flex-1 flex flex-col h-full min-h-0 select-none">
       {variant === 'spotify' ? (
@@ -110,6 +103,9 @@ export function LyricsView({ showHeader = false, variant = 'standard', onToggleF
           hasNonLatin={hasNonLatin}
           scriptPreference={scriptPreference}
           detectedScript={detectedScript}
+          isApproximate={isApproximate}
+          durationDiff={durationDiff}
+          isAutoRoman={isAutoRoman}
           onToggleScript={() => setScriptPreference(scriptPreference === 'roman' ? 'original' : 'roman')}
           onToggleSync={() => setIsAlignMode(!isAlignMode)}
           onOpenFind={() => setIsFindModalOpen(true)}

@@ -208,6 +208,17 @@ function transliterateBengaliWord(word: string): string {
 // -------------------------------------------------------------
 // 4. TELUGU
 // -------------------------------------------------------------
+function getIndicAnusvara(prevHadMatra: boolean, nextChar?: string): string {
+  let nasal = 'm'
+  if (nextChar) {
+    if (/[కఖగఘಕಖಗಘകഖഗഘकखगघ]/.test(nextChar)) nasal = 'ng'
+    else if (/[చఛజఝಚಛಜಝചഛജഝचछजझ]/.test(nextChar)) nasal = 'n'
+    else if (/[టఠడఢణతథదధనసశషరలళಟಠಡಢಣತಥದಧನಸಶಷರಲಳടഠഡഢണതഥദധനസശഷരലളटठडढणतथदधनसशषरल]/.test(nextChar)) nasal = 'n'
+    else if (/[పఫబభమవಪಫಬಭಮವപഫബഭമവനपफबभमव]/.test(nextChar)) nasal = 'm'
+  }
+  return prevHadMatra ? nasal : 'a' + nasal
+}
+
 const teluguVowels: Record<string, string> = {
   'అ': 'a', 'ఆ': 'aa', 'ఇ': 'i', 'ఈ': 'ee', 'ఉ': 'u', 'ఊ': 'oo', 'ఋ': 'ru',
   'ఎ': 'e', 'ఏ': 'e', 'ఐ': 'ai', 'ఒ': 'o', 'ఓ': 'o', 'ఔ': 'au', 'అం': 'am'
@@ -216,7 +227,7 @@ const teluguVowels: Record<string, string> = {
 const teluguMatras: Record<string, string> = {
   'ా': 'aa', 'ి': 'i', 'ీ': 'ee', 'ు': 'u', 'ూ': 'oo', 'ృ': 'ru',
   'ె': 'e', 'ే': 'e', 'ై': 'ai', 'ొ': 'o', 'ో': 'o', 'ౌ': 'au',
-  'ం': 'm', 'ః': 'h', '్': ''
+  'ః': 'h', '్': ''
 }
 
 const teluguConsonants: Record<string, string> = {
@@ -236,12 +247,22 @@ function transliterateTeluguWord(word: string): string {
     const ch = chars[i]
     if (!ch) continue
     const next = chars[i + 1]
+
+    if (ch === 'ం') {
+      const prev = chars[i - 1]
+      const prevHadMatra = Boolean(prev && (teluguMatras[prev] !== undefined || teluguVowels[prev]))
+      res += getIndicAnusvara(prevHadMatra, next)
+      continue
+    }
+
     if (teluguVowels[ch]) {
       res += teluguVowels[ch]
     } else if (teluguConsonants[ch]) {
       res += teluguConsonants[ch]
       if (next && teluguMatras[next] !== undefined) {
         // Matra next
+      } else if (next === 'ం') {
+        // Anusvara will handle vowel + nasal
       } else if (next === '్') {
         // Virama
       } else {
@@ -268,7 +289,7 @@ const tamilMatras: Record<string, string> = {
   'ெ': 'e', 'ே': 'e', 'ை': 'ai', 'ொ': 'o', 'ோ': 'o', 'ௌ': 'au', '்': ''
 }
 const tamilConsonants: Record<string, string> = {
-  'க': 'k', 'ங': 'ng', 'ச': 's', 'ஞ': 'ny', 'ட': 't', 'ண': 'n',
+  'க': 'k', 'ங': 'ng', 'ச': 's', 'ஞ': 'nj', 'ட': 't', 'ண': 'n',
   'த': 'th', 'ந': 'n', 'ப': 'p', 'ம': 'm', 'ய': 'y', 'ர': 'r',
   'ல': 'l', 'வ': 'v', 'ழ': 'zh', 'ள': 'l', 'ற': 'r', 'ன': 'n',
   'ஜ': 'j', 'ஷ': 'sh', 'ஸ': 's', 'ஹ': 'h'
@@ -281,6 +302,20 @@ function transliterateTamilWord(word: string): string {
     const ch = chars[i]
     if (!ch) continue
     const next = chars[i + 1]
+
+    // ற்ற (ற + ் + ற) -> 'tr'
+    if (ch === 'ற' && next === '்' && chars[i + 2] === 'ற') {
+      res += 'tr'
+      const after = chars[i + 3]
+      if (after && tamilMatras[after] !== undefined) {
+        // Matra will be handled on next step
+      } else {
+        res += 'a'
+      }
+      i += 2
+      continue
+    }
+
     if (tamilVowels[ch]) {
       res += tamilVowels[ch]
     } else if (tamilConsonants[ch]) {
@@ -302,6 +337,9 @@ function transliterateTamilWord(word: string): string {
     .replace(/thth/g, 'tth')
     .replace(/nth/g, 'ndh')
     .replace(/ntha/g, 'ndha')
+    .replace(/njs/g, 'nj')
+    .replace(/njsa/g, 'nja')
+    .replace(/njsai/g, 'njai')
 }
 
 // -------------------------------------------------------------
@@ -332,12 +370,22 @@ function transliterateKannadaWord(word: string): string {
     const ch = chars[i]
     if (!ch) continue
     const next = chars[i + 1]
+
+    if (ch === 'ಂ') {
+      const prev = chars[i - 1]
+      const prevHadMatra = Boolean(prev && (kannadaMatras[prev] !== undefined || kannadaVowels[prev]))
+      res += getIndicAnusvara(prevHadMatra, next)
+      continue
+    }
+
     if (kannadaVowels[ch]) {
       res += kannadaVowels[ch]
     } else if (kannadaConsonants[ch]) {
       res += kannadaConsonants[ch]
       if (next && kannadaMatras[next] !== undefined) {
         // Matra next
+      } else if (next === 'ಂ') {
+        // Anusvara will handle vowel + nasal
       } else if (next === '್') {
         // Virama
       } else {
@@ -361,7 +409,7 @@ const malayalamVowels: Record<string, string> = {
 }
 const malayalamMatras: Record<string, string> = {
   'ാ': 'aa', 'ി': 'i', 'ീ': 'ee', 'ു': 'u', 'ൂ': 'oo', 'ൃ': 'ru',
-  'െ': 'e', 'േ': 'e', 'ൈ': 'ai', 'ൊ': 'o', 'ോ': 'o', 'ൌ': 'au', 'ം': 'm', 'ഃ': 'h', '്': ''
+  'െ': 'e', 'േ': 'e', 'ൈ': 'ai', 'ൊ': 'o', 'ോ': 'o', 'ൌ': 'au', 'ഃ': 'h', '്': ''
 }
 const malayalamConsonants: Record<string, string> = {
   'ക': 'k', 'ഖ': 'kh', 'ഗ': 'g', 'ഘ': 'gh', 'ങ': 'ng',
@@ -374,6 +422,10 @@ const malayalamConsonants: Record<string, string> = {
   'ൺ': 'n', 'ൻ': 'n', 'ർ': 'r', 'ൽ': 'l', 'ൾ': 'l', 'ൿ': 'k'
 }
 
+const malayalamChillus: Record<string, string> = {
+  'ൺ': 'n', 'ൻ': 'n', 'ർ': 'r', 'ൽ': 'l', 'ൾ': 'l', 'ൿ': 'k'
+}
+
 function transliterateMalayalamWord(word: string): string {
   let res = ''
   const chars = Array.from(word)
@@ -381,12 +433,27 @@ function transliterateMalayalamWord(word: string): string {
     const ch = chars[i]
     if (!ch) continue
     const next = chars[i + 1]
+
+    if (malayalamChillus[ch]) {
+      res += malayalamChillus[ch]
+      continue
+    }
+
+    if (ch === 'ം') {
+      const prev = chars[i - 1]
+      const prevHadMatra = Boolean(prev && (malayalamMatras[prev] !== undefined || malayalamVowels[prev]))
+      res += prevHadMatra ? 'm' : 'am'
+      continue
+    }
+
     if (malayalamVowels[ch]) {
       res += malayalamVowels[ch]
     } else if (malayalamConsonants[ch]) {
       res += malayalamConsonants[ch]
       if (next && malayalamMatras[next] !== undefined) {
         // Matra next
+      } else if (next === 'ം') {
+        // Anusvara will append 'am'
       } else if (next === '്') {
         // Chandrakkala
       } else {
@@ -398,7 +465,7 @@ function transliterateMalayalamWord(word: string): string {
       res += ch
     }
   }
-  return res
+  return res.replace(/tt/g, 't')
 }
 
 export type IndicScriptFamily = 'devanagari' | 'south_indic' | 'other_indic' | 'latin'

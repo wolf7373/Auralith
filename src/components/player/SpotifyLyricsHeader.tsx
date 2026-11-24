@@ -10,6 +10,9 @@ interface SpotifyLyricsHeaderProps {
   onOpenFind: () => void
   onToggleFocus?: () => void
   isFocusMode?: boolean
+  isApproximate?: boolean
+  durationDiff?: number
+  isAutoRoman?: boolean
 }
 
 export function SpotifyLyricsHeader({
@@ -21,6 +24,9 @@ export function SpotifyLyricsHeader({
   onOpenFind,
   onToggleFocus,
   isFocusMode,
+  isApproximate = false,
+  durationDiff = 0,
+  isAutoRoman = false,
 }: SpotifyLyricsHeaderProps) {
   const isUrdu = detectedScript === 'shahmukhi'
 
@@ -30,6 +36,16 @@ export function SpotifyLyricsHeader({
         <span className="font-bold tracking-wider uppercase text-[10px] text-white/50">
           LYRICS
         </span>
+        {isAutoRoman && (
+          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">
+            auto-Roman
+          </span>
+        )}
+        {(isApproximate || durationDiff > 8) && (
+          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[10px] font-medium text-amber-300 border border-amber-500/30">
+            Approximate
+          </span>
+        )}
         {hasNonLatin && !isUrdu && (
           <button
             type="button"

@@ -51,6 +51,9 @@ const searchProxyOption = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: {
+    preserveSymlinks: true,
+  },
   optimizeDeps: {
     include: [
       'react',
@@ -70,6 +73,9 @@ export default defineConfig({
     ],
   },
   server: {
+    fs: {
+      strict: false,
+    },
     warmup: {
       clientFiles: [
         './index.html',

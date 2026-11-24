@@ -277,7 +277,15 @@ export function pickBestCandidate(
 
   const cleanTitle = cleanLyricsTitle(title).toLowerCase()
   const cleanArtist = cleanLyricsArtist(artist).toLowerCase()
-  const artists = splitArtists(cleanArtist)
+  const origArtistTokens = Array.from(
+    new Set(
+      cleanArtist
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .split(/\s+/)
+        .map((w) => w.trim())
+        .filter((w) => w.length >= 2)
+    )
+  )
 
   const cleanTitleWords = Array.from(
     new Set(
@@ -319,6 +327,41 @@ export function pickBestCandidate(
       }
     }
 
+    const candDiff =
+      playingDuration && playingDuration > 0 && c.duration && c.duration > 0
+        ? Math.abs(playingDuration - c.duration)
+        : 0
+
+    // Artist token match check
+    const candArtistTokens = candArtist
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .split(/\s+/)
+      .map((w) => w.trim())
+      .filter((w) => w.length >= 2)
+    const candArtistTokenSet = new Set(candArtistTokens)
+
+    const hasFuzzyArtistMatch =
+      origArtistTokens.length === 0 ||
+      origArtistTokens.some((origW) => {
+        if (candArtist.includes(origW) || candArtistTokenSet.has(origW)) return true
+        const normOrig = normalizeSpelling(origW)
+        if (candArtist.includes(normOrig)) return true
+        return candArtistTokens.some((candW) => {
+          const normCand = normalizeSpelling(candW)
+          if (normOrig === normCand) return true
+          return levenshteinDistance(normOrig, normCand) <= 1
+        })
+      })
+
+    // WRONG-SONG GUARD:
+    // title-only/q-only candidate tabhi accept jab (koi artist token fuzzy match) YA (duration diff <= 5s)
+    const durationMatchesStrict =
+      playingDuration && playingDuration > 0 && c.duration && c.duration > 0 && candDiff <= 5
+    const hasDifferentArtist = candArtist.trim().length > 0 && !hasFuzzyArtistMatch
+    if (hasDifferentArtist && !durationMatchesStrict) {
+      return { candidate: c, score: -1000 }
+    }
+
     // 1. Prefer synced lyrics strongly
     if (c.syncedLyrics && c.syncedLyrics.trim().length > 0) {
       score += 100
@@ -326,15 +369,14 @@ export function pickBestCandidate(
 
     // 2. Duration match relative to playing duration
     if (playingDuration && playingDuration > 0 && c.duration && c.duration > 0) {
-      const diff = Math.abs(playingDuration - c.duration)
-      if (diff <= 2) {
-        score += 80 - diff * 5
-      } else if (diff <= 8) {
-        score += 40 - diff * 2
-      } else if (diff <= 20) {
-        score += 10 - (diff - 8)
+      if (candDiff <= 2) {
+        score += 80 - candDiff * 5
+      } else if (candDiff <= 8) {
+        score += 40 - candDiff * 2
+      } else if (candDiff <= 20) {
+        score += 10 - (candDiff - 8)
       } else {
-        score -= Math.min(50, (diff - 20) * 2)
+        score -= Math.min(50, (candDiff - 20) * 2)
       }
     }
 
@@ -345,12 +387,11 @@ export function pickBestCandidate(
       score += 20
     }
 
-    // 4. Artist match
-    const hasArtistMatch = artists.some(
-      (a) => a.length > 0 && (candArtist.includes(a) || a.includes(candArtist))
-    )
-    if (hasArtistMatch) {
-      score += 30
+    // 4. Same title ke kai artists mein artist-match wala prefer
+    if (hasFuzzyArtistMatch && origArtistTokens.length > 0) {
+      score += 70
+    } else if (hasDifferentArtist) {
+      score -= 30
     }
 
     // 5. Script preference: Latin first (Spotify-style Roman) > Devanagari > Shahmukhi
@@ -358,10 +399,6 @@ export function pickBestCandidate(
     const isLatinLyrics = lrcText.length > 0 && !hasNonLatinScript(lrcText)
     const isDevanagariLyrics = /[\u0900-\u097F]/.test(lrcText)
     const isShahmukhiLyrics = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(lrcText)
-    const candDiff =
-      playingDuration && playingDuration > 0 && c.duration && c.duration > 0
-        ? Math.abs(playingDuration - c.duration)
-        : 0
     const isWithinDuration = !playingDuration || candDiff <= 8
 
     if (isLatinLyrics && Boolean(c.syncedLyrics) && isWithinDuration) {
@@ -379,8 +416,9 @@ export function pickBestCandidate(
     return { candidate: c, score }
   })
 
-  scored.sort((a, b) => b.score - a.score)
-  const best = scored[0]?.candidate || null
+  const eligible = scored.filter((s) => s.score > 0)
+  eligible.sort((a, b) => b.score - a.score)
+  const best = eligible[0]?.candidate || null
 
   if (!best) {
     return { candidate: null, grade: 'mismatch', durationDiff: 0 }

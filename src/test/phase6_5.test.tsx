@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { SpotifyLyricsHeader } from '../components/player/SpotifyLyricsHeader'
 import { artistSpreadShuffle, getPrimaryArtist } from '../services/playback/artistSpreadShuffle'
 import {
   detectLyricsScript,
@@ -295,36 +297,116 @@ describe('Phase 6.5: Artist-Spread Shuffle & Script Detection Tests', () => {
     expect(resSingleA.candidate?.id).toBe(38194711)
   })
 
-  it('transliterates South Indic scripts (Telugu, Tamil, Malayalam, Kannada) cleanly to Roman with zero Indic characters remaining', async () => {
+  it('transliterates South Indic scripts (Telugu, Tamil, Malayalam, Kannada) with high-fidelity Hinglish rules and zero Indic characters', async () => {
     const { transliterateToRoman } = await import('../services/lyrics')
 
-    const telugu = ['చుట్టమల్లే చుట్టేస్తాంది తుంటరి చూపు', 'ఊరికే ఉండదు కాసేపు', 'ఏటవాలుగా చూస్తూ ఉంది నీ చిరునవ్వు']
-    for (const line of telugu) {
-      const rom = transliterateToRoman(line)
-      expect(rom).toBeTruthy()
+    // 1. TELUGU (6 golden lines)
+    const teluguLines = [
+      { input: 'నీకు నాకు మధ్య దూరం ఉండదు', check: 'undadu' },
+      { input: 'చిన్న చిన్న తుంటరి చేష్టలు', check: 'thuntari' },
+      { input: 'చందమామ రావే జాబిల్లి రావే', check: 'chandamaama' },
+      { input: 'మదిలోన దాచిన అందమైన ప్రేమ', check: 'andamaina' },
+      { input: 'రంగేళి హోలీ పండుగ వేళ', check: 'ranggeli' },
+      { input: 'సంపంగి పూల పరిమళం వీచే', check: 'sampanggi' },
+    ]
+    for (const { input, check } of teluguLines) {
+      const rom = transliterateToRoman(input)
+      expect(rom.toLowerCase()).toContain(check)
       expect(/[\u0C00-\u0C7F]/.test(rom)).toBe(false)
     }
 
-    const tamil = ['கண்ணான கண்ணே', 'என் மீது சாயவா', 'பூப்போல மாற்ற']
-    for (const line of tamil) {
-      const rom = transliterateToRoman(line)
-      expect(rom).toBeTruthy()
+    // 2. TAMIL (6 golden lines)
+    const tamilLines = [
+      { input: 'நெஞ்சை பூப்போல மாற்ற வந்தாயே', check: 'nenjai pooppola maatra' },
+      { input: 'காற்றினிலே வரும் கீதம் என் நெஞ்சம்', check: 'kaatrinile' },
+      { input: 'அழகிய தமிழ் மகள் இவள்', check: 'thamizh' },
+      { input: 'வெற்றி நடை போட்டு வா தமிழா', check: 'vetri' },
+      { input: 'கண்ணில் ஒரு மின்னல் வந்தது', check: 'minnal' },
+      { input: 'மழை துளிகள் சிந்தும் மாலை வேளை', check: 'mazhai' },
+    ]
+    for (const { input, check } of tamilLines) {
+      const rom = transliterateToRoman(input)
+      expect(rom.toLowerCase()).toContain(check)
       expect(/[\u0B80-\u0BFF]/.test(rom)).toBe(false)
     }
 
-    const malayalam = ['ആലോലം താലോലം ആടിവരും', 'മലരമ്പൻ വളർത്തുന്ന', 'രാരീരോ പാടി ഉറക്കാം']
-    for (const line of malayalam) {
-      const rom = transliterateToRoman(line)
-      expect(rom).toBeTruthy()
+    // 3. MALAYALAM (6 golden lines)
+    const malayalamLines = [
+      { input: 'ആലോലം താലോലം ആട്ടിവരും കാറ്റേ', check: 'aalolam thaalolam aativarum' },
+      { input: 'ഒരു രാത്തിങ്കൾ പോൽ മநோഹരം', check: 'raaththingkal' },
+      { input: 'എൻ കണ്ണിൽ നിൻ കനവുകൾ മാത്രം', check: 'kannil' },
+      { input: 'മിഴികളിൽ പൂവിടും പ്രണയകാലം', check: 'mizhikalil' },
+      { input: 'മഴവില്ലിൻ അഴകുള്ളൊരു ഗാനം', check: 'mazhavillin' },
+      { input: 'പൊൻവെയിൽ വീശും പുലർകാലം', check: 'ponveyil' },
+    ]
+    for (const { input, check } of malayalamLines) {
+      const rom = transliterateToRoman(input)
+      expect(rom.toLowerCase()).toContain(check)
       expect(/[\u0D00-\u0D7F]/.test(rom)).toBe(false)
     }
 
-    const kannada = ['ಬೆಳಗೆದ್ದು ಯಾರ ಮುಖವ', 'ಮನಸಾರೆ ನಿನ್ನ ಪ್ರೀತಿ', 'ಹೃದಯದ ಮಾತು']
-    for (const line of kannada) {
-      const rom = transliterateToRoman(line)
-      expect(rom).toBeTruthy()
+    // 4. KANNADA (6 golden lines)
+    const kannadaLines = [
+      { input: 'ನೀನೆ ನನ್ನ ಸುಂದರ ಕನಸು', check: 'sundara' },
+      { input: 'ತುಂಟ ಹುಡುಗಿಯ ಚೆಂದದ ಮಾತು', check: 'tunta' },
+      { input: 'ಚಂದಿರನ ಬೆಳಕಲ್ಲಿ ನೂರು ಆಸೆ', check: 'chandirana' },
+      { input: 'ಮನಸಾರೆ ಹಾಡುವ ಪ್ರೇಮಗೀತೆ', check: 'manasaare' },
+      { input: 'ಕನ್ನಡ ನಾಡಿನ ಸಿರಿಗನ್ನಡಂ ಗೆಲ್ಗೆ', check: 'sirigannadam' },
+      { input: 'ಸಂಪಿಗೆ ಹೂವಿನ ಸವಿಗಂಧ ಚೆಲ್ಲಿ', check: 'sampige' },
+    ]
+    for (const { input, check } of kannadaLines) {
+      const rom = transliterateToRoman(input)
+      expect(rom.toLowerCase()).toContain(check)
       expect(/[\u0C80-\u0CFF]/.test(rom)).toBe(false)
     }
+  })
+
+  it('pickBestCandidate enforces wrong-song guard: rejects mismatched candidate when artist and duration do not match', () => {
+    // Tamil Radhimaa track (~263s, Sai Abhyankkar) vs Telugu Radhimaa candidate (210s, Anurag Kulkarni)
+    const candidates = [
+      {
+        id: 999111,
+        trackName: 'Radhimaa',
+        artistName: 'Anurag Kulkarni', // Telugu artist, not matching Sai Abhyankkar
+        duration: 210, // diff = 53s > 5s
+        syncedLyrics: '[00:10.00] Telugu lyrics line',
+      },
+      {
+        id: 38194711,
+        trackName: 'Radhimaa',
+        artistName: 'Sai Abhyankkar', // Matching artist
+        duration: 262, // diff = 1s <= 2s -> exact
+        syncedLyrics: '[00:10.00] யாலி யாலி ஜூம்',
+      },
+    ]
+
+    // Correct candidate with matching artist is chosen
+    const res = pickBestCandidate(candidates, 263, 'Radhimaa', 'Sai Abhyankkar', true)
+    expect(res.candidate?.id).toBe(38194711)
+    expect(res.candidate?.artistName).toBe('Sai Abhyankkar')
+    expect(res.grade).toBe('exact')
+
+    // If only the mismatched Telugu candidate is available with duration diff > 5s and no artist match, reject it:
+    const onlyMismatched = [candidates[0]!]
+    const resRejected = pickBestCandidate(onlyMismatched, 263, 'Radhimaa', 'Sai Abhyankkar', true)
+    expect(resRejected.candidate).toBeNull()
+  })
+
+  it('identifies duration diff > 8s for approximate chip display in UI', () => {
+    const candidates = [
+      {
+        id: 38880008,
+        trackName: 'Radhimaa - From "Think Indie"',
+        artistName: 'Sai Abhyankkar',
+        duration: 347, // diff = 84s > 8s
+        syncedLyrics: '[00:10.00] யாலி யாலி ஜூம்',
+      },
+    ]
+
+    const res = pickBestCandidate(candidates, 263, 'Radhimaa', 'Sai Abhyankkar', true)
+    expect(res.candidate?.id).toBe(38880008)
+    expect(res.durationDiff).toBe(84)
+    expect(res.durationDiff > 8).toBe(true)
   })
 
   it('pickBestCandidate enforces strict title gate and rejects unrelated songs', () => {
@@ -370,5 +452,41 @@ describe('Phase 6.5: Artist-Spread Shuffle & Script Detection Tests', () => {
 
     const result = pickBestCandidate(candidates, 364, 'Maula Mere Maula', 'Roopkumar Rathod')
     expect(result.candidate?.id).toBe(11)
+  })
+
+  it('SpotifyLyricsHeader renders auto-Roman and Approximate chips when active and hides them otherwise', () => {
+    const { unmount } = render(
+      <SpotifyLyricsHeader
+        hasNonLatin={true}
+        scriptPreference="roman"
+        isAutoRoman={true}
+        isApproximate={true}
+        durationDiff={15}
+        onToggleScript={() => {}}
+        onToggleSync={() => {}}
+        onOpenFind={() => {}}
+      />
+    )
+
+    expect(screen.getByText('auto-Roman')).toBeInTheDocument()
+    expect(screen.getByText('Approximate')).toBeInTheDocument()
+    unmount()
+
+    // When isAutoRoman is false (pure Latin LRCLIB lyrics) and exact duration diff <= 8
+    render(
+      <SpotifyLyricsHeader
+        hasNonLatin={false}
+        scriptPreference="roman"
+        isAutoRoman={false}
+        isApproximate={false}
+        durationDiff={2}
+        onToggleScript={() => {}}
+        onToggleSync={() => {}}
+        onOpenFind={() => {}}
+      />
+    )
+
+    expect(screen.queryByText('auto-Roman')).toBeNull()
+    expect(screen.queryByText('Approximate')).toBeNull()
   })
 })
