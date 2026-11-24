@@ -105,8 +105,15 @@ export function SwipeableMediaCard({
         className="relative z-10 w-full h-full flex items-center justify-center cursor-grab active:cursor-grabbing"
       >
         {isVideoMode && isYouTube ? (
-          <div className="relative w-full h-full">
-            <div id="video-nowplaying-anchor" className="w-full h-full relative" />
+          <div className="absolute inset-0 w-full h-full overflow-hidden flex items-center justify-center">
+            {currentTrack?.thumbnailUrl && (
+              <img
+                src={currentTrack.thumbnailUrl}
+                alt=""
+                className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-125 pointer-events-none"
+              />
+            )}
+            <div id="video-nowplaying-anchor" className="absolute inset-0 w-full h-full pointer-events-none" />
             <div
               className="absolute inset-0 z-20 cursor-pointer touch-pan-y"
               aria-label="Video gesture overlay"
