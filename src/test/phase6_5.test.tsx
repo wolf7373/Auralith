@@ -1,6 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
 import { SpotifyLyricsHeader } from '../components/player/SpotifyLyricsHeader'
+import { VideoPositionController } from '../components/player/VideoPositionController'
+import { usePlayerStore } from '../stores/playerStore'
 import { artistSpreadShuffle, getPrimaryArtist } from '../services/playback/artistSpreadShuffle'
 import {
   detectLyricsScript,
@@ -488,5 +490,34 @@ describe('Phase 6.5: Artist-Spread Shuffle & Script Detection Tests', () => {
 
     expect(screen.queryByText('auto-Roman')).toBeNull()
     expect(screen.queryByText('Approximate')).toBeNull()
+  })
+
+  it('VideoPositionController moves a late-appended #yt-player-container onto the anchor (round 5 regression)', async () => {
+    expect(document.getElementById('yt-player-container')).toBeNull()
+    const anchor = document.createElement('div')
+    anchor.id = 'video-dock-anchor'
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
+      top: 40, left: 900, width: 315, height: 177, bottom: 217, right: 1215, x: 900, y: 40, toJSON: () => {},
+    })
+    document.body.appendChild(anchor)
+    usePlayerStore.setState({ currentTrack: makeTrack('late1', 'Arijit Singh') })
+
+    // Track is already current, container does not exist yet (YouTubeAdapter creates it after iframe_api loads).
+    const { unmount } = render(<VideoPositionController isVideoMode={true} />)
+    const container = document.createElement('div')
+    container.id = 'yt-player-container'
+    document.body.appendChild(container)
+
+    await waitFor(() => expect(container.style.opacity).toBe('1'))
+    expect(container.style.zIndex).toBe('30')
+    expect(container.style.top).toBe('40px')
+    expect(container.style.left).toBe('900px')
+    expect(container.style.width).toBe('315px')
+    expect(container.style.height).toBe('177px')
+
+    unmount()
+    container.remove()
+    anchor.remove()
+    usePlayerStore.setState({ currentTrack: null })
   })
 })
