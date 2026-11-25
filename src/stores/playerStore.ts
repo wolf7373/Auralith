@@ -20,6 +20,7 @@ export interface PlayerState {
   volume: number
   isMuted: boolean
   isAutoplayBlocked: boolean
+  isEmbedBlocked: boolean
   consecutiveSkips: number
   consecutiveFailureReasons: Array<{ title: string; reason: string }>
 
@@ -28,6 +29,7 @@ export interface PlayerState {
   setStatus: (status: PlaybackStatus) => void
   setIsPlaying: (isPlaying: boolean) => void
   setIsAutoplayBlocked: (isAutoplayBlocked: boolean) => void
+  setIsEmbedBlocked: (isEmbedBlocked: boolean) => void
   setErrorMessage: (errorMessage: string | null) => void
   resetConsecutiveSkips: () => void
   setCurrentTime: (time: number) => void
@@ -120,6 +122,7 @@ export const usePlayerStore = create<PlayerState>()(
         status: 'idle',
         isPlaying: false,
         isAutoplayBlocked: false,
+        isEmbedBlocked: false,
         consecutiveSkips: 0,
         consecutiveFailureReasons: [],
         errorMessage: null,
@@ -145,15 +148,16 @@ export const usePlayerStore = create<PlayerState>()(
         },
         setIsPlaying: (isPlaying) => set({ isPlaying }),
         setIsAutoplayBlocked: (isAutoplayBlocked) => set({ isAutoplayBlocked }),
+        setIsEmbedBlocked: (isEmbedBlocked) => set({ isEmbedBlocked }),
         resetConsecutiveSkips: () =>
           set({ consecutiveSkips: 0, consecutiveFailureReasons: [], errorMessage: null }),
         setErrorMessage: (errorMessage) => {
-          set({ errorMessage })
+          const isBlocked = Boolean(errorMessage && /150|101|100|embed|unavailable/i.test(errorMessage))
+          set({ errorMessage, ...(isBlocked ? { isEmbedBlocked: true } : {}) })
           const current = get().currentTrack
           if (errorMessage) {
             logPlaybackEvent('yt_error', current ? { id: current.id, title: current.title } : undefined, errorMessage)
-            const isEmbedBlocked = /150|101|100|embed|unavailable/i.test(errorMessage)
-            if (isEmbedBlocked && current && current.resolvedFrom === 'official' && current.audioVideoId) {
+            if (isBlocked && current && current.resolvedFrom === 'official' && current.audioVideoId) {
               console.warn(
                 `[Playback] Official video embed blocked (${errorMessage}), falling back to audio track: ${current.audioVideoId}`
               )
@@ -165,7 +169,7 @@ export const usePlayerStore = create<PlayerState>()(
                 youtubeVideoId: current.audioVideoId,
                 resolvedFrom: 'audio',
               }
-              set({ errorMessage: null, status: 'loading' })
+              set({ errorMessage: null, status: 'loading', isEmbedBlocked: true })
               void playbackManager.playTrack(fallbackTrack)
             }
           }
@@ -215,7 +219,7 @@ export const usePlayerStore = create<PlayerState>()(
         playTrack: async (track: Track, startSeconds?: number) => {
           const genToken = ++playTrackGeneration
           clearWatchdogTimer()
-          set({ currentTrack: track, status: 'loading', errorMessage: null, isAutoplayBlocked: false })
+          set({ currentTrack: track, status: 'loading', errorMessage: null, isAutoplayBlocked: false, isEmbedBlocked: false })
           logPlaybackEvent('track_start', { id: track.id, title: track.title })
 
           // Cancel any in-flight background prefetch on track change

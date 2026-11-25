@@ -18,8 +18,8 @@ export function Drawer({ open, onOpenChange, children, trigger }: DrawerProps) {
     <VaulDrawer.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <VaulDrawer.Trigger asChild>{trigger}</VaulDrawer.Trigger>}
       <VaulDrawer.Portal>
-        <VaulDrawer.Overlay className="fixed inset-0 bg-black/75 backdrop-blur-md z-20" />
-        <VaulDrawer.Content className="bg-[var(--bg-base)] border-t md:border border-[var(--border-subtle)] flex flex-col rounded-t-[28px] md:rounded-[28px] fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 max-h-[92vh] md:max-h-[85vh] max-w-[560px] w-full mx-auto z-[25] p-5 outline-none shadow-2xl overflow-hidden">
+        <VaulDrawer.Overlay className="fixed inset-0 bg-black/75 backdrop-blur-md z-[var(--z-drawer-overlay,20)]" />
+        <VaulDrawer.Content className="bg-[var(--bg-base)] border-t md:border border-[var(--border-subtle)] flex flex-col rounded-t-[28px] md:rounded-[28px] fixed bottom-0 left-0 right-0 md:left-1/2 md:-translate-x-1/2 max-h-[92vh] md:max-h-[85vh] max-w-[560px] w-full mx-auto z-[var(--z-drawer,25)] p-5 outline-none shadow-2xl overflow-hidden">
           <div className="mx-auto w-10 h-1 flex-shrink-0 rounded-full bg-[var(--border-subtle)] mb-3 md:hidden" />
           <div className="flex-1 overflow-y-auto">{children}</div>
         </VaulDrawer.Content>

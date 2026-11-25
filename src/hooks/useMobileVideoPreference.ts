@@ -3,6 +3,13 @@ import { useState, useEffect } from 'react'
 export function useMobileVideoPreference() {
   const [isVideoMode, setIsVideoMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true
+    try {
+      const saved = localStorage.getItem('auralith_video_mode')
+      if (saved !== null) return saved === 'true'
+    } catch {
+      // Ignore storage access errors
+    }
+
     const isMobile = window.innerWidth < 768
     if (!isMobile) return true // Desktop defaults to video dock visible
 
@@ -27,6 +34,14 @@ export function useMobileVideoPreference() {
       }).catch(() => {})
     }
   }, [])
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('auralith_video_mode', String(isVideoMode))
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [isVideoMode])
 
   return [isVideoMode, setIsVideoMode] as const
 }

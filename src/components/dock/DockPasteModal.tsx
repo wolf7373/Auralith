@@ -67,7 +67,7 @@ export function DockPasteModal({ isOpen, onClose, onConfirm }: DockPasteModalPro
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-[var(--z-modal,50)] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="paste-link-title"

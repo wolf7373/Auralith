@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import AntModal from 'antd/es/modal'
+import { zTokens } from '../../styles/tokens'
 
 export interface ModalProps {
   open: boolean
@@ -17,6 +18,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
       footer={null}
       centered
       destroyOnClose
+      zIndex={zTokens.modal}
     >
       {children}
     </AntModal>

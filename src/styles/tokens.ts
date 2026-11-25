@@ -110,11 +110,15 @@ export const colorTokens = {
   warning: '#f59e0b',
 } as const
 
-// Z-Order Tokens (content < MiniPlayer < sheet < modal < toast)
+// Z-Order Tokens (content < drawerOverlay < drawer/sheet < video/miniPlayer < modal/popover < toast)
 export const zTokens = {
   content: 1,
+  drawerOverlay: 20,
+  drawer: 25,
+  sheet: 25,
+  video: 30,
   miniPlayer: 30,
-  sheet: 40,
+  popover: 50,
   modal: 50,
   toast: 60,
 } as const

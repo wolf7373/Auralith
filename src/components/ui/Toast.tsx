@@ -15,7 +15,7 @@ export function ToastContainer() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[104px] md:bottom-[96px] left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-1.5 pointer-events-none select-none max-w-[90vw]"
+      className="fixed bottom-[104px] md:bottom-[96px] left-1/2 -translate-x-1/2 z-[var(--z-toast,60)] flex flex-col items-center gap-1.5 pointer-events-none select-none max-w-[90vw]"
     >
       {toasts.map((t) => (
         <div

@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import type { Track } from '../../types'
 import { TrackArtwork } from '../player/TrackArtwork'
+import { usePlayerStore } from '../../stores/playerStore'
 
 interface DockMediaBoxProps {
   anchorRef: RefObject<HTMLDivElement | null>
@@ -15,6 +16,9 @@ export function DockMediaBox({
   isYouTube,
   currentTrack,
 }: DockMediaBoxProps) {
+  const errorMessage = usePlayerStore((s) => s.errorMessage)
+  const isEmbedBlocked = Boolean(errorMessage && /101|150|embed/i.test(errorMessage))
+
   return (
     <div className="p-3 flex-shrink-0">
       <div
@@ -45,6 +49,10 @@ export function DockMediaBox({
                 <span className="text-[11px] text-[var(--text-secondary)] mt-1">Select a song to start listening</span>
               </div>
             )}
+          </div>
+        ) : isEmbedBlocked ? (
+          <div data-testid="dock-embed-blocked" className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-[var(--bg-base)]/90 backdrop-blur-sm z-30 pointer-events-none select-none">
+            <span className="text-xs font-semibold text-rose-300">Embed blocked, audio chal raha hai</span>
           </div>
         ) : null}
       </div>

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { motion, useReducedMotion, type PanInfo } from 'framer-motion'
 import type { Track } from '../../types'
 import { useSettingsStore } from '../../stores/settingsStore'
+import { usePlayerStore } from '../../stores/playerStore'
 import { TrackArtwork } from '../player/TrackArtwork'
 import { SwipePeekArt } from './SwipePeekArt'
 
@@ -35,6 +36,7 @@ export function SwipeableMediaCard({
   const [exitX, setExitX] = useState<number | null>(null)
   const isReducedMotion = useReducedMotion()
   const swipeDirection = useSettingsStore((s) => s.swipeDirection)
+  const isEmbedBlocked = usePlayerStore((s) => s.isEmbedBlocked || Boolean(s.errorMessage && /101|150|embed/i.test(s.errorMessage)))
   const dragStartTimeRef = useRef(0)
 
   useEffect(() => {
@@ -107,21 +109,19 @@ export function SwipeableMediaCard({
         {isVideoMode && isYouTube ? (
           <div className="absolute inset-0 w-full h-full overflow-hidden flex items-center justify-center">
             {currentTrack?.thumbnailUrl && (
-              <img
-                src={currentTrack.thumbnailUrl}
-                alt=""
-                className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-125 pointer-events-none"
-              />
+              <img src={currentTrack.thumbnailUrl} alt="" className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-125 pointer-events-none" />
             )}
             <div id="video-nowplaying-anchor" className="absolute inset-0 w-full h-full pointer-events-none" />
             <div
               className="absolute inset-0 z-20 cursor-pointer touch-pan-y"
               aria-label="Video gesture overlay"
-              onClick={(e) => {
-                e.stopPropagation()
-                onTogglePlay()
-              }}
+              onClick={(e) => { e.stopPropagation(); onTogglePlay() }}
             />
+            {isEmbedBlocked && (
+              <div data-testid="embed-blocked-message" className="absolute top-4 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-rose-500/90 text-white text-xs font-semibold shadow-xl backdrop-blur-md flex items-center gap-1.5 pointer-events-none select-none">
+                <span>Embed blocked, audio chal raha hai</span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="w-full h-full relative overflow-hidden flex items-center justify-center pointer-events-none">

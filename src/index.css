@@ -33,8 +33,12 @@
   --blur-lg: 40px;
 
   --z-content: 1;
+  --z-drawer-overlay: 20;
+  --z-drawer: 25;
+  --z-sheet: 25;
+  --z-video: 30;
   --z-mini-player: 30;
-  --z-sheet: 40;
+  --z-popover: 50;
   --z-modal: 50;
   --z-toast: 60;
 
