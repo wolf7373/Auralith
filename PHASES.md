@@ -30,7 +30,7 @@
 | **Phase 5a.1** | Phase 5a Fixes & Performance Pass | APPROVED |
 | **Phase 5b** | Playback Controls (Shuffle, Repeat, Smart Previous, Queue Reorder/Remove, Sleep Timer) | APPROVED |
 | **Phase 6** | Library & Offline Vault (IndexedDB) | APPROVED |
-| **Phase 6.5** | Now Playing redesign | READY FOR REVIEW |
+| **Phase 6.5** | Now Playing redesign | APPROVED |
 | **Phase 6b** | Crossfade (sirf local audio) | NOT STARTED |
 | **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |
 | **Phase 8** | 3D Visualizer Studio (Three.js) | NOT STARTED |
@@ -146,6 +146,18 @@
 - [ ] Crossfade transition local audio files par smoothly chalta hai aur YouTube streams par disabled rehta hai.
 - [ ] Used storage aur estimated browser quota meter dikhta hai; quota full condition handled hai.
 - [ ] Offline vault se track delete karne par storage instantly free hoti hai.
+
+---
+
+### Phase 6.5 — Now Playing redesign
+*Scope:* Now Playing page + mobile drawer redesign, dock/now-playing video positioning, official video resolver (poora gaana pehle), lyrics (roman/script, video-version), swipe controls.
+*Approved:* 2026-11-25 — user manual check pass (laptop Chrome + phone). Report: `docs/phase-reports/PHASE_6_5_REPORT.md`. Limitations: `KNOWN_LIMITATIONS.md`.
+- [x] Now Playing page (desktop) aur drawer (mobile) naye design mein; swipe left = previous, right = next.
+- [x] Video pehli play par hi dikhta hai; first frame tak poster (track art), kaala box nahi (dock + now-playing, reload se pehle/baad).
+- [x] Mobile drawer khulte waqt video drawer ke saath slide karta hai; drawer scroll par video drawer ke bahar nahi dikhta.
+- [x] Official video hi chalta hai; chhota film-cut / "- Topic" art track official nahi maana jata, poora gaana chalta hai + "Official video nahi mila" note.
+- [x] Lyrics: official video ka title lyrics lookup/queue mein nahi jata; lambe video par "Video version" note + "Audio par chalao".
+- [x] tsc, lint (0 warnings), tests (242), build green; desktop + mobile state-rule runs 0 FAIL.
 
 ---
 
