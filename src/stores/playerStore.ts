@@ -213,6 +213,21 @@ export const usePlayerStore = create<PlayerState>()(
                 ...(meta.artist ? { artist: meta.artist } : {}),
               },
             })
+            // meta.artist is YouTube's own channel for the video now set on the track. Search instances list
+            // "- Topic" art tracks under the plain artist name, so the resolver can take one for the official
+            // video. It is still the full song: keep playing it, but mark "no official video" (chip) and remember
+            // that verdict for the next play. A video the user pasted is left alone.
+            if (current.resolvedFrom === 'official' && /\s-\s*topic$/i.test(meta.artist?.trim() || '')) {
+              import('../services/playback/videoResolver').then(({ getResolverOverride, setCacheEntry }) => {
+                if (getResolverOverride(current)?.mode === 'video') return
+                setCacheEntry(current.id || current.youtubeVideoId || '', null)
+                const now = get().currentTrack
+                if (now?.id === current.id && now.youtubeVideoId === current.youtubeVideoId && now.resolvedFrom === 'official') {
+                  logPlaybackEvent('resolve_end', { id: now.id, title: now.title }, `official pick ${now.youtubeVideoId} is a - Topic art track`)
+                  set({ currentTrack: { ...now, resolvedFrom: 'audio', officialVideoMissing: true, dockTier: undefined } })
+                }
+              }).catch(() => {})
+            }
           }
         },
 
@@ -379,12 +394,13 @@ export const usePlayerStore = create<PlayerState>()(
             audioVideoId: baseAudioId,
             youtubeVideoId: baseAudioId,
             resolvedFrom: 'audio',
+            officialVideoMissing: undefined,
           }
 
           if (track.resolvedFrom !== 'official') {
             try {
               logPlaybackEvent('resolve_start', { id: track.id, title: track.title }, 'official_video')
-              const { resolveOfficialVideo } = await import('../services/playback/videoResolver')
+              const { resolveOfficialVideo, getResolverOverride } = await import('../services/playback/videoResolver')
               const resolved = await withTimeout(resolveOfficialVideo(track), 6000, 'Timeout')
               if (genToken !== playTrackGeneration) return
 
@@ -394,12 +410,16 @@ export const usePlayerStore = create<PlayerState>()(
                   youtubeVideoId: resolved.videoId,
                   audioVideoId: baseAudioId,
                   resolvedFrom: 'official',
+                  officialVideoMissing: undefined,
                   dockTier: resolved.tier || 'A',
                 }
+              } else if (getResolverOverride(track)?.mode !== 'audio') {
+                targetTrack = { ...targetTrack, officialVideoMissing: true }
               }
               logPlaybackEvent('resolve_end', { id: targetTrack.id, title: targetTrack.title })
             } catch {
               if (genToken !== playTrackGeneration) return
+              targetTrack = { ...targetTrack, officialVideoMissing: true } // no official video in time
             }
           } else {
             targetTrack = track
@@ -543,6 +563,7 @@ export const usePlayerStore = create<PlayerState>()(
           ...current,
           youtubeVideoId: current.audioVideoId || current.youtubeVideoId,
           resolvedFrom: 'audio',
+          officialVideoMissing: undefined, // the user's choice, not a missing video: no chip
         }
         set({ currentTrack: updated, status: 'loading' })
         await playbackManager.playTrack(updated)

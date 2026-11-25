@@ -14,6 +14,8 @@ export interface Track {
   youtubeVideoId?: string
   audioVideoId?: string
   resolvedFrom?: 'official' | 'audio'
+  /** The resolver found no official video (or timed out), so the full-length audio upload plays. Not set when the user chose audio only. */
+  officialVideoMissing?: boolean
   dockTier?: 'A' | 'B' | 'C'
   channelVerified?: boolean
   thumbnailUrl?: string

@@ -3,6 +3,7 @@ import { usePlayerStore } from '../../stores/playerStore'
 import { useRepositionVideo } from '../../hooks/useRepositionVideo'
 import { AutoplayBlockedBanner } from './AutoplayBlockedBanner'
 import { VideoPoster } from './VideoPoster'
+import { NoOfficialVideoChip } from './NoOfficialVideoChip'
 
 interface VideoPositionControllerProps {
   isVideoMode: boolean
@@ -54,6 +55,7 @@ export function VideoPositionController({ isVideoMode }: VideoPositionController
   return (
     <>
       <VideoPoster active={isVisible && containerReady} />
+      <NoOfficialVideoChip active={isVisible && containerReady} />
       <AutoplayBlockedBanner />
     </>
   )

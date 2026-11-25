@@ -37,6 +37,9 @@ const OVERRIDES_STORAGE_KEY = 'again-gain-video-resolver-overrides'
 export const OFFICIAL_VIDEO_INDICATOR =
   /\b(official\s*(music\s*)?video|full\s*video\s*(song)?|video\s*song)\b/i
 
+/** A "no official video" verdict is retried after this long: search instances are flaky and give partial results. */
+const NEGATIVE_CACHE_TTL_MS = 6 * 60 * 60 * 1000
+
 export const TIER_B_FORBIDDEN_CHANNELS = [
   'lyrics',
   'lyrical',
@@ -359,6 +362,8 @@ export function evaluateCandidate(
     score += 30
   } else if (/\bfull\s*video\b/i.test(candidate.title)) {
     score += 25
+  } else if (/\bfull\s*song\b/i.test(candidate.title)) {
+    score += 20
   } else if (/\bvideo\s*song\b/i.test(candidate.title)) {
     score += 15
   }
@@ -427,7 +432,14 @@ export function scoreCandidate(
 }
 
 // In-memory caches
-const memCache = new Map<string, ResolvedOfficialVideo | null>()
+const memCache = new Map<string, ResolvedOfficialVideo>()
+/** cacheKey -> time a "no official video" verdict was stored (expires after NEGATIVE_CACHE_TTL_MS). */
+const negativeCache = new Map<string, number>()
+
+type StoredCacheValue = ResolvedOfficialVideo | 'none' | { none: number }
+const isNegativeEntry = (v: StoredCacheValue): v is { none: number } =>
+  typeof v === 'object' && v !== null && typeof (v as { none?: unknown }).none === 'number'
+const isFreshNegative = (storedAt: number) => Date.now() - storedAt < NEGATIVE_CACHE_TTL_MS
 const survivingCandidatesMap = new Map<string, ResolvedOfficialVideo[]>()
 const enrichmentCache = new Map<string, { channel: string; verified: boolean; duration: number }>()
 
@@ -466,39 +478,71 @@ export function setResolverOverride(track: Track, override: ResolverOverride | n
   }
 }
 
+/** Cached resolution: a video, null ("no official video", fresh), or undefined (resolve again). */
 function getCacheEntry(key: string): ResolvedOfficialVideo | null | undefined {
-  if (memCache.has(key)) return memCache.get(key)
+  const cached = memCache.get(key)
+  if (cached) return cached
+  const negativeAt = negativeCache.get(key)
+  if (negativeAt !== undefined && isFreshNegative(negativeAt)) return null
   if (typeof window === 'undefined' || !window.localStorage) return undefined
   try {
     const raw = window.localStorage.getItem(CACHE_STORAGE_KEY)
     if (!raw) return undefined
-    const parsed = JSON.parse(raw) as Record<string, ResolvedOfficialVideo | 'none'>
-    if (key in parsed) {
-      const val = parsed[key] === 'none' ? null : parsed[key]!
-      memCache.set(key, val)
-      return val
+    const val = (JSON.parse(raw) as Record<string, StoredCacheValue>)[key]
+    // Legacy 'none' has no timestamp (written even on network failure, under older gates): resolve again.
+    if (!val || val === 'none') return undefined
+    if (isNegativeEntry(val)) {
+      if (!isFreshNegative(val.none)) return undefined
+      negativeCache.set(key, val.none)
+      return null
     }
+    memCache.set(key, val)
+    return val
   } catch {
     // Ignore storage parse errors
   }
   return undefined
 }
 
-export function setCacheEntry(key: string, value: ResolvedOfficialVideo | null): void {
-  memCache.set(key, value)
+function writeStoredCache(update: (parsed: Record<string, StoredCacheValue>) => void): void {
   if (typeof window === 'undefined' || !window.localStorage) return
   try {
     const raw = window.localStorage.getItem(CACHE_STORAGE_KEY)
-    const parsed: Record<string, ResolvedOfficialVideo | 'none'> = raw ? JSON.parse(raw) : {}
-    parsed[key] = value ? value : 'none'
+    const parsed: Record<string, StoredCacheValue> = raw ? JSON.parse(raw) : {}
+    update(parsed)
     window.localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(parsed))
   } catch {
     // Ignore storage write errors
   }
 }
 
+/** Stores a resolution; null means "no official video" and is retried after NEGATIVE_CACHE_TTL_MS. */
+export function setCacheEntry(key: string, value: ResolvedOfficialVideo | null): void {
+  if (value) {
+    memCache.set(key, value)
+    negativeCache.delete(key)
+  } else {
+    memCache.delete(key)
+    negativeCache.set(key, Date.now())
+  }
+  const stored: StoredCacheValue = value ? value : { none: Date.now() }
+  writeStoredCache((parsed) => {
+    parsed[key] = stored
+  })
+}
+
+/** Forgets a resolution so the next play resolves again. */
+export function deleteCacheEntry(key: string): void {
+  memCache.delete(key)
+  negativeCache.delete(key)
+  writeStoredCache((parsed) => {
+    delete parsed[key]
+  })
+}
+
 export function clearResolverCache(): void {
   memCache.clear()
+  negativeCache.clear()
   survivingCandidatesMap.clear()
   enrichmentCache.clear()
   if (typeof window !== 'undefined' && window.localStorage) {
@@ -687,6 +731,8 @@ export async function resolveOfficialVideo(
       }
     }
     let candidates = Array.from(merged.values()).slice(0, 25)
+    // No search results at all means every instance failed or timed out, not "no official video": do not cache.
+    if (candidates.length === 0) return null
 
     // Channel Enrichment for candidates with missing/date-stripped channel
     const needsEnrichment = candidates
@@ -760,6 +806,8 @@ export async function resolveOfficialVideo(
         score += 30
       } else if (/\bfull\s*video\b/i.test(c.title)) {
         score += 25
+      } else if (/\bfull\s*song\b/i.test(c.title)) {
+        score += 20
       } else if (/\bvideo\s*song\b/i.test(c.title)) {
         score += 15
       }
@@ -838,7 +886,7 @@ export async function resolveOfficialVideo(
     setCacheEntry(cacheKey, null)
     return null
   } catch {
-    setCacheEntry(cacheKey, null)
+    // A failed lookup is not a verdict: the next play tries again.
     return null
   } finally {
     clearTimeout(timer)
@@ -881,7 +929,8 @@ export function setOverrideAudioOnly(track: Track): void {
 export function resetOverrideToAuto(track: Track): void {
   setResolverOverride(track, null)
   const key = track.id || track.youtubeVideoId || ''
-  if (key) setCacheEntry(key, null)
+  // Forget the cached choice so "auto" resolves again (a null entry would mean "no video" and force audio).
+  if (key) deleteCacheEntry(key)
 }
 
 export function prefetchOfficialVideo(track: Track): void {
