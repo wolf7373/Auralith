@@ -101,6 +101,85 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ---
 
+## Phase 6.5 — Fixed (Awaiting User Re-test)
+
+Phase 6.5 (Now Playing redesign) ke fixes. Status board par Phase 6.5 abhi READY FOR REVIEW hai; ye sab user re-test ke baad hi VERIFIED honge. Baaki limitations: `KNOWN_LIMITATIONS.md`.
+
+### BUG-024 — First play par video box khali / black (video nahi dikhta tha)
+- **Phase / Module:** Phase 6.5 / VideoPositionController
+- **Severity:** P1
+- **Status:** FIXED (commits ca149ee, 44c74fd)
+- **Kya Hua (Summary):** Pehli baar play karne par dock / now-playing ka video box khali rehta tha; reload ke baad hi video dikhta tha. Uske baad bhi first frame aane tak box black dikhta tha.
+- **Root Cause:** `YouTubeAdapter.ensurePlayer()` `#yt-player-container` ko iframe_api load hone ke baad (async) banata hai; `useRepositionVideo` ka effect usse pehle chal kar missing container par bail out kar deta tha aur dobara nahi chalta tha.
+- **Fix:** `useYtContainerReady` (MutationObserver) container aate hi reposition effect dobara chalata hai. Video poster (track art) mount se lekar current video id ke YT state 1 tak box ko cover karta hai, to black box nahi dikhta.
+- **Test Added:** `src/test/phase6_5.test.tsx`, `src/test/videoPoster.test.tsx`.
+
+### BUG-025 — Tests mein jest-dom matchers toot gaye ("Invalid Chai property")
+- **Phase / Module:** Phase 6.5 / vite.config.ts (test setup)
+- **Severity:** P2
+- **Status:** FIXED (commit 96af546)
+- **Root Cause:** `resolve.preserveSymlinks: true` (Windows par lower-case `c:\` se build ke liye zaroori) vitest mein Node se vitest/chai do baar load karwata tha; jest-dom galat `expect` ko extend karta tha.
+- **Fix:** `preserveSymlinks: !process.env.VITEST` — build ke liye on, vitest mein off.
+
+### BUG-026 — Film-cut (chhota) official video gaana kaat deta tha
+- **Phase / Module:** Phase 6.5 / Video Resolver
+- **Severity:** P2
+- **Status:** FIXED (commit 03339dd) — user decision: "poora gaana pehle"
+- **Kya Hua:** Player ki awaaz video se aati hai; film-cut video (e.g. Ruaan YRF "Full Song" 187s vs audio 258s) chune jaane par gaana adhoora chalta aur lyrics timing khisak jaati.
+- **Fix:** Duration gate 0.9x–1.3x of audio bina film-cut exception ke rakha; reject hone par full-length audio chalta hai aur chip "Official video nahi mila · poora gaana chal raha hai" dikhta hai. "No official video" verdict sirf tab 6h cache hota hai jab results aaye aur sab reject hue; failed/empty searches cache nahi hote.
+- **Test Added:** `src/test/videoResolverOfficial.test.ts`, `src/test/noOfficialVideoChip.test.tsx`.
+
+### BUG-027 — "- Topic" art track ko official video maan liya jata tha
+- **Phase / Module:** Phase 6.5 / Video Resolver
+- **Severity:** P3
+- **Status:** FIXED (commit 03339dd)
+- **Kya Hua:** Search instances "- Topic" art tracks ko plain artist name ke saath list karte hain (Main Tera Boyfriend: 3M-9ELwSYRo), to resolver unhe official video samajh leta tha (sirf poster wali video).
+- **Fix:** Jab YouTube chuni hui video ka channel "- Topic" bataye, wahi chalti rehti hai (poora gaana) lekin "no official video" mark aur cache hoti hai. Pasted videos ko nahi chhuta.
+- **Test Added:** `src/test/noOfficialVideoChip.test.tsx`.
+
+### BUG-028 — Mobile drawer khulte waqt ~0.75s video box khali
+- **Phase / Module:** Phase 6.5 / NowPlayingDrawer / useFollowAnchorAnimations
+- **Severity:** P2
+- **Status:** FIXED (commit f36f838)
+- **Root Cause:** Drawer CSS slide-up animation ke dauran anchor move hota tha par koi scroll/resize/mutation event nahi aata, to fixed video container peeche reh jata tha.
+- **Fix:** Anchor wale element par animationstart/transitionrun ke baad 1s tak har rAF par scroll event dispatch hota hai, to video drawer ke saath slide karta hai (protected `useRepositionVideo` unchanged).
+- **Test Added:** `src/test/followAnchorAnimations.test.tsx`.
+
+### BUG-029 — Dev par play ke baad video box ~7s der se aata tha
+- **Phase / Module:** Phase 6.5 / MainContentView (route loading)
+- **Severity:** P3
+- **Status:** FIXED (commit dfc6313)
+- **Root Cause:** Now-playing route ke modules ~30 in-flight video-search proxy requests ke peeche connection ka intezaar karte the (HTTP/1.1 par 6 per origin): play se video box tak 6.98s.
+- **Fix:** Route idle time par (`requestIdleCallback`) pehle hi load ho jata hai: 0.66–0.71s.
+
+### BUG-030 — Official video ka title lyrics lookup mein (video-version lyrics)
+- **Phase / Module:** Phase 6.5 / playerStore / lyricsStore
+- **Severity:** P2
+- **Status:** FIXED (commit f36f838)
+- **Kya Hua:** DARKHAAST official video (432s) audio (375s) se lambi hai; aur video ka title ("… Full Video Song | SHIVAAY") / channel (T-Series) gaane ki jagah likh diya jata tha, to LRCLIB galat title se search hota tha.
+- **Fix:** Official video chalte waqt playerStore title/artist/length nahi badalta. Synced lyrics video ke liye timed LRCLIB candidate (±8s) lete hain; warna lyrics header "Video version" + one-click "Audio par chalao" dikhata hai. Auto-switch default off.
+- **Test Added:** `src/test/videoVersionLyrics.test.tsx`.
+
+### BUG-031 — Mobile drawer scroll karne par video drawer ke top edge ke bahar
+- **Phase / Module:** Phase 6.5 / NowPlayingDrawer / useClipVideoToDrawer
+- **Severity:** P2
+- **Status:** FIXED (round 9)
+- **Kya Hua:** 390x844, drawer Video tab: drawer content 300px scroll hone par fixed video container 144px drawer ke header ke upar dikhta tha (container y=60, drawer visible area top 204).
+- **Fix:** `useClipVideoToDrawer` container par `clip-path: inset(...)` lagata hai — anchor ke clipping ancestors (drawer ke scroll areas) ke rect se, har scroll/resize/mutation par rAF mein. Playback nahi rukta (YT state 1, currentTime badhta raha). Drawer ke bahar (desktop dock / now-playing) clip-path nahi lagta. Protected `useRepositionVideo` unchanged.
+- **Test Added:** `src/test/clipVideoToDrawer.test.tsx`.
+- **Verified On:** 25-Nov-2026, Chrome CDP mobile emulation: scroll 0 / 120 / 300px par 0px bahar (pehle 300px par 144px). Desktop dock/now-playing regression: 0 FAIL, clip-path kabhi set nahi.
+
+### BUG-032 — Queue item mein official video ka title/channel
+- **Phase / Module:** Phase 6.5 / queueStore
+- **Severity:** P2
+- **Status:** FIXED (round 9)
+- **Kya Hua:** BUG-030 ka guard sirf playerStore mein tha; YouTubeAdapter queue item mein bhi video ka title/channel likhta tha, to next → previous se wapas aane par LRCLIB video ke title se search hota.
+- **Fix:** `queueStore.updateTrackMeta` mein wahi guard: us track ka current `resolvedFrom` 'official' ho to title/artist nahi badalte (queue aur originalQueue dono). Adapter unchanged.
+- **Test Added:** `src/test/queueTitleGuard.test.tsx`.
+- **Verified On:** 25-Nov-2026, Chrome CDP (preview build): DARKHAAST official → Next → lyrics cache clear + reload → Previous: queue item "DARKHAAST (feat. Sunidhi Chauhan & Arijit Singh)" / "Mithoon"; lyrics synced (LRCLIB, exact).
+
+---
+
 ## Fixed and Verified (Awaiting User Re-test)
 
 ### BUG-021 — Official video resolver may classify trusted re-uploaders as official (e.g. "David Dean Burkhart" for "Blinding Lights")

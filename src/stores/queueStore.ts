@@ -161,10 +161,15 @@ export const useQueueStore = create<QueueState>()(
 
       setCurrentIndex: (currentIndex) => set({ currentIndex }),
 
-      updateTrackMeta: (id, meta) =>
+      updateTrackMeta: (id, meta) => {
+        // Same guard as playerStore.updateTrackMeta: an official video's title and channel ("… Full Video Song |
+        // SHIVAAY", "T-Series") are not the song's. Keep the song's in the queue too, so playing it again
+        // (previous / history) searches LRCLIB with the song's title, not the video's.
+        const playing = usePlayerStore.getState().currentTrack
+        if (playing?.id === id && playing.resolvedFrom === 'official') return
         set((state) => {
           const updater = (t: Track) =>
-            t.id === id
+            t.id === id && t.resolvedFrom !== 'official'
               ? {
                   ...t,
                   ...(meta.title ? { title: meta.title } : {}),
@@ -175,7 +180,8 @@ export const useQueueStore = create<QueueState>()(
             queue: state.queue.map(updater),
             originalQueue: state.originalQueue.map(updater),
           }
-        }),
+        })
+      },
 
       updateTrackDuration: (id, duration) =>
         set((state) => {
