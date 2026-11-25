@@ -110,8 +110,8 @@ Phase 6.5 (Now Playing redesign) ke fixes. Status board par Phase 6.5 abhi READY
 - **Severity:** P1
 - **Status:** FIXED (commits ca149ee, 44c74fd)
 - **Kya Hua (Summary):** Pehli baar play karne par dock / now-playing ka video box khali rehta tha; reload ke baad hi video dikhta tha. Uske baad bhi first frame aane tak box black dikhta tha.
-- **Root Cause:** `YouTubeAdapter.ensurePlayer()` `#yt-player-container` ko iframe_api load hone ke baad (async) banata hai; `useRepositionVideo` ka effect usse pehle chal kar missing container par bail out kar deta tha aur dobara nahi chalta tha.
-- **Fix:** `useYtContainerReady` (MutationObserver) container aate hi reposition effect dobara chalata hai. Video poster (track art) mount se lekar current video id ke YT state 1 tak box ko cover karta hai, to black box nahi dikhta.
+- **Root Cause:** Khali / black box first frame se pehle ka tha (round 6 ka poster isi ka fix hai). Round 5 mein maana gaya tha ki `#yt-player-container` async banta hai aur reposition effect missing container par bail out karta hai — ye galat tha: `index.html` mein container static `<div id="yt-player-container">` hai, to adapter ka async create kabhi hota hi nahi (correction 6.5.1).
+- **Fix:** `useYtContainerReady` (MutationObserver) sirf safety guard hai: agar container kabhi baad mein aaye to reposition effect dobara chale. Asli fix: video poster (track art) mount se lekar current video id ke YT state 1 tak box ko cover karta hai, to black box nahi dikhta.
 - **Test Added:** `src/test/phase6_5.test.tsx`, `src/test/videoPoster.test.tsx`.
 
 ### BUG-025 — Tests mein jest-dom matchers toot gaye ("Invalid Chai property")
@@ -177,6 +177,15 @@ Phase 6.5 (Now Playing redesign) ke fixes. Status board par Phase 6.5 abhi READY
 - **Fix:** `queueStore.updateTrackMeta` mein wahi guard: us track ka current `resolvedFrom` 'official' ho to title/artist nahi badalte (queue aur originalQueue dono). Adapter unchanged.
 - **Test Added:** `src/test/queueTitleGuard.test.tsx`.
 - **Verified On:** 25-Nov-2026, Chrome CDP (preview build): DARKHAAST official → Next → lyrics cache clear + reload → Previous: queue item "DARKHAAST (feat. Sunidhi Chauhan & Arijit Singh)" / "Mithoon"; lyrics synced (LRCLIB, exact).
+
+### BUG-033 — Official video chhota (film cut) ho to video dekhne ka koi raasta nahi
+- **Phase / Module:** Phase 6.5 / Video Resolver / NoOfficialVideoChip
+- **Severity:** P2
+- **Status:** FIXED (6.5.1; user decision: default poora gaana, ek click se video, ek click se wapas)
+- **Kya Hua:** Ruaan (Tiger 3): YRF official "Full Song" 3:07 hai, gaana 4:18. BUG-026 ke baad sirf artwork wala audio chalta tha; video dekhne ka option nahi tha.
+- **Fix:** Resolver jo official video sirf length ki wajah se reject kare (baaki saare gates pass), use "no official video" verdict ke saath yaad rakhta hai. Note ab "Official video 3:07 ka hai · poora gaana chal raha hai" + **Video dekho** button dikhata hai; click se wo video chalta hai aur us gaane ke liye yaad rehta hai. Video chalte waqt note "Official video (3:07) · gaana chhota hai" + **Poora gaana** button: override hata kar (`resetOverrideToAuto`, permanent audio-only nahi) poora gaana chalta hai aur note + Video dekho wapas aata hai; lyrics "Video version" note ka "Audio par chalao" film cut par yahi karta hai. Mobile drawer: video ke upar wale button ka tap ab drawer band nahi karta (`Drawer` `onPointerDownOutside` `#yt-player-container` ko ignore karta hai). Override key queue track aur playing track dono ke liye ab ek hi hai (`audio:<id>`), purani `id:` key padhi jaati hai. Purane cache verdicts (cut field ke bina) dobara resolve hote hain.
+- **Test Added:** `src/test/officialVideoCut.test.tsx`, `src/test/officialVideoCutReturn.test.tsx` (Poora gaana, lyrics button, drawer tap, `id:` key migration).
+- **Verified On:** 25-Nov-2026, Chrome CDP (preview build): Ruaan → note + button → YRF OPazrdwYAm0 chala (YT state 1); lyrics synced + "Video version" note; reload ke baad Play par wahi video. 6.5.1: dock (1536x770), now-playing aur mobile drawer (390x844, touch) — Video dekho → YRF 186s → Poora gaana → Topic pZNYseeuV3g 258s, note + Video dekho wapas, override `{}`; reload ke baad bhi poora gaana. Purani `id:yt-pZNYseeuV3g` audio-only key localStorage mein: audio chala, note/button nahi.
 
 ---
 

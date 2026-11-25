@@ -1,15 +1,19 @@
 import { AlertCircle } from '../ui'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useLyricsStore } from '../../stores/lyricsStore'
+import { isPlayingOfficialCut } from '../../utils/officialVideoCut'
 
 export const VIDEO_VERSION_NOTICE_TEXT = 'Video version — lyrics timing alag ho sakti hai'
 export const AUDIO_SYNC_BUTTON_TEXT = 'Audio par chalao (lyrics sync)'
 
 /**
- * Lyrics-header chip while an official video more than 10s longer than the song's audio plays and LRCLIB has
- * no synced lyrics timed for the video: the lyrics shown are the audio's, so the video's intro shifts them.
+ * Lyrics-header chip while an official video more than 10s longer or shorter than the song's audio plays and
+ * LRCLIB has no synced lyrics timed for the video: the lyrics shown are the audio's, so the video's intro (or a
+ * film cut) shifts them.
  * One click plays the audio upload instead (setAudioOnlyForCurrentTrack), where the lyrics are in sync.
  * Nothing switches on its own unless "auto switch audio on mismatch" is turned on in settings (off by default).
+ * On a film cut the user chose with "Video dekho", the button plays the full song again (back to auto, as
+ * "Poora gaana" does), not a permanent audio-only choice.
  */
 export function VideoVersionLyricsNotice() {
   const notice = useLyricsStore((s) => s.videoVersionNotice && s.status === 'synced')
@@ -30,7 +34,10 @@ export function VideoVersionLyricsNotice() {
       </span>
       <button
         type="button"
-        onClick={() => void usePlayerStore.getState().setAudioOnlyForCurrentTrack()}
+        onClick={() => {
+          const player = usePlayerStore.getState()
+          void (isPlayingOfficialCut(player.currentTrack) ? player.playFullSongInsteadOfCut() : player.setAudioOnlyForCurrentTrack())
+        }}
         className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[10px] font-semibold cursor-pointer flex-shrink-0"
       >
         {AUDIO_SYNC_BUTTON_TEXT}

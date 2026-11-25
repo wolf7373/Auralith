@@ -50,6 +50,10 @@ export interface PlayerState {
   setAudioOnlyForCurrentTrack: () => Promise<void>
   resetCurrentTrackVideoOverride: () => Promise<void>
   setCustomVideoOverride: (videoId: string, title?: string, channel?: string) => Promise<void>
+  /** Plays the current track's shorter/longer official video (officialVideoCut) and remembers that choice. */
+  playOfficialVideoCut: () => Promise<void>
+  /** While an official film cut plays: drop the "Video dekho" choice and play the full song again (chip comes back). */
+  playFullSongInsteadOfCut: () => Promise<void>
 }
 
 let playTrackGeneration = 0
@@ -400,16 +404,19 @@ export const usePlayerStore = create<PlayerState>()(
             youtubeVideoId: baseAudioId,
             resolvedFrom: 'audio',
             officialVideoMissing: undefined,
+            officialVideoCut: undefined,
           }
 
           if (track.resolvedFrom !== 'official') {
             try {
               logPlaybackEvent('resolve_start', { id: track.id, title: track.title }, 'official_video')
-              const { resolveOfficialVideo, getResolverOverride } = await import('../services/playback/videoResolver')
+              const { resolveOfficialVideo, getResolverOverride, getOfficialVideoCut } = await import('../services/playback/videoResolver')
               const resolved = await withTimeout(resolveOfficialVideo(track), 6000, 'Timeout')
               if (genToken !== playTrackGeneration) return
 
               if (resolved) {
+                const override = getResolverOverride(track)
+                const cut = override?.mode === 'video' && override.videoId === resolved.videoId ? override.cut : undefined
                 targetTrack = {
                   ...track,
                   youtubeVideoId: resolved.videoId,
@@ -417,10 +424,13 @@ export const usePlayerStore = create<PlayerState>()(
                   audioDuration: track.audioDuration || track.duration || undefined,
                   resolvedFrom: 'official',
                   officialVideoMissing: undefined,
+                  officialVideoCut: cut
+                    ? { videoId: resolved.videoId, title: resolved.title, channel: resolved.channel, duration: cut.duration }
+                    : undefined,
                   dockTier: resolved.tier || 'A',
                 }
               } else if (getResolverOverride(track)?.mode !== 'audio') {
-                targetTrack = { ...targetTrack, officialVideoMissing: true }
+                targetTrack = { ...targetTrack, officialVideoMissing: true, officialVideoCut: getOfficialVideoCut(track) ?? undefined }
               }
               logPlaybackEvent('resolve_end', { id: targetTrack.id, title: targetTrack.title })
             } catch {
@@ -581,6 +591,41 @@ export const usePlayerStore = create<PlayerState>()(
         const { resetOverrideToAuto } = await import('../services/playback/videoResolver')
         resetOverrideToAuto(current)
         await get().playTrack(current)
+      },
+
+      playOfficialVideoCut: async () => {
+        const current = get().currentTrack
+        const cut = current?.officialVideoCut
+        if (!current || !cut) return
+        const { setResolverOverride } = await import('../services/playback/videoResolver')
+        setResolverOverride(current, {
+          mode: 'video', videoId: cut.videoId, title: cut.title, channel: cut.channel, tier: 'A', cut: { duration: cut.duration },
+        })
+        // playTrack resolves through the override: official video, with the song's length kept as audioDuration.
+        await get().playTrack({ ...current, officialVideoMissing: undefined, officialVideoCut: undefined })
+      },
+
+      playFullSongInsteadOfCut: async () => {
+        const current = get().currentTrack
+        const cut = current?.officialVideoCut
+        if (!current || !cut || current.resolvedFrom !== 'official' || current.youtubeVideoId !== cut.videoId) return
+        const audioId = current.audioVideoId || current.id.replace(/^yt-/, '')
+        // The song as the queue has it: its audio upload and its own length (the resolver's gates compare with it).
+        const song: Track = {
+          ...current,
+          youtubeVideoId: audioId,
+          duration: current.audioDuration || current.duration,
+          resolvedFrom: 'audio',
+          officialVideoMissing: undefined,
+          officialVideoCut: undefined,
+          dockTier: undefined,
+        }
+        const { resetOverrideToAuto, setCacheEntry } = await import('../services/playback/videoResolver')
+        resetOverrideToAuto(song) // no permanent audio-only choice: back to auto
+        // Auto's verdict for this song is known: no full-length official video, this cut. Keep it, so the chip and
+        // "Video dekho" come back without a new (flaky) search.
+        setCacheEntry(song.id || audioId, null, { videoId: cut.videoId, title: cut.title, channel: cut.channel, duration: cut.duration })
+        await get().playTrack(song)
       },
 
       setCustomVideoOverride: async (videoId: string, title?: string, channel?: string) => {

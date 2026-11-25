@@ -27,9 +27,28 @@ export interface CandidateItem {
   channelVerified?: boolean
 }
 
+/**
+ * An official video that passed every gate except duration (e.g. a film cut: Ruaan YRF "Full Song" 187s vs the
+ * song's 258s). Not played on its own (it would cut the song), but offered with one click ("Video dekho").
+ */
+export interface OfficialVideoCut {
+  videoId: string
+  title: string
+  channel: string
+  duration: number
+}
+
 export type ResolverOverride =
   | { mode: 'audio' }
-  | { mode: 'video'; videoId: string; title?: string; channel?: string; tier?: 'A' | 'B' | 'C' }
+  | {
+      mode: 'video'
+      videoId: string
+      title?: string
+      channel?: string
+      tier?: 'A' | 'B' | 'C'
+      /** Set by "Video dekho": this video is an official film cut of `duration`s ("Poora gaana" goes back). */
+      cut?: { duration: number }
+    }
 
 const CACHE_STORAGE_KEY = 'again-gain-video-resolver-cache'
 const OVERRIDES_STORAGE_KEY = 'again-gain-video-resolver-overrides'
@@ -436,15 +455,24 @@ const memCache = new Map<string, ResolvedOfficialVideo>()
 /** cacheKey -> time a "no official video" verdict was stored (expires after NEGATIVE_CACHE_TTL_MS). */
 const negativeCache = new Map<string, number>()
 
-type StoredCacheValue = ResolvedOfficialVideo | 'none' | { none: number }
+/** cacheKey -> the official video rejected only for its length, kept with the "no official video" verdict. */
+const cutCache = new Map<string, OfficialVideoCut>()
+
+type StoredCacheValue = ResolvedOfficialVideo | 'none' | { none: number; cut?: OfficialVideoCut | null }
 const isNegativeEntry = (v: StoredCacheValue): v is { none: number } =>
   typeof v === 'object' && v !== null && typeof (v as { none?: unknown }).none === 'number'
 const isFreshNegative = (storedAt: number) => Date.now() - storedAt < NEGATIVE_CACHE_TTL_MS
 const survivingCandidatesMap = new Map<string, ResolvedOfficialVideo[]>()
 const enrichmentCache = new Map<string, { channel: string; verified: boolean; duration: number }>()
 
+/**
+ * Key for a song's override and candidates: its audio upload. A queue/search track carries it as youtubeVideoId,
+ * the playing track (after resolving) as audioVideoId, so both give the same key and a choice made while playing
+ * ("Video dekho", "Use audio only") is found on the next play from the queue.
+ */
 export function getTrackResolverKey(track: Track): string {
-  if (track.audioVideoId) return `audio:${track.audioVideoId}`
+  const audioId = track.audioVideoId || (track.resolvedFrom !== 'official' ? track.youtubeVideoId : undefined)
+  if (audioId) return `audio:${audioId}`
   if (track.id) return `id:${track.id}`
   return `meta:${cleanTrackTitle(track.title)}::${cleanArtistName(track.artist)}`.toLowerCase()
 }
@@ -455,7 +483,8 @@ export function getResolverOverride(track: Track): ResolverOverride | null {
     const raw = window.localStorage.getItem(OVERRIDES_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Record<string, ResolverOverride>
-    return parsed[getTrackResolverKey(track)] || null
+    // Older builds keyed a track without audioVideoId by its id.
+    return parsed[getTrackResolverKey(track)] || (track.id ? parsed[`id:${track.id}`] : undefined) || null
   } catch {
     return null
   }
@@ -467,6 +496,7 @@ export function setResolverOverride(track: Track, override: ResolverOverride | n
     const raw = window.localStorage.getItem(OVERRIDES_STORAGE_KEY)
     const parsed: Record<string, ResolverOverride> = raw ? JSON.parse(raw) : {}
     const key = getTrackResolverKey(track)
+    if (track.id) delete parsed[`id:${track.id}`] // the older key, so it cannot shadow this choice
     if (override) {
       parsed[key] = override
     } else {
@@ -492,8 +522,10 @@ function getCacheEntry(key: string): ResolvedOfficialVideo | null | undefined {
     // Legacy 'none' has no timestamp (written even on network failure, under older gates): resolve again.
     if (!val || val === 'none') return undefined
     if (isNegativeEntry(val)) {
-      if (!isFreshNegative(val.none)) return undefined
+      // No `cut` field: stored before "Video dekho" existed, so a film cut may have been dropped. Resolve again.
+      if (!isFreshNegative(val.none) || !('cut' in val)) return undefined
       negativeCache.set(key, val.none)
+      if (val.cut) cutCache.set(key, val.cut)
       return null
     }
     memCache.set(key, val)
@@ -516,16 +548,21 @@ function writeStoredCache(update: (parsed: Record<string, StoredCacheValue>) => 
   }
 }
 
-/** Stores a resolution; null means "no official video" and is retried after NEGATIVE_CACHE_TTL_MS. */
-export function setCacheEntry(key: string, value: ResolvedOfficialVideo | null): void {
+/**
+ * Stores a resolution; null means "no official video" and is retried after NEGATIVE_CACHE_TTL_MS. With null, `cut`
+ * is an official video rejected only for its length, offered by the chip's "Video dekho".
+ */
+export function setCacheEntry(key: string, value: ResolvedOfficialVideo | null, cut?: OfficialVideoCut): void {
+  cutCache.delete(key)
   if (value) {
     memCache.set(key, value)
     negativeCache.delete(key)
   } else {
     memCache.delete(key)
     negativeCache.set(key, Date.now())
+    if (cut) cutCache.set(key, cut)
   }
-  const stored: StoredCacheValue = value ? value : { none: Date.now() }
+  const stored: StoredCacheValue = value ? value : { none: Date.now(), cut: cut ?? null }
   writeStoredCache((parsed) => {
     parsed[key] = stored
   })
@@ -535,6 +572,7 @@ export function setCacheEntry(key: string, value: ResolvedOfficialVideo | null):
 export function deleteCacheEntry(key: string): void {
   memCache.delete(key)
   negativeCache.delete(key)
+  cutCache.delete(key)
   writeStoredCache((parsed) => {
     delete parsed[key]
   })
@@ -543,12 +581,20 @@ export function deleteCacheEntry(key: string): void {
 export function clearResolverCache(): void {
   memCache.clear()
   negativeCache.clear()
+  cutCache.clear()
   survivingCandidatesMap.clear()
   enrichmentCache.clear()
   if (typeof window !== 'undefined' && window.localStorage) {
     window.localStorage.removeItem(CACHE_STORAGE_KEY)
     window.localStorage.removeItem(OVERRIDES_STORAGE_KEY)
   }
+}
+
+/** The official video rejected only for its length, for a track whose verdict is "no official video" (else null). */
+export function getOfficialVideoCut(track: Track): OfficialVideoCut | null {
+  const key = track.id || track.youtubeVideoId || ''
+  if (!key || getCacheEntry(key) !== null) return null
+  return cutCache.get(key) ?? null
 }
 
 export async function enrichCandidateChannel(
@@ -762,6 +808,7 @@ export async function resolveOfficialVideo(
     const tierACandidates: ResolvedOfficialVideo[] = []
     const tierBCandidates: ResolvedOfficialVideo[] = []
     const rejected: Array<{ title: string; channel: string; reason: string }> = []
+    let cut: (OfficialVideoCut & { trusted: boolean }) | null = null
 
     for (const c of candidates) {
       const baseAudioId =
@@ -790,6 +837,17 @@ export async function resolveOfficialVideo(
       const dg = checkDurationGate(track.duration, c.duration)
       if (!dg.pass) {
         rejected.push({ title: c.title, channel: c.channel, reason: dg.reason! })
+        // Remember the best official video that only its length kept out (trusted channel first, then closest).
+        const official =
+          checkArtistGate(track.artist, c.title, c.channel, track.title).pass &&
+          (checkTrustGate(c.channel, track.artist, c.channelVerified).pass || OFFICIAL_VIDEO_INDICATOR.test(c.title))
+        if (official) {
+          const trusted = checkTrustGate(c.channel, track.artist, c.channelVerified).pass
+          const closer = !cut || Math.abs(c.duration - track.duration) < Math.abs(cut.duration - track.duration)
+          if (!cut || (trusted && !cut.trusted) || (trusted === cut.trusted && closer)) {
+            cut = { videoId: c.videoId, title: c.title, channel: c.channel, duration: c.duration, trusted }
+          }
+        }
         continue
       }
 
@@ -883,7 +941,14 @@ export async function resolveOfficialVideo(
       return chosen
     }
 
-    setCacheEntry(cacheKey, null)
+    const chosenCut = cut as (OfficialVideoCut & { trusted: boolean }) | null
+    setCacheEntry(
+      cacheKey,
+      null,
+      chosenCut
+        ? { videoId: chosenCut.videoId, title: chosenCut.title, channel: chosenCut.channel, duration: chosenCut.duration }
+        : undefined
+    )
     return null
   } catch {
     // A failed lookup is not a verdict: the next play tries again.

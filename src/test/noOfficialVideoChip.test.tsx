@@ -172,7 +172,7 @@ describe('NoOfficialVideoChip: full song plays when no official video is found (
       act(() => usePlayerStore.getState().updateTrackMeta(mtb.id, { title: 'Main Tera Boyfriend', artist: 'Arijit Singh - Topic' }))
       await vi.waitFor(() => expect(chip()).toHaveTextContent(CHIP_TEXT))
       expect(usePlayerStore.getState().currentTrack).toMatchObject({ resolvedFrom: 'audio', officialVideoMissing: true, youtubeVideoId: '3M-9ELwSYRo' })
-      expect(JSON.parse(window.localStorage.getItem('again-gain-video-resolver-cache') ?? '{}')[mtb.id]).toEqual({ none: expect.any(Number) })
+      expect(JSON.parse(window.localStorage.getItem('again-gain-video-resolver-cache') ?? '{}')[mtb.id]).toEqual({ none: expect.any(Number), cut: null })
     })
 
     it('a video the user pasted is left alone even when it is a "- Topic" upload', async () => {

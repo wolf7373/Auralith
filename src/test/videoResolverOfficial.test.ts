@@ -92,7 +92,11 @@ describe('videoResolver: full-length gate, retryable no-video verdicts (round 7)
     const calls = rejectAll.mock.calls.length
     expect(await resolveOfficialVideo(ruaan)).toBeNull()
     expect(rejectAll.mock.calls.length).toBe(calls) // cached
-    expect(JSON.parse(window.localStorage.getItem(CACHE_KEY) ?? '{}')[ruaan.id]).toEqual({ none: Date.now() })
+    // Round 10: the YRF film cut is kept with the verdict, for the chip's "Video dekho" (officialVideoCut.test.tsx).
+    expect(JSON.parse(window.localStorage.getItem(CACHE_KEY) ?? '{}')[ruaan.id]).toEqual({
+      none: Date.now(),
+      cut: { videoId: 'YRFruaan187', title: yrfFilmCut.title, channel: 'YRF', duration: 187 },
+    })
 
     vi.setSystemTime(new Date('2026-11-25T16:00:01Z')) // 6h later
     vi.stubGlobal('fetch', okJson([fullLength]))
@@ -104,7 +108,7 @@ describe('videoResolver: full-length gate, retryable no-video verdicts (round 7)
   })
 
   it('reset to auto forgets the cached choice instead of forcing audio', async () => {
-    window.localStorage.setItem(CACHE_KEY, JSON.stringify({ [ruaan.id]: { none: Date.now() } }))
+    window.localStorage.setItem(CACHE_KEY, JSON.stringify({ [ruaan.id]: { none: Date.now(), cut: null } }))
     vi.stubGlobal('fetch', okJson([fullLength]))
     expect(await resolveOfficialVideo(ruaan)).toBeNull() // fresh "no video" verdict
     resetOverrideToAuto(ruaan)
