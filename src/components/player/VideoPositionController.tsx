@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useRepositionVideo } from '../../hooks/useRepositionVideo'
+import { useFollowAnchorAnimations } from '../../hooks/useFollowAnchorAnimations'
 import { AutoplayBlockedBanner } from './AutoplayBlockedBanner'
 import { VideoPoster } from './VideoPoster'
 import { NoOfficialVideoChip } from './NoOfficialVideoChip'
@@ -51,6 +52,7 @@ export function VideoPositionController({ isVideoMode }: VideoPositionController
   const containerReady = useYtContainerReady()
 
   useRepositionVideo(undefined, isVisible && containerReady)
+  useFollowAnchorAnimations(isVisible && containerReady)
 
   return (
     <>

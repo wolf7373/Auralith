@@ -107,11 +107,46 @@ describe('NoOfficialVideoChip: full song plays when no official video is found (
       const found = await playWith([{ videoId: 'YRFfull0256', title: 'Ruaan Full Song | Tiger 3', author: 'YRF', authorVerified: true, lengthSeconds: 256 }])
       expect(found?.resolvedFrom).toBe('official')
       expect(found?.officialVideoMissing).toBeUndefined()
+      expect(found?.audioDuration).toBe(258) // the song's length, kept while the video's replaces duration
 
       setOverrideAudioOnly(topic)
       const audioOnly = await playWith([])
       expect(audioOnly?.resolvedFrom).toBe('audio')
       expect(audioOnly?.officialVideoMissing).toBeUndefined()
+    })
+
+    // Round 8 timeout path: the search proxy never answers. The resolver aborts its own lookups at 3s; if a
+    // fetch ignores the abort, playTrack's 6s withTimeout gives up. Either way the full song plays with the chip.
+    describe('timeout', () => {
+      afterEach(() => vi.useRealTimers())
+
+      const playHeld = async (fetchImpl: (url: string, init?: RequestInit) => Promise<Response>, ms: number) => {
+        vi.useFakeTimers()
+        vi.stubGlobal('fetch', vi.fn(fetchImpl))
+        await act(async () => {
+          const playing = usePlayerStore.getState().playTrack(topic)
+          await vi.advanceTimersByTimeAsync(ms - 1)
+          expect(usePlayerStore.getState().currentTrack?.officialVideoMissing).toBeUndefined() // still resolving
+          await vi.advanceTimersByTimeAsync(1)
+          await playing
+        })
+        return usePlayerStore.getState().currentTrack
+      }
+
+      it('requests held past 6s and deaf to abort: withTimeout(6000) fires, audio plays, officialVideoMissing true', async () => {
+        const curr = await playHeld(() => new Promise<Response>(() => {}), 6000)
+        expect(curr).toMatchObject({ resolvedFrom: 'audio', youtubeVideoId: 'pZNYseeuV3g', officialVideoMissing: true })
+        expect(window.localStorage.getItem('again-gain-video-resolver-cache') ?? '').not.toContain(topic.id) // retried next play
+      })
+
+      it('held requests that honour the abort: the resolver gives up at 3s, same outcome', async () => {
+        const abortable = (_url: string, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+          })
+        const curr = await playHeld(abortable, 3000)
+        expect(curr).toMatchObject({ resolvedFrom: 'audio', youtubeVideoId: 'pZNYseeuV3g', officialVideoMissing: true })
+      })
     })
 
     // Main Tera Boyfriend, round 7 browser run: the instance listed 3M-9ELwSYRo as "Arijit Singh" (verified),

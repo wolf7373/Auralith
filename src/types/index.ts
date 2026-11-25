@@ -16,6 +16,8 @@ export interface Track {
   resolvedFrom?: 'official' | 'audio'
   /** The resolver found no official video (or timed out), so the full-length audio upload plays. Not set when the user chose audio only. */
   officialVideoMissing?: boolean
+  /** Length of the audio upload (the song) while an official video plays: `duration` then becomes the video's length. */
+  audioDuration?: number
   dockTier?: 'A' | 'B' | 'C'
   channelVerified?: boolean
   thumbnailUrl?: string

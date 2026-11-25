@@ -190,7 +190,8 @@ export const usePlayerStore = create<PlayerState>()(
           if (current && duration > 0 && Math.abs((current.duration || 0) - duration) > 1) {
             const updated = { ...current, duration }
             set({ currentTrack: updated })
-            useQueueStore.getState().updateTrackDuration(current.id, duration)
+            // An official video's length is not the song's: the queue keeps the audio length for the next play.
+            if (current.resolvedFrom !== 'official') useQueueStore.getState().updateTrackDuration(current.id, duration)
           }
           useLyricsStore.getState().updatePlayingDuration(duration)
         },
@@ -206,14 +207,18 @@ export const usePlayerStore = create<PlayerState>()(
         updateTrackMeta: (id, meta) => {
           const current = get().currentTrack
           if (current && current.id === id) {
-            set({
-              currentTrack: {
-                ...current,
-                ...(meta.title ? { title: meta.title } : {}),
-                ...(meta.artist ? { artist: meta.artist } : {}),
-              },
-            })
-            // meta.artist is YouTube's own channel for the video now set on the track. Search instances list
+            // An official video's title and channel ("… Full Video Song | SHIVAAY | …", "T-Series") are not the
+            // song's: keep the song's, which the lyrics lookup searches LRCLIB with.
+            if (current.resolvedFrom !== 'official') {
+              set({
+                currentTrack: {
+                  ...current,
+                  ...(meta.title ? { title: meta.title } : {}),
+                  ...(meta.artist ? { artist: meta.artist } : {}),
+                },
+              })
+            }
+            // meta.artist is YouTube's own channel for the video now playing. Search instances list
             // "- Topic" art tracks under the plain artist name, so the resolver can take one for the official
             // video. It is still the full song: keep playing it, but mark "no official video" (chip) and remember
             // that verdict for the next play. A video the user pasted is left alone.
@@ -409,6 +414,7 @@ export const usePlayerStore = create<PlayerState>()(
                   ...track,
                   youtubeVideoId: resolved.videoId,
                   audioVideoId: baseAudioId,
+                  audioDuration: track.audioDuration || track.duration || undefined,
                   resolvedFrom: 'official',
                   officialVideoMissing: undefined,
                   dockTier: resolved.tier || 'A',

@@ -8,6 +8,7 @@ import { LyricsHeaderBanner } from './LyricsHeaderBanner'
 import { LyricsSyncedList } from './LyricsSyncedList'
 import { SpotifyLyricsHeader } from './SpotifyLyricsHeader'
 import { LyricsModalsWrapper } from './LyricsModalsWrapper'
+import { VideoVersionLyricsNotice } from './VideoVersionLyricsNotice'
 
 interface LyricsViewProps {
   showHeader?: boolean
@@ -127,6 +128,7 @@ export function LyricsView({ showHeader = false, variant = 'standard', onToggleF
           onSwitchToAudio={() => void setAudioOnly()}
         />
       )}
+      <VideoVersionLyricsNotice />
       {renderContent()}
       <LyricsModalsWrapper
         currentTrack={currentTrack}

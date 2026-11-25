@@ -8,7 +8,8 @@ import {
   type LyricsSource,
   type LrclibResponse,
   fetchLyricsCandidatesPool,
-  pickBestCandidate,
+  pickLyricsForPlayback,
+  cachedLyricsNeedVideoNotice,
   parseLrc,
   fetchVideoCaptions,
   getPastedLyrics,
@@ -43,6 +44,10 @@ interface LyricsState {
   durationDiff: number
   captionsLabel?: string
   cachedCandidates: LrclibResponse[]
+  /** Duration (s) of the LRCLIB lyrics in use. */
+  lyricsDuration: number
+  /** Synced lyrics are timed for the audio while a longer official video plays (videoVersion rule, case b). */
+  videoVersionNotice: boolean
   scriptPreference: 'original' | 'roman'
   detectedScript: DetectedScript
 
@@ -186,6 +191,8 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
   source: 'lrclib',
   durationDiff: 0,
   cachedCandidates: [],
+  lyricsDuration: 0,
+  videoVersionNotice: false,
   scriptPreference: loadScriptPreference(),
   detectedScript: 'unknown',
 
@@ -207,6 +214,8 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
         source: 'lrclib',
         durationDiff: 0,
         cachedCandidates: [],
+        lyricsDuration: 0,
+        videoVersionNotice: false,
       })
       return
     }
@@ -235,6 +244,8 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
       source: 'lrclib',
       durationDiff: 0,
       cachedCandidates: [],
+      lyricsDuration: 0,
+      videoVersionNotice: false,
     })
 
     // 1. Check Pasted Lyrics
@@ -269,7 +280,14 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
       if (get().generationToken === token) {
         const textSample = cached.data.lines.map((l) => l.text).join(' ') || cached.data.plainText || `${track.title} ${track.artist}`
         const { pref, detectedScript } = computeScriptPreferenceForText(textSample)
+        const live = usePlayerStore.getState().currentTrack
+        const fromLrclib = (cached.data.source || 'lrclib') === 'lrclib'
         set({
+          lyricsDuration: cached.data.duration || 0,
+          videoVersionNotice:
+            live?.id === track.id &&
+            fromLrclib &&
+            cachedLyricsNeedVideoNotice(live, live.duration, cached.data.status === 'synced', cached.data.duration),
           status: cached.data.status,
           lines: cached.data.lines,
           plainText: cached.data.plainText || null,
@@ -301,18 +319,20 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
 
     // 4. Fetch LRCLIB candidate pool
     const candidates = await fetchLyricsCandidatesPool(track)
-    const effectiveDuration = playingDuration && playingDuration > 0 ? playingDuration : track.duration
+    // The player may know more by now: the video's real length (setDuration) and the song's audio length.
+    const live = usePlayerStore.getState().currentTrack
+    const liveTrack: Track = live?.id === track.id ? { ...live, title: track.title, artist: track.artist } : track
+    const effectiveDuration = playingDuration && playingDuration > 0 ? playingDuration : liveTrack.duration
 
     if (get().generationToken !== token || get().currentTrackId !== track.id) {
       return
     }
 
     if (candidates.length > 0) {
-      const { candidate, grade, durationDiff } = pickBestCandidate(
+      const { candidate, grade, durationDiff, videoVersionNotice } = pickLyricsForPlayback(
         candidates,
+        liveTrack,
         effectiveDuration,
-        track.title,
-        track.artist,
         get().scriptPreference === 'roman'
       )
 
@@ -365,12 +385,14 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
             source: 'lrclib',
             durationDiff,
             cachedCandidates: candidates,
+            lyricsDuration: candidate.duration || 0,
+            videoVersionNotice,
             scriptPreference: pref,
             detectedScript,
           })
 
-          if (grade === 'mismatch' && useSettingsStore.getState().autoSwitchAudioOnMismatch) {
-            if (track.resolvedFrom !== 'audio') {
+          if ((grade === 'mismatch' || videoVersionNotice) && useSettingsStore.getState().autoSwitchAudioOnMismatch) {
+            if (liveTrack.resolvedFrom !== 'audio') {
               void usePlayerStore.getState().setAudioOnlyForCurrentTrack()
             }
           }
@@ -417,6 +439,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
             durationDiff: 0,
             captionsLabel: captions.label,
             cachedCandidates: [],
+            videoVersionNotice: false,
             scriptPreference: pref,
             detectedScript,
           })
@@ -440,6 +463,8 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
         source: 'lrclib',
         durationDiff: 0,
         cachedCandidates: [],
+        lyricsDuration: 0,
+        videoVersionNotice: false,
       })
     }
   },
@@ -482,6 +507,7 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
           durationDiff: 0,
           captionsLabel: captions.label,
           cachedCandidates: [],
+          videoVersionNotice: false,
           scriptPreference: pref,
           detectedScript,
         })
@@ -497,17 +523,22 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
 
   updatePlayingDuration: (duration: number) => {
     const state = get()
-    if (duration <= 0 || !state.currentTrackId || state.cachedCandidates.length === 0) return
-    if (state.source !== 'lrclib') return
+    if (duration <= 0 || !state.currentTrackId || state.source !== 'lrclib') return
 
     const track = usePlayerStore.getState().currentTrack
     if (!track || track.id !== state.currentTrackId) return
 
-    const { candidate, grade, durationDiff } = pickBestCandidate(
+    if (state.cachedCandidates.length === 0) {
+      // Lyrics restored from the cache: no pool to re-pick from, only the video-version verdict changes.
+      const videoVersionNotice = cachedLyricsNeedVideoNotice(track, duration, state.status === 'synced', state.lyricsDuration)
+      if (videoVersionNotice !== state.videoVersionNotice) set({ videoVersionNotice })
+      return
+    }
+
+    const { candidate, grade, durationDiff, videoVersionNotice } = pickLyricsForPlayback(
       state.cachedCandidates,
+      track,
       duration,
-      track.title,
-      track.artist,
       state.scriptPreference === 'roman'
     )
 
@@ -540,9 +571,11 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
         grade,
         durationDiff,
         isApproximate: isApprox,
+        lyricsDuration: candidate.duration || 0,
+        videoVersionNotice,
       })
 
-      if (grade === 'mismatch' && useSettingsStore.getState().autoSwitchAudioOnMismatch) {
+      if ((grade === 'mismatch' || videoVersionNotice) && useSettingsStore.getState().autoSwitchAudioOnMismatch) {
         if (track.resolvedFrom !== 'audio') {
           void usePlayerStore.getState().setAudioOnlyForCurrentTrack()
         }
@@ -569,6 +602,8 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
       source: data.source || 'lrclib',
       durationDiff: data.durationDiff || 0,
       captionsLabel: data.captionsLabel,
+      lyricsDuration: data.duration || 0,
+      videoVersionNotice: false,
     })
   },
 
@@ -630,6 +665,8 @@ export const useLyricsStore = create<LyricsState>((set, get) => ({
       source: 'lrclib',
       durationDiff: 0,
       cachedCandidates: [],
+      lyricsDuration: 0,
+      videoVersionNotice: false,
     })
   },
 }))
