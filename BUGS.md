@@ -103,7 +103,7 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ## Phase 6.5 — Fixed (Awaiting User Re-test)
 
-Phase 6.5 (Now Playing redesign) ke fixes. Status board par Phase 6.5 abhi READY FOR REVIEW hai; ye sab user re-test ke baad hi VERIFIED honge. Baaki limitations: `KNOWN_LIMITATIONS.md`.
+Phase 6.5 (Now Playing redesign) ke fixes. Status board par Phase 6.5 APPROVED (2026-11-25) hai. Baaki limitations: `KNOWN_LIMITATIONS.md`.
 
 ### BUG-024 — First play par video box khali / black (video nahi dikhta tha)
 - **Phase / Module:** Phase 6.5 / VideoPositionController

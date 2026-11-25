@@ -31,6 +31,7 @@
 | **Phase 5b** | Playback Controls (Shuffle, Repeat, Smart Previous, Queue Reorder/Remove, Sleep Timer) | APPROVED |
 | **Phase 6** | Library & Offline Vault (IndexedDB) | APPROVED |
 | **Phase 6.5** | Now Playing redesign | APPROVED |
+| **Phase 6.5.1** | Video dekho | APPROVED |
 | **Phase 6b** | Crossfade (sirf local audio) | NOT STARTED |
 | **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |
 | **Phase 8** | 3D Visualizer Studio (Three.js) | NOT STARTED |
