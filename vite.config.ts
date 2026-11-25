@@ -52,7 +52,10 @@ const searchProxyOption = {
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    preserveSymlinks: true,
+    // Windows terminals can start in `c:\` (lower-case drive). vite build needs preserveSymlinks
+    // then (else html-inline-proxy misses harness.html: c:/ vs C:/), but under vitest it makes Node
+    // load vitest/chai twice and jest-dom extends the wrong `expect` ("Invalid Chai property").
+    preserveSymlinks: !process.env.VITEST,
   },
   optimizeDeps: {
     include: [
