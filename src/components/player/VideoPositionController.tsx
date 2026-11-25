@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useRepositionVideo } from '../../hooks/useRepositionVideo'
 import { AutoplayBlockedBanner } from './AutoplayBlockedBanner'
+import { VideoPoster } from './VideoPoster'
 
 interface VideoPositionControllerProps {
   isVideoMode: boolean
@@ -50,5 +51,10 @@ export function VideoPositionController({ isVideoMode }: VideoPositionController
 
   useRepositionVideo(undefined, isVisible && containerReady)
 
-  return <AutoplayBlockedBanner />
+  return (
+    <>
+      <VideoPoster active={isVisible && containerReady} />
+      <AutoplayBlockedBanner />
+    </>
+  )
 }
