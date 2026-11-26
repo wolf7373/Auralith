@@ -17,10 +17,14 @@ export async function queryInvidiousInstance(
   query: string,
   timeoutMs = 4000,
   mode: SearchMode = 'videos',
-  page = 1
+  page = 1,
+  signal?: AbortSignal
 ): Promise<RawTrackCandidate[]> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+  const onAbort = () => controller.abort()
+  if (signal?.aborted) controller.abort()
+  else signal?.addEventListener('abort', onAbort, { once: true })
 
   try {
     const typeParam = mode === 'videos' ? '&type=video' : ''
@@ -60,6 +64,7 @@ export async function queryInvidiousInstance(
       })
   } finally {
     clearTimeout(timeoutId)
+    signal?.removeEventListener('abort', onAbort)
   }
 }
 

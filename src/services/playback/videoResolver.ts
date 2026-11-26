@@ -1,5 +1,7 @@
 import type { Track } from '../../types'
 import { getSearchInstances } from '../search/instances'
+import { getEligibleInstances } from '../search/instanceHealth'
+import { raceInstancesInWaves } from '../search/instanceWaves'
 import { proxifyUrl } from '../search/proxyUrl'
 import { isValidVideoId, isTopicChannel, isDateString } from '../search/filter'
 import { computeRelevanceScore } from '../search/fuzzy'
@@ -464,6 +466,9 @@ const isNegativeEntry = (v: StoredCacheValue): v is { none: number } =>
 const isFreshNegative = (storedAt: number) => Date.now() - storedAt < NEGATIVE_CACHE_TTL_MS
 const survivingCandidatesMap = new Map<string, ResolvedOfficialVideo[]>()
 const enrichmentCache = new Map<string, { channel: string; verified: boolean; duration: number }>()
+/** Candidate lists per resolver query (non-empty answers only), so a replay or re-resolve asks no instance. */
+export const QUERY_CACHE_TTL_MS = 5 * 60 * 1000
+const queryCache = new Map<string, { at: number; items: CandidateItem[] }>()
 
 /**
  * Key for a song's override and candidates: its audio upload. A queue/search track carries it as youtubeVideoId,
@@ -584,6 +589,7 @@ export function clearResolverCache(): void {
   cutCache.clear()
   survivingCandidatesMap.clear()
   enrichmentCache.clear()
+  queryCache.clear()
   if (typeof window !== 'undefined' && window.localStorage) {
     window.localStorage.removeItem(CACHE_STORAGE_KEY)
     window.localStorage.removeItem(OVERRIDES_STORAGE_KEY)
@@ -615,15 +621,15 @@ export async function enrichCandidateChannel(
     }
   }
 
-  const instances = getSearchInstances()
-  const promises = instances.map(async (inst) => {
+  const instances = getEligibleInstances(getSearchInstances())
+  const askInstance = async (inst: (typeof instances)[number], waveSignal: AbortSignal) => {
     const endpoint =
       inst.type === 'piped'
         ? `${inst.url.replace(/\/$/, '')}/streams/${candidate.videoId}`
         : `${inst.url.replace(/\/$/, '')}/api/v1/videos/${candidate.videoId}?fields=author,authorVerified,lengthSeconds`
 
     const res = await fetch(proxifyUrl(endpoint), {
-      signal,
+      signal: waveSignal,
       headers: { Accept: 'application/json' },
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -644,10 +650,10 @@ export async function enrichCandidateChannel(
 
     if (!channel && duration <= 0) throw new Error('No data')
     return { channel, verified, duration }
-  })
+  }
 
   try {
-    const enriched = await Promise.any(promises)
+    const { value: enriched } = await raceInstancesInWaves(instances, askInstance, { signal, recordHealth: false })
     enrichmentCache.set(candidate.videoId, enriched)
     return {
       ...candidate,
@@ -664,15 +670,19 @@ async function fetchCandidatesForQuery(
   query: string,
   signal: AbortSignal
 ): Promise<CandidateItem[]> {
-  const instances = getSearchInstances()
-  const promises = instances.map(async (inst) => {
+  const cached = queryCache.get(query)
+  if (cached && Date.now() - cached.at < QUERY_CACHE_TTL_MS) return cached.items
+  if (cached) queryCache.delete(query)
+
+  const instances = getEligibleInstances(getSearchInstances())
+  const askInstance = async (inst: (typeof instances)[number], waveSignal: AbortSignal) => {
     const endpoint =
       inst.type === 'piped'
         ? `${inst.url.replace(/\/$/, '')}/search?q=${encodeURIComponent(query)}&filter=all`
         : `${inst.url.replace(/\/$/, '')}/api/v1/search?q=${encodeURIComponent(query)}&type=video`
 
     const res = await fetch(proxifyUrl(endpoint), {
-      signal,
+      signal: waveSignal,
       headers: { Accept: 'application/json' },
     })
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -683,7 +693,7 @@ async function fetchCandidatesForQuery(
         ? (data as { items: Array<Record<string, unknown>> }).items
         : []
 
-    return items
+    const candidates = items
       .map((item): CandidateItem | null => {
         const id =
           inst.type === 'piped'
@@ -709,13 +719,145 @@ async function fetchCandidatesForQuery(
         return { videoId: id, title, channel, duration, channelVerified }
       })
       .filter((c): c is CandidateItem => c !== null)
-  })
+    // An empty answer is not a valid one: the next instance gets a chance (health counts it as a failure).
+    if (candidates.length === 0) throw new Error(`Empty from ${inst.url}`)
+    return candidates
+  }
 
   try {
-    return await Promise.any(promises)
+    const { value } = await raceInstancesInWaves(instances, askInstance, { signal })
+    queryCache.set(query, { at: Date.now(), items: value })
+    return value
   } catch {
     return []
   }
+}
+
+interface CandidateVerdicts {
+  tierACandidates: ResolvedOfficialVideo[]
+  tierBCandidates: ResolvedOfficialVideo[]
+  rejected: Array<{ title: string; channel: string; reason: string }>
+  cut: (OfficialVideoCut & { trusted: boolean }) | null
+}
+
+/** Runs every gate on the candidates: Tier A / Tier B (best first), rejections, and the best length-only cut. */
+function evaluateCandidates(track: Track, candidates: CandidateItem[], cleanTitle: string): CandidateVerdicts {
+  const tierACandidates: ResolvedOfficialVideo[] = []
+  const tierBCandidates: ResolvedOfficialVideo[] = []
+  const rejected: Array<{ title: string; channel: string; reason: string }> = []
+  let cut: (OfficialVideoCut & { trusted: boolean }) | null = null
+
+  for (const c of candidates) {
+    const baseAudioId =
+      track.audioVideoId || track.youtubeVideoId || track.id.replace(/^yt-/, '')
+    if (c.videoId === baseAudioId) {
+      rejected.push({ title: c.title, channel: c.channel, reason: 'Same as original audio/Topic track' })
+      continue
+    }
+    if (isTopicChannel(c.channel)) {
+      rejected.push({ title: c.title, channel: c.channel, reason: 'Channel is - Topic (audio only)' })
+      continue
+    }
+
+    const tg = checkTitleGate(track.title, c.title)
+    if (!tg.pass) {
+      rejected.push({ title: c.title, channel: c.channel, reason: tg.reason! })
+      continue
+    }
+
+    const vg = checkVersionGuard(track.title, c.title)
+    if (!vg.pass) {
+      rejected.push({ title: c.title, channel: c.channel, reason: vg.reason! })
+      continue
+    }
+
+    const dg = checkDurationGate(track.duration, c.duration)
+    if (!dg.pass) {
+      rejected.push({ title: c.title, channel: c.channel, reason: dg.reason! })
+      // Remember the best official video that only its length kept out (trusted channel first, then closest).
+      const official =
+        checkArtistGate(track.artist, c.title, c.channel, track.title).pass &&
+        (checkTrustGate(c.channel, track.artist, c.channelVerified).pass || OFFICIAL_VIDEO_INDICATOR.test(c.title))
+      if (official) {
+        const trusted = checkTrustGate(c.channel, track.artist, c.channelVerified).pass
+        const closer = !cut || Math.abs(c.duration - track.duration) < Math.abs(cut.duration - track.duration)
+        if (!cut || (trusted && !cut.trusted) || (trusted === cut.trusted && closer)) {
+          cut = { videoId: c.videoId, title: c.title, channel: c.channel, duration: c.duration, trusted }
+        }
+      }
+      continue
+    }
+
+    const ag = checkArtistGate(track.artist, c.title, c.channel, track.title)
+    if (!ag.pass) {
+      rejected.push({ title: c.title, channel: c.channel, reason: ag.reason! })
+      continue
+    }
+
+    const tr = checkTrustGate(c.channel, track.artist, c.channelVerified)
+
+    let score = 0
+    if (OFFICIAL_VIDEO_INDICATOR.test(c.title)) {
+      score += 30
+    } else if (/\bfull\s*video\b/i.test(c.title)) {
+      score += 25
+    } else if (/\bfull\s*song\b/i.test(c.title)) {
+      score += 20
+    } else if (/\bvideo\s*song\b/i.test(c.title)) {
+      score += 15
+    }
+
+    if (isRecognizedLabelOrArtist(c.channel, '')) {
+      score += 20
+    }
+    if (c.channelVerified) {
+      score += 10
+    }
+
+    if (track.duration > 0 && c.duration > 0) {
+      const diffPct = Math.min(1, Math.abs(c.duration - track.duration) / track.duration)
+      score += Math.round((1 - diffPct) * 20)
+    }
+
+    const rel = computeRelevanceScore(
+      { title: c.title, artist: c.channel },
+      cleanTitle
+    )
+    score += Math.min(20, Math.round(rel / 5))
+
+    if (tr.pass) {
+      tierACandidates.push({
+        videoId: c.videoId,
+        title: c.title,
+        channel: c.channel,
+        duration: c.duration,
+        score,
+        tier: 'A',
+        channelVerified: c.channelVerified,
+      })
+    } else if (OFFICIAL_VIDEO_INDICATOR.test(c.title)) {
+      tierBCandidates.push({
+        videoId: c.videoId,
+        title: c.title,
+        channel: c.channel,
+        duration: c.duration,
+        score,
+        tier: 'B',
+        channelVerified: c.channelVerified,
+      })
+    } else {
+      rejected.push({
+        title: c.title,
+        channel: c.channel,
+        reason: tr.reason || 'Trust Gate failed without official video indicator',
+      })
+    }
+  }
+
+  tierACandidates.sort((a, b) => b.score - a.score)
+  tierBCandidates.sort((a, b) => b.score - a.score)
+
+  return { tierACandidates, tierBCandidates, rejected, cut }
 }
 
 export async function resolveOfficialVideo(
@@ -753,173 +895,60 @@ export async function resolveOfficialVideo(
   const query2 = `${cleanTitle} ${cleanArtist} full video song`.trim()
   const query3 = film ? `${cleanTitle} ${film} full video song`.trim() : null
 
+  // One budget for the whole lookup (as before): the queries share it, so a dead network still gives up at timeoutMs.
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
-
   try {
-    const queryPromises = [
-      fetchCandidatesForQuery(query1, controller.signal).catch(() => []),
-      fetchCandidatesForQuery(query2, controller.signal).catch(() => []),
-    ]
-    if (query3) {
-      queryPromises.push(fetchCandidatesForQuery(query3, controller.signal).catch(() => []))
-    }
-
-    const queryResults = await Promise.all(queryPromises)
-    clearTimeout(timer)
-
+    // One query at a time (each a wave of proxy calls): stop as soon as a candidate passes every gate. A film cut
+    // (length-only reject) is not a pass, so Ruaan still asks every query and keeps the closest trusted cut.
     const merged = new Map<string, CandidateItem>()
-    for (const resList of queryResults) {
-      for (const c of resList) {
-        if (!merged.has(c.videoId)) {
-          merged.set(c.videoId, c)
-        }
+    const enriched = new Set<string>()
+    let candidates: CandidateItem[] = []
+    let verdicts: CandidateVerdicts | null = null
+    for (const query of [query1, query2, query3]) {
+      if (!query || controller.signal.aborted) continue
+      const found = await fetchCandidatesForQuery(query, controller.signal)
+      for (const c of found) {
+        if (!merged.has(c.videoId)) merged.set(c.videoId, c)
       }
-    }
-    let candidates = Array.from(merged.values()).slice(0, 25)
-    // No search results at all means every instance failed or timed out, not "no official video": do not cache.
-    if (candidates.length === 0) return null
+      candidates = Array.from(merged.values()).slice(0, 25)
+      if (candidates.length === 0) continue
 
-    // Channel Enrichment for candidates with missing/date-stripped channel
-    const needsEnrichment = candidates
-      .filter(
-        (c) =>
-          (!c.channel || c.channel.trim() === '') &&
-          checkTitleGate(track.title, c.title).pass &&
-          checkVersionGuard(track.title, c.title).pass
-      )
-      .slice(0, 4)
-
-    if (needsEnrichment.length > 0) {
-      const enrichCtrl = new AbortController()
-      const enrichTimer = setTimeout(() => enrichCtrl.abort(), 1500)
-      try {
-        const enrichedList = await Promise.all(
-          needsEnrichment.map((c) => enrichCandidateChannel(c, enrichCtrl.signal))
+      // Channel enrichment for candidates with a missing/date-stripped channel (at most 4 per lookup)
+      const needsEnrichment = candidates
+        .filter(
+          (c) =>
+            !enriched.has(c.videoId) &&
+            (!c.channel || c.channel.trim() === '') &&
+            checkTitleGate(track.title, c.title).pass &&
+            checkVersionGuard(track.title, c.title).pass
         )
-        clearTimeout(enrichTimer)
-        const enrichMap = new Map(enrichedList.map((e) => [e.videoId, e]))
-        candidates = candidates.map((c) => enrichMap.get(c.videoId) || c)
-      } catch {
-        clearTimeout(enrichTimer)
-      }
-    }
-
-    const tierACandidates: ResolvedOfficialVideo[] = []
-    const tierBCandidates: ResolvedOfficialVideo[] = []
-    const rejected: Array<{ title: string; channel: string; reason: string }> = []
-    let cut: (OfficialVideoCut & { trusted: boolean }) | null = null
-
-    for (const c of candidates) {
-      const baseAudioId =
-        track.audioVideoId || track.youtubeVideoId || track.id.replace(/^yt-/, '')
-      if (c.videoId === baseAudioId) {
-        rejected.push({ title: c.title, channel: c.channel, reason: 'Same as original audio/Topic track' })
-        continue
-      }
-      if (isTopicChannel(c.channel)) {
-        rejected.push({ title: c.title, channel: c.channel, reason: 'Channel is - Topic (audio only)' })
-        continue
-      }
-
-      const tg = checkTitleGate(track.title, c.title)
-      if (!tg.pass) {
-        rejected.push({ title: c.title, channel: c.channel, reason: tg.reason! })
-        continue
-      }
-
-      const vg = checkVersionGuard(track.title, c.title)
-      if (!vg.pass) {
-        rejected.push({ title: c.title, channel: c.channel, reason: vg.reason! })
-        continue
-      }
-
-      const dg = checkDurationGate(track.duration, c.duration)
-      if (!dg.pass) {
-        rejected.push({ title: c.title, channel: c.channel, reason: dg.reason! })
-        // Remember the best official video that only its length kept out (trusted channel first, then closest).
-        const official =
-          checkArtistGate(track.artist, c.title, c.channel, track.title).pass &&
-          (checkTrustGate(c.channel, track.artist, c.channelVerified).pass || OFFICIAL_VIDEO_INDICATOR.test(c.title))
-        if (official) {
-          const trusted = checkTrustGate(c.channel, track.artist, c.channelVerified).pass
-          const closer = !cut || Math.abs(c.duration - track.duration) < Math.abs(cut.duration - track.duration)
-          if (!cut || (trusted && !cut.trusted) || (trusted === cut.trusted && closer)) {
-            cut = { videoId: c.videoId, title: c.title, channel: c.channel, duration: c.duration, trusted }
-          }
+        .slice(0, Math.max(0, 4 - enriched.size))
+      if (needsEnrichment.length > 0) {
+        needsEnrichment.forEach((c) => enriched.add(c.videoId))
+        const enrichCtrl = new AbortController()
+        const enrichTimer = setTimeout(() => enrichCtrl.abort(), 1500)
+        try {
+          const enrichedList = await Promise.all(
+            needsEnrichment.map((c) => enrichCandidateChannel(c, enrichCtrl.signal))
+          )
+          const enrichMap = new Map(enrichedList.map((e) => [e.videoId, e]))
+          for (const e of enrichedList) merged.set(e.videoId, e)
+          candidates = candidates.map((c) => enrichMap.get(c.videoId) || c)
+        } catch {
+          // enrichment is best effort
+        } finally {
+          clearTimeout(enrichTimer)
         }
-        continue
       }
 
-      const ag = checkArtistGate(track.artist, c.title, c.channel, track.title)
-      if (!ag.pass) {
-        rejected.push({ title: c.title, channel: c.channel, reason: ag.reason! })
-        continue
-      }
-
-      const tr = checkTrustGate(c.channel, track.artist, c.channelVerified)
-
-      let score = 0
-      if (OFFICIAL_VIDEO_INDICATOR.test(c.title)) {
-        score += 30
-      } else if (/\bfull\s*video\b/i.test(c.title)) {
-        score += 25
-      } else if (/\bfull\s*song\b/i.test(c.title)) {
-        score += 20
-      } else if (/\bvideo\s*song\b/i.test(c.title)) {
-        score += 15
-      }
-
-      if (isRecognizedLabelOrArtist(c.channel, '')) {
-        score += 20
-      }
-      if (c.channelVerified) {
-        score += 10
-      }
-
-      if (track.duration > 0 && c.duration > 0) {
-        const diffPct = Math.min(1, Math.abs(c.duration - track.duration) / track.duration)
-        score += Math.round((1 - diffPct) * 20)
-      }
-
-      const rel = computeRelevanceScore(
-        { title: c.title, artist: c.channel },
-        cleanTitle
-      )
-      score += Math.min(20, Math.round(rel / 5))
-
-      if (tr.pass) {
-        tierACandidates.push({
-          videoId: c.videoId,
-          title: c.title,
-          channel: c.channel,
-          duration: c.duration,
-          score,
-          tier: 'A',
-          channelVerified: c.channelVerified,
-        })
-      } else if (OFFICIAL_VIDEO_INDICATOR.test(c.title)) {
-        tierBCandidates.push({
-          videoId: c.videoId,
-          title: c.title,
-          channel: c.channel,
-          duration: c.duration,
-          score,
-          tier: 'B',
-          channelVerified: c.channelVerified,
-        })
-      } else {
-        rejected.push({
-          title: c.title,
-          channel: c.channel,
-          reason: tr.reason || 'Trust Gate failed without official video indicator',
-        })
-      }
+      verdicts = evaluateCandidates(track, candidates, cleanTitle)
+      if (verdicts.tierACandidates.length > 0 || verdicts.tierBCandidates.length > 0) break
     }
+    // No search results at all means every instance failed or timed out, not "no official video": do not cache.
+    if (!verdicts) return null
 
-    tierACandidates.sort((a, b) => b.score - a.score)
-    tierBCandidates.sort((a, b) => b.score - a.score)
-
+    const { tierACandidates, tierBCandidates, rejected, cut } = verdicts
     const allPassing = [...tierACandidates, ...tierBCandidates]
     survivingCandidatesMap.set(getTrackResolverKey(track), allPassing)
 

@@ -133,8 +133,10 @@ describe('NoOfficialVideoChip: full song plays when no official video is found (
         return usePlayerStore.getState().currentTrack
       }
 
-      it('requests held past 6s and deaf to abort: withTimeout(6000) fires, audio plays, officialVideoMissing true', async () => {
-        const curr = await playHeld(() => new Promise<Response>(() => {}), 6000)
+      // Fan-out waves: the resolver stops waiting on its own 3s abort even if a fetch ignores it (withTimeout(6000)
+      // stays as the outer guard), so the same outcome now arrives at 3s instead of 6s.
+      it('requests held and deaf to abort: the resolver still gives up at 3s, audio plays, officialVideoMissing true', async () => {
+        const curr = await playHeld(() => new Promise<Response>(() => {}), 3000)
         expect(curr).toMatchObject({ resolvedFrom: 'audio', youtubeVideoId: 'pZNYseeuV3g', officialVideoMissing: true })
         expect(window.localStorage.getItem('again-gain-video-resolver-cache') ?? '').not.toContain(topic.id) // retried next play
       })

@@ -1,9 +1,12 @@
 import { getSearchInstances } from './instances'
+import { getEligibleInstances } from './instanceHealth'
+import { raceInstancesInWaves } from './instanceWaves'
 import { proxifyUrl } from './proxyUrl'
 
 /**
  * Fetches search-as-you-type suggestions from active Piped/Invidious instances.
- * Returns at most maxResults (default 6) clean query strings.
+ * Returns at most maxResults (default 6) clean query strings. Health-sorted instances are asked in waves of 3
+ * (see raceInstancesInWaves); suggestion endpoints do not count toward search health.
  */
 export async function fetchSearchSuggestions(
   query: string,
@@ -13,8 +16,8 @@ export async function fetchSearchSuggestions(
   const trimmed = query.trim()
   if (!trimmed || trimmed.length < 2) return []
 
-  const instances = getSearchInstances()
-  const candidatePromises = instances.map(async (inst) => {
+  const instances = getEligibleInstances(getSearchInstances())
+  const askInstance = async (inst: (typeof instances)[number], waveSignal: AbortSignal): Promise<string[]> => {
     const endpoint =
       inst.type === 'piped'
         ? `${inst.url.replace(/\/$/, '')}/suggestions?query=${encodeURIComponent(trimmed)}`
@@ -22,7 +25,7 @@ export async function fetchSearchSuggestions(
 
     const controller = new AbortController()
     const onParentAbort = () => controller.abort()
-    if (signal) signal.addEventListener('abort', onParentAbort)
+    waveSignal.addEventListener('abort', onParentAbort)
     const timer = setTimeout(() => controller.abort(), 2000)
 
     try {
@@ -55,12 +58,12 @@ export async function fetchSearchSuggestions(
       throw new Error('Empty suggestions')
     } finally {
       clearTimeout(timer)
-      if (signal) signal.removeEventListener('abort', onParentAbort)
+      waveSignal.removeEventListener('abort', onParentAbort)
     }
-  })
+  }
 
   try {
-    const winner = await Promise.any(candidatePromises)
+    const { value: winner } = await raceInstancesInWaves(instances, askInstance, { signal, recordHealth: false })
     return winner.slice(0, maxResults)
   } catch {
     return []

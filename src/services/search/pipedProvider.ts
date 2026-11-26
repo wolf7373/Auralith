@@ -48,10 +48,14 @@ export async function queryPipedWithNextPage(
   instanceUrl: string,
   query: string,
   timeoutMs = 4000,
-  mode: SearchMode = 'songs'
+  mode: SearchMode = 'songs',
+  signal?: AbortSignal
 ): Promise<PipedQueryResult> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+  const onAbort = () => controller.abort()
+  if (signal?.aborted) controller.abort()
+  else signal?.addEventListener('abort', onAbort, { once: true })
 
   try {
     const filterParam = mode === 'videos' ? 'music_videos' : 'music_songs'
@@ -70,6 +74,7 @@ export async function queryPipedWithNextPage(
     return { candidates: mapPipedItems(items), nextpage }
   } finally {
     clearTimeout(timeoutId)
+    signal?.removeEventListener('abort', onAbort)
   }
 }
 

@@ -1,10 +1,8 @@
 import type { SearchResponse, SearchResult, SearchMode } from './types'
 import { getSearchInstances } from './instances'
-import {
-  getEligibleInstances,
-  recordInstanceSuccess,
-  recordInstanceFailure,
-} from './instanceHealth'
+import type { ProviderInstance } from './types'
+import { getEligibleInstances } from './instanceHealth'
+import { raceInstancesInWaves } from './instanceWaves'
 import { queryPipedWithNextPage, queryPipedNextPage } from './pipedProvider'
 import { queryInvidiousInstance } from './invidiousProvider'
 import { queryYouTubeDataApi } from './youtubeApiProvider'
@@ -16,57 +14,68 @@ import { normalizeQuery, rerankByRelevance } from './fuzzy'
 import { fetchSearchSuggestions } from './suggestionsService'
 import { isOnline } from '../network/onlineStatus'
 
-const searchCache = new Map<string, SearchResponse>()
+/** Same query (mode + normalized text) within 5 minutes: answered from memory, 0 proxy calls. */
+export const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000
+const searchCache = new Map<string, { at: number; response: SearchResponse }>()
 export const clearSearchCache = (): void => searchCache.clear()
+
+interface InstanceHit {
+  results: SearchResult[]
+  provider: string
+  providerType: 'piped' | 'invidious'
+  nextpage?: string
+  nextPageNumber?: number
+  instanceUrl: string
+}
 
 async function searchDirect(
   query: string,
   mode: SearchMode = 'songs',
   timeoutMs = 4000
 ): Promise<SearchResponse> {
+  // Health-sorted (fastest healthy first, tripped ones skipped); asked in staggered waves, not all at once.
   const instances = getEligibleInstances(getSearchInstances())
   const failedProviders: string[] = []
   const instanceErrors: Array<{ url: string; status?: number; message: string }> = []
 
-  const promises = instances.map(async (inst) => {
-    const startTime = Date.now()
-    try {
-      let candidates: RawTrackCandidate[]
-      let nextpage: string | undefined
-      if (inst.type === 'piped') {
-        const res = await queryPipedWithNextPage(inst.url, query, timeoutMs, mode)
-        candidates = res.candidates
-        nextpage = res.nextpage
-      } else {
-        candidates = await queryInvidiousInstance(inst.url, query, timeoutMs, mode, 1)
-      }
-      const filtered = filterAndDedupeResults(candidates, mode)
-      if (filtered.length > 0) {
-        recordInstanceSuccess(inst.url, Date.now() - startTime)
-        return {
-          results: filtered,
-          provider: `${inst.type} (${inst.url})`,
-          providerType: inst.type as 'piped' | 'invidious',
-          nextpage,
-          nextPageNumber: inst.type === 'invidious' ? 2 : undefined,
-          instanceUrl: inst.url,
-        }
-      }
-      recordInstanceFailure(inst.url)
-      throw new Error(`Empty from ${inst.url}`)
-    } catch (err) {
-      recordInstanceFailure(inst.url)
-      failedProviders.push(inst.url)
-      const message = err instanceof Error ? err.message : String(err)
-      const statusMatch = message.match(/HTTP\s+(\d+)/)
-      const status = statusMatch?.[1] ? parseInt(statusMatch[1], 10) : message.includes('Timeout') || message.includes('abort') ? 504 : 503
-      instanceErrors.push({ url: inst.url, status, message })
-      throw err
+  const recordError = (url: string, err: unknown) => {
+    failedProviders.push(url)
+    const message = err instanceof Error ? err.message : String(err)
+    const statusMatch = message.match(/HTTP\s+(\d+)/)
+    const status = statusMatch?.[1] ? parseInt(statusMatch[1], 10) : message.includes('Timeout') || message.includes('abort') ? 504 : 503
+    instanceErrors.push({ url, status, message })
+  }
+
+  const askInstanceOnce = async (inst: ProviderInstance, signal: AbortSignal): Promise<InstanceHit> => {
+    let candidates: RawTrackCandidate[]
+    let nextpage: string | undefined
+    if (inst.type === 'piped') {
+      const res = await queryPipedWithNextPage(inst.url, query, timeoutMs, mode, signal)
+      candidates = res.candidates
+      nextpage = res.nextpage
+    } else {
+      candidates = await queryInvidiousInstance(inst.url, query, timeoutMs, mode, 1, signal)
     }
-  })
+    const filtered = filterAndDedupeResults(candidates, mode)
+    if (filtered.length === 0) throw new Error(`Empty from ${inst.url}`)
+    return {
+      results: filtered,
+      provider: `${inst.type} (${inst.url})`,
+      providerType: inst.type as 'piped' | 'invidious',
+      nextpage,
+      nextPageNumber: inst.type === 'invidious' ? 2 : undefined,
+      instanceUrl: inst.url,
+    }
+  }
+
+  const askInstance = (inst: ProviderInstance, signal: AbortSignal): Promise<InstanceHit> =>
+    askInstanceOnce(inst, signal).catch((err: unknown) => {
+      if (!signal.aborted) recordError(inst.url, err) // a request we cancelled (another instance won) is no failure
+      throw err
+    })
 
   try {
-    const winner = await Promise.any(promises)
+    const { value: winner } = await raceInstancesInWaves(instances, askInstance)
     console.info(`[Search] Provider won race: ${winner.provider}`)
     const hasMore = (winner.providerType === 'piped' ? Boolean(winner.nextpage) : true) && winner.results.length >= 10
     return {
@@ -280,7 +289,9 @@ export async function executeSearch(
 
   const normalized = normalizeQuery(trimmed)
   const cacheKey = `${mode}:${normalized}`
-  if (searchCache.has(cacheKey)) return { ...searchCache.get(cacheKey)!, fromCache: true }
+  const cached = searchCache.get(cacheKey)
+  if (cached && Date.now() - cached.at < SEARCH_CACHE_TTL_MS) return { ...cached.response, fromCache: true }
+  if (cached) searchCache.delete(cacheKey)
 
   let response = await searchDirect(normalized, mode)
 
@@ -312,6 +323,6 @@ export async function executeSearch(
     response.errorType = 'not_found'
   }
 
-  searchCache.set(cacheKey, response)
+  searchCache.set(cacheKey, { at: Date.now(), response })
   return response
 }
