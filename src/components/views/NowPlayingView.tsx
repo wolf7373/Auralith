@@ -10,6 +10,7 @@ import { ArrowLeft } from '../ui'
 import { NowPlayingLeftColumn } from './NowPlayingLeftColumn'
 import { NowPlayingRightColumn } from './NowPlayingRightColumn'
 import { NowPlayingLyricsFocusView } from './NowPlayingLyricsFocusView'
+import { BackgroundPlaybackNote } from '../player/BackgroundPlaybackNote'
 
 const DEFAULT_COLOR = colorTokens.accentGlow
 
@@ -112,6 +113,7 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode
         <span className="text-xs font-bold tracking-wider uppercase text-[var(--text-muted)]">NOW PLAYING</span>
         <div className="w-16" />
       </div>
+      <BackgroundPlaybackNote className="flex-shrink-0" />
 
       <div className="grid grid-cols-1 lg:grid-cols-[45%_55%] gap-6 flex-1 min-h-0">
         <NowPlayingLeftColumn

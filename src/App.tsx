@@ -7,6 +7,7 @@ import { MiniPlayer } from './components/player/MiniPlayer'
 import { MobileNavBar } from './components/navigation/MobileNavBar'
 import { MobileHeader } from './components/navigation/MobileHeader'
 import { OfflineBanner } from './components/layout/OfflineBanner'
+import { AppLifecycle } from './components/layout/AppLifecycle'
 import { PlaybackErrorBanner } from './components/player/PlaybackErrorBanner'
 import { AmbientBackground } from './components/layout/AmbientBackground'
 import { MainContentView } from './components/views/MainContentView'
@@ -22,7 +23,7 @@ const NowPlayingDrawer = lazy(() =>
 
 export function App() {
   useHashSync()
-  const activeTab = useUIStore((s) => s.activeTab)
+  const isNowPlayingRoute = useUIStore((s) => s.activeTab) === 'now-playing'
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const [isVideoMode, setIsVideoMode] = useMobileVideoPreference()
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
@@ -32,8 +33,6 @@ export function App() {
     if (typeof window !== 'undefined' && window.innerWidth >= 768) navigateTo('now-playing')
     else setIsDrawerOpen(true)
   }
-
-  const isNowPlayingRoute = activeTab === 'now-playing'
 
   return (
     <AppConfigProvider>
@@ -65,6 +64,7 @@ export function App() {
 
         <MobileNavBar />
         <ToastContainer />
+        <AppLifecycle />
         {isDrawerOpen && (
           <Suspense fallback={null}>
             <NowPlayingDrawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen} isVideoMode={isVideoMode} onToggleVideoMode={toggleVideoMode} />

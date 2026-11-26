@@ -1,6 +1,6 @@
 import { useUIStore, type PerformanceTier } from '../../stores/uiStore'
 import { useSettingsStore } from '../../stores/settingsStore'
-import { AlertCircle } from '../ui'
+import { BackgroundPlaybackNote } from '../player/BackgroundPlaybackNote'
 import { SettingsVideoFallbackSection } from './SettingsVideoFallbackSection'
 import { SettingsSleepTimerSection } from './SettingsSleepTimerSection'
 import { SettingsLyricsSection } from './SettingsLyricsSection'
@@ -97,16 +97,8 @@ export function SettingsView() {
       {/* Video Fallback Mode */}
       <SettingsVideoFallbackSection />
 
-      {/* Playback Settings */}
-      <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Playback Engine</h2>
-        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2.5 text-amber-200 text-xs">
-          <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-          <p className="leading-relaxed">
-            <strong>Lock-Screen Playback:</strong> Chrome/Safari par screen lock hone par YouTube ruk sakta hai. Background playback ke liye Firefox/Brave ya local audio use karo.
-          </p>
-        </div>
-      </section>
+      {/* Lock-screen note: mobile Chrome/Safari with a YouTube track only, dismissable (Phase 9) */}
+      <BackgroundPlaybackNote />
 
       {/* Playback Debug Log */}
       <SettingsDebugLogSection />

@@ -35,7 +35,7 @@
 | **Phase 6b** | Crossfade (sirf local audio) | NOT STARTED |
 | **Phase 7** | Cross-Device Cloud Sync (Supabase RLS) | NOT STARTED |
 | **Phase 8** | 3D Visualizer Studio (Three.js) | NOT STARTED |
-| **Phase 9** | Mobile PWA & Lifecycle Optimization | NOT STARTED |
+| **Phase 9** | Mobile PWA & Lifecycle Optimization | READY FOR REVIEW |
 | **Phase 10** | End-to-End QA, Security & Release Readiness | NOT STARTED |
 | **Post-v1** | Recommendations Module (I) & Advanced Autoplay | BACKLOG (Phase 10 ke baad) |
 
@@ -189,6 +189,7 @@
 
 ### Phase 9 — Mobile PWA & Lifecycle Optimization
 *Scope:* Web App Manifest, Service Worker caching for app shell, MediaSession lock screen integration, touch targets audit.
+*Order note:* User decision: Phase 9 ko Phase 7/8 se pehle kiya (Phase 7 aur 8 abhi NOT STARTED). Real-device checklist: `docs/test-plans/PHASE_9_DEVICE_TEST.md`.
 - [ ] App Android (Chrome) aur iOS (Safari) par "Add to Home Screen" karke standalone PWA ki tarah open hoti hai.
 - [ ] Internet disconnect hone par PWA app shell aur cached vault bina blank screen ke load hota hai.
 - [ ] Lock screen aur notification shade par MediaSession controls (track title, artist, artwork, play/pause/prev/next) work karte hain.

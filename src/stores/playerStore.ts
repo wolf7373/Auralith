@@ -57,8 +57,23 @@ export interface PlayerState {
 }
 
 let playTrackGeneration = 0
+/** Bumped by every pause() (on-screen or lock-screen): a load watchdog armed before it must not resume or skip. */
+let userPauseGeneration = 0
 let watchdogTimerId: ReturnType<typeof setTimeout> | null = null
 let lastCountedTrackId: string | null = null
+
+/**
+ * The load watchdog fired while the tab was hidden: try play() once it is visible again, unless another track has
+ * started since (genToken) or the user paused meanwhile (pauseToken), e.g. from the lock screen.
+ */
+function resumeWhenVisible(genToken: number, pauseToken: number, resume: () => void) {
+  const onVisible = () => {
+    if (document.hidden) return
+    document.removeEventListener('visibilitychange', onVisible)
+    if (genToken === playTrackGeneration && pauseToken === userPauseGeneration) resume()
+  }
+  document.addEventListener('visibilitychange', onVisible)
+}
 
 function clearWatchdogTimer() {
   if (watchdogTimerId) {
@@ -285,17 +300,15 @@ export const usePlayerStore = create<PlayerState>()(
             // Start 8-second watchdog AFTER resolution
             clearWatchdogTimer()
             logPlaybackEvent('adapter_load', { id: track.id, title: track.title })
+            const pauseToken = userPauseGeneration
             watchdogTimerId = setTimeout(async () => {
               const s = get()
+              if (pauseToken !== userPauseGeneration) return // the user paused while it loaded: not a failure
               if (s.status !== 'playing') {
                 if (typeof document !== 'undefined' && document.hidden) {
-                  const onVisible = () => {
-                    if (!document.hidden) {
-                      document.removeEventListener('visibilitychange', onVisible)
-                      if (get().status !== 'playing') void get().play()
-                    }
-                  }
-                  document.addEventListener('visibilitychange', onVisible)
+                  resumeWhenVisible(genToken, pauseToken, () => {
+                    if (get().status !== 'playing') void get().play()
+                  })
                   return
                 }
                 const err = s.errorMessage || ''
@@ -448,17 +461,15 @@ export const usePlayerStore = create<PlayerState>()(
           clearWatchdogTimer()
           logPlaybackEvent('adapter_load', { id: targetTrack.id, title: targetTrack.title })
 
+          const pauseToken = userPauseGeneration
           watchdogTimerId = setTimeout(async () => {
             const s = get()
+            if (pauseToken !== userPauseGeneration) return // the user paused while it loaded: not a failure
             if (s.status !== 'playing') {
               if (typeof document !== 'undefined' && document.hidden) {
-                const onVisible = () => {
-                  if (!document.hidden) {
-                    document.removeEventListener('visibilitychange', onVisible)
-                    if (get().status !== 'playing') void get().play()
-                  }
-                }
-                document.addEventListener('visibilitychange', onVisible)
+                resumeWhenVisible(genToken, pauseToken, () => {
+                  if (get().status !== 'playing') void get().play()
+                })
                 return
               }
               const err = s.errorMessage || ''
@@ -522,6 +533,7 @@ export const usePlayerStore = create<PlayerState>()(
         },
 
         pause: () => {
+          userPauseGeneration++
           playbackManager.pause()
           set({ isPlaying: false, status: 'paused' })
           flushPlayerStorage()

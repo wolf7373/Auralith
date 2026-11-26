@@ -9,6 +9,7 @@ import { useUIStore } from './stores/uiStore'
 import { useSettingsStore } from './stores/settingsStore'
 import { useLibraryStore } from './stores/libraryStore'
 import { useLyricsStore } from './stores/lyricsStore'
+import { registerServiceWorker } from './pwa/serviceWorkerUpdate'
 
 if (typeof window !== 'undefined') {
   const exposed = {
@@ -34,6 +35,9 @@ createRoot(rootElement).render(
     <App />
   </StrictMode>
 )
+
+// Production build only (no-op in dev): app shell offline + "Naya version aaya" updates.
+registerServiceWorker()
 
 const scheduleIdle =
   typeof window !== 'undefined' && 'requestIdleCallback' in window

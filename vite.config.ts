@@ -1,5 +1,8 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { isAllowedProxyTarget } from './src/services/search/proxyAllowlist'
@@ -49,8 +52,48 @@ const searchProxyOption = {
   },
 }
 
+// Same-origin files in public/ that make up the installable shell (cached by the service worker with the assets).
+const PUBLIC_SHELL = [
+  '/manifest.webmanifest',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png',
+  '/icons/apple-touch-icon.png',
+]
+
+/**
+ * Production build only: emits dist/sw.js from the hand-written src/pwa/sw.template.js, stamped with this build's
+ * file list (app shell + hashed assets, harness excluded) and a version hash of everything it caches, so every
+ * deploy that changes a cached file gets a new cache name. AURALITH_BUILD_ID (optional) is mixed into the hash.
+ */
+function auralithServiceWorker(): Plugin {
+  return {
+    name: 'auralith-service-worker',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const files = Object.keys(bundle)
+        .filter((f) => !/(^|\/)harness[.-]/.test(f) && !f.endsWith('.map'))
+        .sort()
+      const template = readFileSync(fileURLToPath(new URL('./src/pwa/sw.template.js', import.meta.url)), 'utf8')
+      const precache = ['/index.html', ...files.filter((f) => f !== 'index.html').map((f) => `/${f}`), ...PUBLIC_SHELL]
+      const hash = createHash('sha256').update(template).update(process.env.AURALITH_BUILD_ID ?? '')
+      for (const f of files) {
+        const out = bundle[f]
+        hash.update(f).update(out.type === 'chunk' ? out.code : out.source)
+      }
+      for (const f of PUBLIC_SHELL) hash.update(readFileSync(fileURLToPath(new URL(`./public${f}`, import.meta.url))))
+      const version = hash.digest('hex').slice(0, 12)
+      const source = template
+        .replace("const SW_VERSION = 'dev'", `const SW_VERSION = '${version}'`)
+        .replace('/*__PRECACHE_URLS__*/ []', JSON.stringify(precache))
+      if (!source.includes(version) || source.includes('__PRECACHE_URLS__')) this.error('sw.template.js placeholders not found')
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), auralithServiceWorker()],
   resolve: {
     // Windows terminals can start in `c:\` (lower-case drive). vite build needs preserveSymlinks
     // then (else html-inline-proxy misses harness.html: c:/ vs C:/), but under vitest it makes Node

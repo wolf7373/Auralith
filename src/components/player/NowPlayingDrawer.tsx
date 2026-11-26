@@ -6,6 +6,7 @@ import { Seekbar } from './Seekbar'
 import { NowPlayingControls, type NowPlayingDrawerTab } from './NowPlayingControls'
 import { SwipeableMediaCard } from '../ui/SwipeableMediaCard'
 import { SwipeHintBanner } from '../ui/SwipeHintBanner'
+import { BackgroundPlaybackNote } from './BackgroundPlaybackNote'
 import { Drawer, Video, VideoOff, Heart, PressScale } from '../ui'
 
 const LyricsView = lazy(() => import('./LyricsView').then((m) => ({ default: m.LyricsView })))
@@ -52,6 +53,7 @@ export function NowPlayingDrawer({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <div className="flex flex-col items-center justify-between max-h-[88dvh] overflow-y-auto text-center max-w-md mx-auto select-none space-y-3 p-4 pb-[calc(env(safe-area-inset-bottom,16px)+16px)] relative">
+        <BackgroundPlaybackNote className="w-full text-left" />
         <div className="w-full flex items-center justify-between px-1 pt-1">
           <div className="text-left space-y-0.5">
             <p className="text-[10px] font-bold tracking-wider uppercase text-[var(--text-muted)]">
