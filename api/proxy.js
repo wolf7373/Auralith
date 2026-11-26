@@ -5,17 +5,24 @@
 
 import { isAllowedProxyTarget } from './_allowlist.js'
 
-// Simple in-memory rate limiter per IP: max 120 requests per minute
+// Best-effort in-memory rate limiter (per warm function instance): max 120 requests per minute per client IP
+// *per upstream host*. The client races every search instance in parallel (14 hosts, 2-3 queries per official
+// video lookup), so a single per-IP bucket hit 429 within one search + play and starved LRCLIB lyrics too.
+// Keyed per host, each upstream still gets at most 120/min from one IP.
 const rateLimitMap = new Map()
+const MAX_TRACKED_KEYS = 5000
 const RATE_LIMIT_WINDOW_MS = 60 * 1000
 const MAX_REQUESTS_PER_WINDOW = 120
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024 // 2 MB
 
-function checkRateLimit(ip) {
+function checkRateLimit(key) {
   const now = Date.now()
-  const record = rateLimitMap.get(ip)
+  const record = rateLimitMap.get(key)
   if (!record || now - record.startTime > RATE_LIMIT_WINDOW_MS) {
-    rateLimitMap.set(ip, { startTime: now, count: 1 })
+    if (rateLimitMap.size >= MAX_TRACKED_KEYS) {
+      for (const [k, r] of rateLimitMap) if (now - r.startTime > RATE_LIMIT_WINDOW_MS) rateLimitMap.delete(k)
+    }
+    rateLimitMap.set(key, { startTime: now, count: 1 })
     return true
   }
   if (record.count >= MAX_REQUESTS_PER_WINDOW) {
@@ -79,19 +86,6 @@ export default async function handler(req, res) {
     return
   }
 
-  // Best-effort rate limiting
-  const clientIp =
-    req.headers['x-forwarded-for']?.toString().split(',')[0]?.trim() ||
-    req.socket?.remoteAddress ||
-    '127.0.0.1'
-
-  if (!checkRateLimit(clientIp)) {
-    res.statusCode = 429
-    res.setHeader('Content-Type', 'application/json')
-    res.end(JSON.stringify({ error: 'Too Many Requests: Rate limit 120 req/min exceeded' }))
-    return
-  }
-
   const parsedUrl = new URL(req.url, 'http://localhost')
   const target = parsedUrl.searchParams.get('target')
 
@@ -106,6 +100,19 @@ export default async function handler(req, res) {
     res.statusCode = 403
     res.setHeader('Content-Type', 'application/json')
     res.end(JSON.stringify({ error: 'Target URL is not allowlisted' }))
+    return
+  }
+
+  // Best-effort rate limiting, per client IP and upstream host
+  const clientIp =
+    req.headers['x-forwarded-for']?.toString().split(',')[0]?.trim() ||
+    req.socket?.remoteAddress ||
+    '127.0.0.1'
+
+  if (!checkRateLimit(`${clientIp}|${new URL(target).hostname.toLowerCase()}`)) {
+    res.statusCode = 429
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ error: 'Too Many Requests: Rate limit 120 req/min per upstream exceeded' }))
     return
   }
 
