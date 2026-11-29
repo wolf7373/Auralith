@@ -16,7 +16,7 @@ export function MobileNavBar() {
 
   return (
     <nav
-      className="md:hidden h-16 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-lg flex items-center justify-around z-40 select-none flex-shrink-0"
+      className="md:hidden h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-lg flex items-center justify-around z-40 select-none flex-shrink-0"
       aria-label="Mobile Navigation"
     >
       {TABS.map(({ id, label, icon: Icon }) => {

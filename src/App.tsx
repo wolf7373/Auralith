@@ -36,7 +36,7 @@ export function App() {
 
   return (
     <AppConfigProvider>
-      <div className="flex flex-col h-screen w-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans antialiased relative">
+      <div className="flex flex-col h-dvh w-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans antialiased relative">
         <OfflineBanner />
         <PlaybackErrorBanner />
         <VideoPositionController isVideoMode={isVideoMode} />
