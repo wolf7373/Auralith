@@ -5,6 +5,7 @@ import { useSyncStore } from '../stores/syncStore'
 import { __resetSyncEngine, createPairingCode, joinWithCode, leaveSync, syncNow } from '../services/sync/syncEngine'
 import { diffLocal, itemsToLibrary, libraryToDrafts, applyNewer, stableJson, type ItemMap } from '../services/sync/syncItems'
 import { normalizeCode } from '../services/sync/pairingCode'
+import { REQUEST_TIMEOUT_MS } from '../services/sync/supabaseClient'
 import type { TrackSnapshot } from '../stores/libraryTypes'
 
 const snap = (id: string, title = id): TrackSnapshot => ({ id, title, artist: 'A', duration: 200, source: 'youtube', youtubeVideoId: id, createdAt: 1, updatedAt: 1 })
@@ -174,6 +175,29 @@ describe('Phase 7 sync between devices (fake backend)', () => {
     await syncNow()
     expect(useSyncStore.getState().status).toBe('synced')
     expect([...fake.rows.values()].some((r) => r.kind === 'playlist' && r.data.name === 'Later')).toBe(true)
+  })
+
+  it('a request that hangs times out: status Offline (not stuck on Syncing) and the next round works', async () => {
+    use(newDevice())
+    await createPairingCode()
+    await syncNow()
+    vi.useFakeTimers()
+    try {
+      fake.fetchMock.mockImplementationOnce((_input, init) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))
+      }))
+      lib().createPlaylist('Slow net')
+      const round = syncNow()
+      expect(useSyncStore.getState().status).toBe('syncing')
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1)
+      await round
+      expect(useSyncStore.getState().status).toBe('offline')
+    } finally {
+      vi.useRealTimers()
+    }
+    await syncNow()
+    expect(useSyncStore.getState().status).toBe('synced')
+    expect([...fake.rows.values()].some((r) => r.data.name === 'Slow net')).toBe(true)
   })
 
   it('leaving stops sync on this device and keeps its library', async () => {

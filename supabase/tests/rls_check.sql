@@ -1,5 +1,5 @@
 -- Phase 7 RLS / pairing check (SPEC G2, G3). Run in the Auralith project's SQL editor (as postgres) AFTER
--- migrations/0001_cloud_sync.sql. It creates 3 throwaway users (A, B paired; C unpaired), acts as each of them
+-- migrations 0001-0003. It creates 4 throwaway users (A, B, D paired; C unpaired), acts as each of them
 -- through the real `authenticated` / `anon` roles, records PASS/FAIL per check, deletes everything it made,
 -- and prints the result table. Every row must say ok = true.
 create temp table if not exists rls_results (n serial, step text, ok boolean, detail text);
@@ -11,7 +11,8 @@ declare
   ua uuid := gen_random_uuid();
   ub uuid := gen_random_uuid();
   uc uuid := gen_random_uuid();
-  ga uuid; gb uuid; gc uuid;
+  ud uuid := gen_random_uuid();
+  ga uuid; gb uuid; gc uuid; gd uuid;
   code text;
   cnt int;
   res uuid;
@@ -157,10 +158,50 @@ begin
     insert into rls_results (step, ok, detail) values ('anon cannot call functions', true, sqlerrm);
   end;
 
+  -- 0003: joining another group drops this device's old empty group; nobody can call the drop helper directly
+  perform set_config('role', admin_role, true);
+  insert into auth.users (id, aud, role, is_anonymous) values (ud, 'authenticated', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  gd := public.ensure_sync_group();
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  code := public.create_pairing_code();
+  perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);
+  res := public.redeem_pairing_code(code);
+  perform set_config('role', admin_role, true);
+  select count(*) into cnt from public.sync_groups where id = gd;
+  insert into rls_results (step, ok, detail) values ('join drops own old empty group', res = ga and cnt = 0, cnt::text);
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.drop_group_if_empty(ga);
+    perform set_config('role', admin_role, true);
+    insert into rls_results (step, ok, detail) values ('drop helper not callable', false, 'call allowed');
+  exception when insufficient_privilege then
+    insert into rls_results (step, ok, detail) values ('drop helper not callable', true, sqlerrm);
+  end;
+
+  -- 0003: group survives while one member is left, is deleted with its items when the last one leaves
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  perform public.leave_sync_group();
+  perform set_config('request.jwt.claims', json_build_object('sub', ub, 'role', 'authenticated')::text, true);
+  perform public.leave_sync_group();
+  perform set_config('role', admin_role, true);
+  select count(*) into cnt from public.sync_groups where id = ga;
+  insert into rls_results (step, ok, detail) values ('group kept while a member is left', cnt = 1, cnt::text);
+  perform set_config('request.jwt.claims', json_build_object('sub', ud, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  perform public.leave_sync_group();
+  perform set_config('role', admin_role, true);
+  select count(*) into cnt from public.library_items where group_id = ga;
+  select count(*) + cnt into cnt from public.sync_groups where id = ga;
+  insert into rls_results (step, ok, detail) values ('last leave deletes group + items', cnt = 0, cnt::text);
+
   -- clean up everything this script made
   perform set_config('role', admin_role, true);
-  delete from auth.users where id in (ua, ub, uc);
-  delete from public.sync_groups where id in (ga, gc);
+  delete from auth.users where id in (ua, ub, uc, ud);
+  delete from public.sync_groups where id in (ga, gc, gd);
 end $$;
 
 select step, ok, detail from rls_results order by n;

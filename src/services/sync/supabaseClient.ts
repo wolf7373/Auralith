@@ -70,8 +70,25 @@ function toSession(body: { access_token: string; refresh_token: string; expires_
   }
 }
 
+export const REQUEST_TIMEOUT_MS = 15_000
+
+/** fetch with a time limit. A stuck request (weak mobile signal) would otherwise keep sync "Syncing…" forever and
+ * block every later round; on timeout it fails like a network error (TypeError), so the engine shows Offline. */
+async function timedFetch(input: string, init: RequestInit): Promise<Response> {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS)
+  try {
+    return await fetch(input, { ...init, signal: ctrl.signal })
+  } catch (err) {
+    if (ctrl.signal.aborted) throw new TypeError('Request timed out')
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function authCall(cfg: SyncConfig, path: string, body: unknown): Promise<Session> {
-  const res = await fetch(`${cfg.url}/auth/v1/${path}`, {
+  const res = await timedFetch(`${cfg.url}/auth/v1/${path}`, {
     method: 'POST',
     headers: { apikey: cfg.anonKey, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -106,7 +123,7 @@ export function getSession(cfg: SyncConfig): Promise<Session> {
 
 async function authedFetch(cfg: SyncConfig, path: string, init: RequestInit = {}): Promise<Response> {
   const session = await getSession(cfg)
-  const res = await fetch(`${cfg.url}${path}`, {
+  const res = await timedFetch(`${cfg.url}${path}`, {
     ...init,
     headers: {
       apikey: cfg.anonKey,
