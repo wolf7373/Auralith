@@ -1,4 +1,4 @@
-# KNOWN_LIMITATIONS.md — Known Limitations (Phase 6.5, Phase 9)
+# KNOWN_LIMITATIONS.md — Known Limitations (Phase 6.5, Phase 7, Phase 9)
 
 These are limitations we know about and have not fixed. They are not bugs with a known fix; fixed bugs are in `BUGS.md`.
 
@@ -32,3 +32,10 @@ These are limitations we know about and have not fixed. They are not bugs with a
 - **Chrome workaround (user test, 2026-11-29, no log captured):** Chrome ⋮ menu → "Desktop site" on. Going to the background still pauses the song once, but pressing ▶ in the media notification resumes it, and it then keeps playing on screen lock. Without Desktop site, ▶ on the lock screen did not help. The installed app (home-screen PWA) also stopped, both in the background and on lock. The in-app note now gives this tip.
 - **Keep-alive (user decision, 2026-11-29):** the user asked for it after seeing the results above, so the earlier Phase 9 rule is overridden. `useBackgroundKeepAlive` runs a near-silent looping `<audio>` anchor plus a screen wake lock while music plays. If a YouTube song stops while the page is hidden and the user did not pause it, the hook sends `play()` again (max 3 tries per hidden spell, then it gives up and stops the anchor). Local audio is never auto-resumed (an OS pause such as headphones unplugged or a call must stick). The anchor and wake lock stop on pause, end of queue, error and idle. Caveat: Vynora already uses the same tricks, and its YouTube songs still stop on lock in Chrome; only its direct-URL tracks keep playing (e.g. Kesariya). **UNVERIFIED on the phone** whether this helps in Chrome, with or without Desktop site.
 - **UNVERIFIED:** Lock-screen MediaSession controls on the https link; iPhone/Safari; Firefox mobile in this round.
+
+## 6. Cloud sync has no login: the device is the identity (Phase 7)
+- **Kya hai:** There are no accounts. Each device signs in to Supabase as an anonymous user (its refresh token is in localStorage, key `auralith-sync-session-v1`). Devices share a library only after one shows an `XXXX-XXXX` code and the other enters it. An unpaired device sees nothing of another group (RLS, `supabase/tests/rls_check.sql`, 20/20 on the live project).
+- **Synced:** playlists (with their song lists) and liked songs. **Not synced:** what is playing now, queue, history, play counts, local file audio (only the names).
+- **Asar:** If one device's browser data is cleared, that device leaves the group; pair it again from a device that is still paired, and the library comes back. If every paired device's browser data is cleared, the synced copy cannot be reached any more (no login to recover it). The last device to leave deletes the group and its data from the server.
+- **User decision (2026-11-29):** keep code pairing for now; email login (magic link) may come later.
+- **Also:** requests take about 0.3–1.8 s (Supabase region Seoul); a request that hangs is dropped after 15 s and the pill shows Offline.

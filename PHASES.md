@@ -164,6 +164,7 @@
 
 ### Phase 7 — Cross-Device Cloud Sync (Supabase RLS)
 *Scope:* Supabase database schema, Row Level Security (RLS) policies, device pairing token handshake (8-character alphanumeric excluding 0/O/1/I, format XXXX-XXXX, 10-min expiry, rate-limited attempts limit, hashed token), conflict resolution.
+*Evidence so far (2026-11-29, laptop only):* Supabase project "Auralith" (`koukkvfzevdoexjtmnyg`), migrations 0001–0003 applied. `supabase/tests/rls_check.sql` on the live project: 20/20 ok (wrong, expired and used codes rejected; 6th wrong try throttled; unpaired user sees 0 items; anon blocked). Live API script: 11/11. Two separate headless Chrome profiles on the Vercel build: pair by code → both show both playlists and the liked song, pill "Synced" (11/11). No `service_role`/secret key in `dist/`. Simultaneous edits and offline are covered by `src/test/phase7Sync.test.ts` against a fake backend only. **UNVERIFIED:** real phone + PC pairing (REG-03), simultaneous edits on the live backend. No login by user decision: `KNOWN_LIMITATIONS.md` §6.
 - [ ] Supabase RLS policies SQL test script ke through independent run hokar verify hoti hain (sirf UI ke bharose nahi).
 - [ ] Phone aur PC par 8-character code (XXXX-XXXX) enter karke pair kiya: dono par same playlists aur liked songs load hue.
 - [ ] Expired code (10+ mins) aur wrong code reject hota hai; repeated wrong attempts temporarily throttle hote hain (attempts limit).
