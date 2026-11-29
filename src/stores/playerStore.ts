@@ -59,6 +59,8 @@ export interface PlayerState {
 let playTrackGeneration = 0
 /** Bumped by every pause() (on-screen or lock-screen): a load watchdog armed before it must not resume or skip. */
 let userPauseGeneration = 0
+/** Changes on every user pause (on-screen or lock screen): lets the background keep-alive tell a user pause from a browser pause. */
+export const getUserPauseGeneration = () => userPauseGeneration
 let watchdogTimerId: ReturnType<typeof setTimeout> | null = null
 let lastCountedTrackId: string | null = null
 
