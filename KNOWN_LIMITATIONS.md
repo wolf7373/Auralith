@@ -29,5 +29,6 @@ These are limitations we know about and have not fixed. They are not bugs with a
   - Chrome, Vercel https link (normal tab), own Library MP3: **kept playing** on lock (user report; no log captured from that run).
 - **Asar:** On Chrome mobile, YouTube songs pause when the screen locks. The app shows a one-time note on mobile Chrome/Safari when a YouTube track plays (`BackgroundPlaybackNote`).
 - **Workaround:** For YouTube in the background, use Brave (or Firefox) on the phone. Local files play in the background in Chrome too.
+- **Chrome workaround (user test, 2026-11-29, no log captured):** Chrome ⋮ menu → "Desktop site" on. Going to the background still pauses the song once, but pressing ▶ in the media notification resumes it, and it then keeps playing on screen lock. Without Desktop site, ▶ on the lock screen did not help. The installed app (home-screen PWA) also stopped, both in the background and on lock. The in-app note now gives this tip.
 - **Not done on purpose:** No silent-audio loop, wake-lock or dummy `<audio>` keep-alive (Phase 9 rule). Vynora uses those tricks, and even so its YouTube songs stop on lock in Chrome. Only its direct-URL tracks keep playing (e.g. Kesariya).
 - **UNVERIFIED:** Lock-screen MediaSession controls on the https link; iPhone/Safari; Firefox mobile in this round.
