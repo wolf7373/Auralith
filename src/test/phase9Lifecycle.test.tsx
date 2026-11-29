@@ -204,6 +204,20 @@ describe('Phase 9 service worker updates (page side)', () => {
     expect(reload).toHaveBeenCalledTimes(1)
   })
 
+  it('a worker already installing when register() resolves still shows the toast once installed', () => {
+    const worker = fakeWorker()
+    const reg = Object.assign(new EventTarget(), { waiting: null, installing: worker })
+    const sw = Object.assign(new EventTarget(), { controller: {} })
+    watchRegistration(reg as unknown as ServiceWorkerRegistration, sw as unknown as ServiceWorkerContainer)
+    expect(isUpdateReady()).toBe(false)
+    worker.state = 'installed'
+    worker.dispatchEvent(new Event('statechange'))
+    expect(isUpdateReady()).toBe(true)
+    worker.state = 'redundant' // gone again: clears the shared waiting state for the next test
+    worker.dispatchEvent(new Event('statechange'))
+    expect(isUpdateReady()).toBe(false)
+  })
+
   it('no lockup: the waiting worker gone, or never taking over, still reloads', () => {
     vi.useFakeTimers()
     const reload = vi.fn()

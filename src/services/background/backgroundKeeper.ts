@@ -35,8 +35,12 @@ interface WakeLockSentinelLike {
 
 let anchor: HTMLAudioElement | null = null
 let wakeLock: WakeLockSentinelLike | null = null
+let wantLock = false // false after stopKeepAlive(): a lock granted later is released at once
+let requesting = false // one request in flight at a time (loading → playing fires start twice)
 
 export function startKeepAlive(): void {
+  wantLock = true
+  void acquireWakeLock()
   if (typeof Audio === 'undefined' || typeof URL.createObjectURL !== 'function') return
   try {
     if (!anchor) {
@@ -49,10 +53,10 @@ export function startKeepAlive(): void {
   } catch {
     // media not supported here (tests, old browsers)
   }
-  void acquireWakeLock()
 }
 
 export function stopKeepAlive(): void {
+  wantLock = false
   if (anchor && !anchor.paused) anchor.pause()
   void releaseWakeLock()
 }
@@ -63,11 +67,16 @@ export function isKeepAliveRunning(): boolean {
 
 async function acquireWakeLock(): Promise<void> {
   const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<WakeLockSentinelLike> } }
-  if (!nav.wakeLock || document.hidden || (wakeLock && !wakeLock.released)) return
+  if (!nav.wakeLock || document.hidden || requesting || (wakeLock && !wakeLock.released)) return
+  requesting = true
   try {
-    wakeLock = await nav.wakeLock.request('screen')
+    const lock = await nav.wakeLock.request('screen')
+    if (wantLock) wakeLock = lock
+    else await lock.release().catch(() => {}) // stopped while the request was in flight
   } catch {
-    wakeLock = null // denied (battery saver, not visible): ignore
+    // denied (battery saver, not visible): ignore
+  } finally {
+    requesting = false
   }
 }
 

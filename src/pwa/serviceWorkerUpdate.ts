@@ -26,14 +26,15 @@ export function subscribeUpdateReady(listener: Listener): () => void {
 
 /** Only a worker waiting behind an active one is an update (the very first install activates on its own). */
 export function watchRegistration(reg: ServiceWorkerRegistration, sw: ServiceWorkerContainer): void {
-  if (reg.waiting && sw.controller) setWaiting(reg.waiting)
-  reg.addEventListener('updatefound', () => {
-    const installing = reg.installing
+  const track = (installing: ServiceWorker | null) => {
     installing?.addEventListener('statechange', () => {
       if (installing.state === 'installed' && sw.controller) setWaiting(installing)
       if (installing.state === 'redundant' && waitingWorker === installing) setWaiting(null)
     })
-  })
+  }
+  if (reg.waiting && sw.controller) setWaiting(reg.waiting)
+  track(reg.installing) // already installing when register() resolved: updatefound has fired before we listened
+  reg.addEventListener('updatefound', () => track(reg.installing))
   // This tab asked for the update: the new worker now controls it, load the new version.
   sw.addEventListener('controllerchange', () => {
     if (reloadRequested) window.location.reload()

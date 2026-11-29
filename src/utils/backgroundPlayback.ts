@@ -1,7 +1,8 @@
 /**
  * SPEC (Phase 1.5 device results): on mobile Chrome/Safari the YouTube iframe pauses when the screen locks; on
- * Brave and Firefox mobile it keeps playing; local audio files always do. No workaround is attempted (no silent
- * audio loop, no wake lock): the user is told once instead.
+ * Brave and Firefox mobile it keeps playing; local audio files always do. The user is told once (this note).
+ * Since 2026-11-29 (user decision) useBackgroundKeepAlive also runs a silent anchor + wake lock and resumes a
+ * YouTube song the browser paused while hidden; Chrome may still stop it.
  */
 export interface BrowserInfo {
   userAgent: string

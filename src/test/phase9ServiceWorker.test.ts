@@ -43,6 +43,10 @@ function loadWorker(version = 'v2') {
   const caches = {
     open: vi.fn(async (name: string) => open(name)),
     keys: async () => [...store.keys()],
+    match: async (req: string | { url: string }) => {
+      for (const c of store.values()) if (c.has(keyOf(req))) return c.get(keyOf(req))
+      return undefined
+    },
     delete: vi.fn(async (name: string) => store.delete(name)),
   }
   const fetchMock = vi.fn(async (req: { url: string }) => new FakeResponse(`network ${req.url}`))
@@ -139,12 +143,23 @@ describe('Phase 9 service worker: install, activate, update', () => {
     expect([...w.store.get('auralith-shell-abc123def456')!.keys()]).toEqual(PRECACHE)
   })
 
-  it('activate deletes older auralith caches only, then claims the open pages', async () => {
-    const w = loadWorker('v2')
-    for (const name of ['auralith-shell-v1', 'auralith-shell-v2', 'some-other-cache']) await w.caches.open(name)
+  it('activate keeps the current and the newest previous auralith cache, deletes older ones, then claims the pages', async () => {
+    const w = loadWorker('v3')
+    for (const name of ['auralith-shell-v1', 'some-other-cache', 'auralith-shell-v2', 'auralith-shell-v3']) await w.caches.open(name)
     await waitUntil(w, 'activate')
-    expect([...w.store.keys()].sort()).toEqual(['auralith-shell-v2', 'some-other-cache'])
+    expect([...w.store.keys()].sort()).toEqual(['auralith-shell-v2', 'auralith-shell-v3', 'some-other-cache'])
     expect(w.self.clients.claim).toHaveBeenCalled()
+  })
+
+  it('a tab still on the old build gets its old lazy chunk from the kept old cache (gone from the server)', async () => {
+    const w = loadWorker('v3')
+    const old = await w.caches.open('auralith-shell-v2')
+    await old.put({ url: `${ORIGIN}/assets/NowPlayingDrawer-old111.js` }, new FakeResponse('old chunk'))
+    await waitUntil(w, 'install')
+    await waitUntil(w, 'activate')
+    w.fetchMock.mockClear()
+    expect(await dispatchFetch(w, '/assets/NowPlayingDrawer-old111.js')).toMatchObject({ body: 'old chunk' })
+    expect(w.fetchMock).not.toHaveBeenCalled()
   })
 
   it('waits for the page: skipWaiting only on the SKIP_WAITING message (the toast click), never on install', async () => {

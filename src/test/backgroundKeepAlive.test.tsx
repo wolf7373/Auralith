@@ -60,6 +60,44 @@ describe('background keep-alive (user decision 2026-11-29)', () => {
     expect(play).toHaveBeenCalledTimes(3)
   })
 
+  it('end of queue (ended) stops the anchor and wake lock', () => {
+    render(<Host />)
+    act(() => usePlayerStore.setState({ status: 'playing' }))
+    act(() => usePlayerStore.setState({ status: 'ended', isPlaying: false }))
+    expect(keeper.stop).toHaveBeenCalled()
+  })
+
+  it('local audio paused by the OS while hidden (headphones out, a call) is not resumed', () => {
+    usePlayerStore.setState({ currentTrack: { ...track, id: 'local-1', sourceType: 'local', youtubeVideoId: undefined } })
+    render(<Host />)
+    act(() => usePlayerStore.setState({ status: 'playing' }))
+    setHidden(true)
+    act(() => usePlayerStore.setState({ status: 'paused', isPlaying: false }))
+    act(() => vi.advanceTimersByTime(5000))
+    expect(play).not.toHaveBeenCalled()
+    expect(keeper.stop).toHaveBeenCalled()
+  })
+
+  it('the 3-try cap holds across play/pause fights while hidden; gives up and stops the anchor; resets when visible', () => {
+    render(<Host />)
+    act(() => usePlayerStore.setState({ status: 'playing' }))
+    setHidden(true)
+    for (let i = 0; i < 5; i++) {
+      act(() => usePlayerStore.setState({ status: 'paused', isPlaying: false })) // browser pause
+      act(() => usePlayerStore.setState({ status: 'playing', isPlaying: true })) // resume works briefly
+    }
+    act(() => usePlayerStore.setState({ status: 'paused', isPlaying: false }))
+    act(() => vi.advanceTimersByTime(10000))
+    expect(play).toHaveBeenCalledTimes(3)
+    expect(keeper.stop).toHaveBeenCalled()
+
+    setHidden(false) // back on screen: a later hidden spell gets 3 new tries
+    act(() => usePlayerStore.setState({ status: 'playing' }))
+    setHidden(true)
+    act(() => usePlayerStore.setState({ status: 'paused', isPlaying: false }))
+    expect(play).toHaveBeenCalledTimes(4)
+  })
+
   it('does not resume a pause that happens while visible', () => {
     render(<Host />)
     act(() => usePlayerStore.setState({ status: 'playing' }))

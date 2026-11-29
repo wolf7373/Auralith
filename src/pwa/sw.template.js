@@ -34,20 +34,26 @@ function offlineShellResponse() {
 }
 
 async function networkFirstNavigation(request) {
+  let timer
   try {
     return await Promise.race([
       fetch(request),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('navigation timeout')), NAV_TIMEOUT_MS)),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('navigation timeout')), NAV_TIMEOUT_MS)
+      }),
     ])
   } catch {
     const cache = await caches.open(CACHE_NAME)
     return (await cache.match(SHELL_URL)) || offlineShellResponse()
+  } finally {
+    clearTimeout(timer)
   }
 }
 
+/** Looks in every cache: a tab still running the previous version finds its old hashed chunks in the kept old cache. */
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE_NAME)
-  const hit = await cache.match(request)
+  const hit = await caches.match(request)
   if (hit) return hit
   const response = await fetch(request)
   if (response.ok && new URL(request.url).pathname.startsWith('/assets/')) await cache.put(request, response.clone())
@@ -60,11 +66,18 @@ self.addEventListener('install', (event) => {
   )
 })
 
+/**
+ * Keeps the newest previous version's cache too: other open tabs (not reloaded by the toast) still run the old
+ * build, and its lazy chunks are no longer on the server after a deploy. Anything older is deleted.
+ */
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) => {
+        const older = keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME) // creation order
+        return Promise.all(older.slice(0, -1).map((k) => caches.delete(k)))
+      })
       .then(() => self.clients.claim())
   )
 })
