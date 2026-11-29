@@ -39,15 +39,18 @@ const fallbackSnapshot = (id: string): TrackSnapshot => ({
   updatedAt: 0,
 })
 
-type Draft = Omit<SyncItem, 'updated_at'>
+/** An item as the library has it now. `at` = when the library says it last changed (used only for an item this
+ * device has never synced, e.g. on first join or rejoin, so an old local copy cannot beat the group's newer edits). */
+type Draft = Omit<SyncItem, 'updated_at'> & { at: number }
 
-/** The library as items, without times (times come from the item store). */
+/** The library as items. */
 export function libraryToDrafts(playlists: Playlist[], likedTracks: TrackSnapshot[]): Record<string, Draft> {
   const out: Record<string, Draft> = {}
   for (const pl of playlists) {
     const data: Record<string, unknown> = { name: pl.name, createdAt: pl.createdAt }
     if (pl.description) data.description = pl.description
-    out[itemKey('playlist', pl.id)] = { kind: 'playlist', item_id: pl.id, data, deleted: !!pl.deletedAt }
+    const at = pl.deletedAt ?? pl.updatedAt ?? 0
+    out[itemKey('playlist', pl.id)] = { kind: 'playlist', item_id: pl.id, data, deleted: !!pl.deletedAt, at }
     pl.trackIds.forEach((trackId, pos) => {
       const snap = pl.tracks?.find((t) => t.id === trackId) ?? fallbackSnapshot(trackId)
       const id = trackItemId(pl.id, trackId)
@@ -56,11 +59,18 @@ export function libraryToDrafts(playlists: Playlist[], likedTracks: TrackSnapsho
         item_id: id,
         data: { ...snapshotData(snap), playlistId: pl.id, pos },
         deleted: false,
+        at,
       }
     })
   }
   for (const t of likedTracks) {
-    out[itemKey('liked', t.id)] = { kind: 'liked', item_id: t.id, data: { ...snapshotData(t) }, deleted: !!t.deletedAt }
+    out[itemKey('liked', t.id)] = {
+      kind: 'liked',
+      item_id: t.id,
+      data: { ...snapshotData(t) },
+      deleted: !!t.deletedAt,
+      at: t.deletedAt ?? t.updatedAt ?? 0,
+    }
   }
   return out
 }
@@ -77,17 +87,22 @@ export function stableJson(v: unknown): string {
   return JSON.stringify(v ?? null)
 }
 
-const same = (a: Draft, b: SyncItem) => a.deleted === b.deleted && stableJson(a.data) === stableJson(b.data)
+const same = (a: Omit<Draft, 'at'>, b: SyncItem) => a.deleted === b.deleted && stableJson(a.data) === stableJson(b.data)
 
-/** Local changes since the item store was last updated, stamped with `now`. Removed playlist tracks become tombstones. */
+/** Local changes since the item store was last updated. A changed item is stamped `now` (always above its previous
+ * time); an item the store has never seen keeps the library's own time. Removed playlist tracks become tombstones,
+ * but only while their playlist is still in the library (a track whose playlist row is missing is left alone). */
 export function diffLocal(drafts: Record<string, Draft>, store: ItemMap, now: number): SyncItem[] {
   const changes: SyncItem[] = []
-  for (const [key, d] of Object.entries(drafts)) {
+  for (const [key, { at, ...d }] of Object.entries(drafts)) {
     const prev = store[key]
-    if (!prev || !same(d, prev)) changes.push({ ...d, updated_at: Math.max(now, (prev?.updated_at ?? 0) + 1) })
+    if (!prev) changes.push({ ...d, updated_at: Math.max(1, Math.min(at, now)) })
+    else if (!same(d, prev)) changes.push({ ...d, updated_at: Math.max(now, prev.updated_at + 1) })
   }
   for (const [key, prev] of Object.entries(store)) {
-    if (!drafts[key] && !prev.deleted) {
+    if (drafts[key] || prev.deleted) continue
+    const playlistId = prev.kind === 'playlist_track' ? String(prev.data.playlistId) : null
+    if (playlistId === null || drafts[itemKey('playlist', playlistId)]) {
       changes.push({ ...prev, deleted: true, updated_at: Math.max(now, prev.updated_at + 1) })
     }
   }

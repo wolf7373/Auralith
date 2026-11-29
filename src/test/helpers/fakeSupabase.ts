@@ -1,7 +1,8 @@
 /**
  * In-memory stand-in for the Phase 7 Supabase backend (supabase/migrations/0001_cloud_sync.sql), served over a fake
- * fetch. Mirrors the SQL rules: reads filtered to the caller's group (the RLS policy), newer updated_at wins,
- * codes hashed + 10 min + single use, 5 wrong tries in 15 min = throttled. jsonb key reordering is imitated.
+ * fetch (migrations 0001-0004). Mirrors the SQL rules: reads filtered to the caller's group (the RLS policy), newer updated_at wins,
+ * codes hashed + 10 min + single use, 5 wrong tries in 15 min = throttled, a group nobody is in is dropped with its
+ * items, data must be under 4 KB. jsonb key reordering is imitated.
  * It is NOT a substitute for running the SQL tests against the real project.
  */
 import { vi } from 'vitest'
@@ -35,6 +36,11 @@ export function createFakeSupabase(url = 'https://fake.supabase.co') {
   const codes = new Map<string, { group: string; expires: number; used: boolean }>()
   const wrongTries = new Map<string, number[]>()
   let online = true
+  let refreshRejected = false
+  const dropIfEmpty = (group: string) => {
+    if ([...members.values()].includes(group)) return
+    for (const [k, r] of rows) if (r.group === group) rows.delete(k)
+  }
 
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
   const userOf = (init?: RequestInit) => {
@@ -66,15 +72,29 @@ export function createFakeSupabase(url = 'https://fake.supabase.co') {
         return json(null)
       }
       c.used = true
+      const old = members.get(uid)
       members.set(uid, c.group)
+      if (old && old !== c.group) dropIfEmpty(old)
       return json(c.group)
     },
-    leave_sync_group: (uid) => (members.delete(uid), json(null)),
+    leave_sync_group: (uid) => {
+      const old = members.get(uid)
+      members.delete(uid)
+      if (old) dropIfEmpty(old)
+      return json(null)
+    },
+    group_device_count: (uid) => {
+      const group = members.get(uid)
+      return json(group ? [...members.values()].filter((g) => g === group).length : 0)
+    },
     push_library_items: (uid, args) => {
       const group = members.get(uid)
       if (!group) return json({ message: 'no_group' }, 400)
+      const items = args.items as Array<Omit<Row, 'group' | 'revision'>>
+      if (items.some((it) => JSON.stringify(it.data ?? {}).length >= 4096))
+        return json({ message: 'new row violates check constraint "library_items_data_check"', code: '23514' }, 400)
       let written = 0
-      for (const it of args.items as Array<Omit<Row, 'group' | 'revision'>>) {
+      for (const it of items) {
         const key = `${group}|${it.kind}|${it.item_id}`
         const prev = rows.get(key)
         if (prev && !(it.updated_at > prev.updated_at)) continue
@@ -92,6 +112,7 @@ export function createFakeSupabase(url = 'https://fake.supabase.co') {
     if (u.pathname === '/auth/v1/signup') return json(session(`u${nextUser++}`))
     if (u.pathname === '/auth/v1/token') {
       const body = JSON.parse(String(init?.body)) as { refresh_token: string }
+      if (refreshRejected) return json({ msg: 'Invalid Refresh Token: Refresh Token Not Found' }, 400)
       return json(session(body.refresh_token.replace('ref-', '')))
     }
     const uid = userOf(init)
@@ -118,6 +139,7 @@ export function createFakeSupabase(url = 'https://fake.supabase.co') {
     rows,
     members,
     setOnline: (v: boolean) => void (online = v),
+    rejectRefresh: (v: boolean) => void (refreshRejected = v),
     advance: (ms: number) => void (clock += ms),
   }
 }

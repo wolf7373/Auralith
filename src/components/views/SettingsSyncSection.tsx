@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSyncStore } from '../../stores/syncStore'
-import { createPairingCode, joinWithCode, leaveSync, syncNow } from '../../services/sync/syncEngine'
+import { createPairingCode, joinWithCode, leaveSync, refreshDeviceCount, syncNow } from '../../services/sync/syncEngine'
 import { SyncStatusPill } from './SyncStatusPill'
 
 const JOIN_MESSAGES: Record<string, string> = {
@@ -28,12 +28,18 @@ export function SettingsSyncSection() {
   const code = useSyncStore((s) => s.pairingCode)
   const expiresAt = useSyncStore((s) => s.codeExpiresAt)
   const minutesLeft = useMinutesLeft(expiresAt)
+  const deviceCount = useSyncStore((s) => s.deviceCount)
+  const offError = useSyncStore((s) => (s.status === 'off' ? s.error : null))
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
+  const on = status !== 'off' && status !== 'disabled'
+  useEffect(() => {
+    if (on) void refreshDeviceCount()
+  }, [on])
+
   if (status === 'disabled') return null
-  const on = status !== 'off'
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -41,7 +47,7 @@ export function SettingsSyncSection() {
     try {
       await fn()
     } catch {
-      setMessage('Server se baat nahi ho payi. Internet check karke dobara try karo.')
+      if (!useSyncStore.getState().error) setMessage('Server se baat nahi ho payi. Internet check karke dobara try karo.')
     } finally {
       setBusy(false)
     }
@@ -67,6 +73,17 @@ export function SettingsSyncSection() {
         <SyncStatusPill />
       </div>
 
+      {on && deviceCount !== null && (
+        <p data-testid="device-count" className="text-xs text-[var(--text-secondary)]">
+          {deviceCount > 1 ? `Is group mein ${deviceCount} devices jude hain.` : 'Abhi sirf ye device juda hai. Doosre par code daalo.'}
+        </p>
+      )}
+      {offError && (
+        <p role="alert" className="text-xs text-[var(--text-secondary)]">
+          {offError}
+        </p>
+      )}
+
       {code && minutesLeft > 0 && (
         <div className="p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
           <p className="text-[11px] text-[var(--text-muted)]">Doosre device par ye code daalo ({minutesLeft} min baaki):</p>
@@ -82,7 +99,7 @@ export function SettingsSyncSection() {
         </button>
         {on && (
           <>
-            <button type="button" className={btn} disabled={busy} onClick={() => run(syncNow)}>
+            <button type="button" className={btn} disabled={busy} onClick={() => run(async () => { await syncNow(); await refreshDeviceCount() })}>
               Abhi sync karo
             </button>
             <button type="button" className={btn} disabled={busy} onClick={() => run(leaveSync)}>

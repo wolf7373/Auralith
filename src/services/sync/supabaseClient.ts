@@ -23,6 +23,9 @@ export class SyncHttpError extends Error {
   }
 }
 
+/** getSession() error when the stored identity can no longer be refreshed (this device is out of its group). */
+export const SESSION_LOST = 'session_lost'
+
 export function readSyncConfig(env: Record<string, string | undefined> = import.meta.env): SyncConfig | null {
   const url = env.VITE_SUPABASE_URL?.trim().replace(/\/+$/, '')
   const anonKey = env.VITE_SUPABASE_ANON_KEY?.trim()
@@ -111,10 +114,13 @@ export function getSession(cfg: SyncConfig): Promise<Session> {
       try {
         return await authCall(cfg, 'token?grant_type=refresh_token', { refresh_token: current.refreshToken })
       } catch (err) {
-        if (!(err instanceof SyncHttpError) || err.status >= 500) throw err // offline: keep the old identity
+        // offline, rate limit, server trouble: keep the old identity and try again later
+        if (!(err instanceof SyncHttpError) || err.status >= 500 || err.status === 429) throw err
+        saveSession(null) // refresh token rejected: never sign up silently as a new user outside the group
+        throw new SyncHttpError(401, SESSION_LOST)
       }
     }
-    return authCall(cfg, 'signup', {}) // anonymous sign-in (enabled in the Supabase dashboard)
+    return authCall(cfg, 'signup', {}) // anonymous sign-in, only when this device has no identity yet
   })().finally(() => {
     inflight = null
   })

@@ -1,5 +1,5 @@
 -- Phase 7 RLS / pairing check (SPEC G2, G3). Run in the Auralith project's SQL editor (as postgres) AFTER
--- migrations 0001-0003. It creates 4 throwaway users (A, B, D paired; C unpaired), acts as each of them
+-- migrations 0001-0004. It creates 4 throwaway users (A, B, D paired; C unpaired), acts as each of them
 -- through the real `authenticated` / `anon` roles, records PASS/FAIL per check, deletes everything it made,
 -- and prints the result table. Every row must say ok = true.
 create temp table if not exists rls_results (n serial, step text, ok boolean, detail text);
@@ -179,6 +179,37 @@ begin
     insert into rls_results (step, ok, detail) values ('drop helper not callable', false, 'call allowed');
   exception when insufficient_privilege then
     insert into rls_results (step, ok, detail) values ('drop helper not callable', true, sqlerrm);
+  end;
+
+  -- 0004: device count of the caller's own group only; data of 4 KB or more refused; anon cannot count
+  perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  cnt := public.group_device_count();
+  perform set_config('role', admin_role, true);
+  insert into rls_results (step, ok, detail) values ('group_device_count = 3 (A, B, D)', cnt = 3, cnt::text);
+  perform set_config('request.jwt.claims', json_build_object('sub', uc, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  cnt := public.group_device_count();
+  perform set_config('role', admin_role, true);
+  insert into rls_results (step, ok, detail) values ('C counts only its own group (1)', cnt = 1, cnt::text);
+  begin
+    perform set_config('request.jwt.claims', json_build_object('sub', ua, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.push_library_items(jsonb_build_array(jsonb_build_object('kind', 'liked', 'item_id', 'big',
+      'data', jsonb_build_object('title', (select string_agg(md5(g::text), '') from generate_series(1, 160) g)), 'deleted', false, 'updated_at', 5000)));
+    perform set_config('role', admin_role, true);
+    insert into rls_results (step, ok, detail) values ('data of 4 KB+ refused', false, 'push accepted');
+  exception when check_violation then
+    insert into rls_results (step, ok, detail) values ('data of 4 KB+ refused', true, sqlerrm);
+  end;
+  begin
+    perform set_config('request.jwt.claims', '', true);
+    perform set_config('role', 'anon', true);
+    perform public.group_device_count();
+    perform set_config('role', admin_role, true);
+    insert into rls_results (step, ok, detail) values ('anon cannot call group_device_count', false, 'call allowed');
+  exception when insufficient_privilege then
+    insert into rls_results (step, ok, detail) values ('anon cannot call group_device_count', true, sqlerrm);
   end;
 
   -- 0003: group survives while one member is left, is deleted with its items when the last one leaves

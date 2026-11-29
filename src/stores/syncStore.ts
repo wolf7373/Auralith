@@ -12,9 +12,11 @@ interface SyncState {
   codeExpiresAt: number | null
   lastSyncedAt: number | null
   error: string | null
+  deviceCount: number | null // devices in this device's group, null = unknown
   setStatus: (status: SyncStatus, error?: string | null) => void
   setPairingCode: (code: string | null, expiresAt?: number | null) => void
   setLastSyncedAt: (timestamp: number | null) => void
+  setDeviceCount: (count: number | null) => void
 }
 
 export const useSyncStore = create<SyncState>((set) => ({
@@ -23,7 +25,9 @@ export const useSyncStore = create<SyncState>((set) => ({
   codeExpiresAt: null,
   lastSyncedAt: null,
   error: null,
+  deviceCount: null,
   setStatus: (status, error = null) => set({ status, error }),
   setPairingCode: (pairingCode, codeExpiresAt = null) => set({ pairingCode, codeExpiresAt }),
   setLastSyncedAt: (lastSyncedAt) => set({ lastSyncedAt }),
+  setDeviceCount: (deviceCount) => set({ deviceCount }),
 }))
