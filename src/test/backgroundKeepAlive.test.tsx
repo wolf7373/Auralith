@@ -107,4 +107,33 @@ describe('background keep-alive (user decision 2026-11-29)', () => {
     expect(play).not.toHaveBeenCalled()
     expect(keeper.stop).toHaveBeenCalled()
   })
+
+  it('hidden + "playing" but the time stands still (browser froze the iframe): marked paused, then resumed', () => {
+    render(<Host />)
+    act(() => usePlayerStore.setState({ status: 'playing', isPlaying: true, currentTime: 42 }))
+    setHidden(true)
+    act(() => vi.advanceTimersByTime(4000))
+    expect(usePlayerStore.getState().status).toBe('playing') // not yet: under 6 s still
+    act(() => vi.advanceTimersByTime(4000))
+    expect(usePlayerStore.getState().status).toBe('paused')
+    expect(usePlayerStore.getState().isPlaying).toBe(false) // the notification now shows paused
+    expect(play).toHaveBeenCalled() // the browser-pause resume rule applies
+  })
+
+  it('no false stall: time moving while hidden, or time still while visible, keeps "playing"', () => {
+    render(<Host />)
+    act(() => usePlayerStore.setState({ status: 'playing', isPlaying: true, currentTime: 0 }))
+    setHidden(true)
+    for (let t = 1; t <= 10; t++) {
+      act(() => {
+        usePlayerStore.setState({ currentTime: t * 2 })
+        vi.advanceTimersByTime(2000)
+      })
+    }
+    expect(usePlayerStore.getState().status).toBe('playing')
+    setHidden(false)
+    act(() => vi.advanceTimersByTime(20000))
+    expect(usePlayerStore.getState().status).toBe('playing')
+    expect(play).not.toHaveBeenCalled()
+  })
 })
