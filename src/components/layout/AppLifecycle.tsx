@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useMediaSession } from '../../hooks/useMediaSession'
 import { useBackgroundKeepAlive } from '../../hooks/useBackgroundKeepAlive'
+import { useCloudSync } from '../../hooks/useCloudSync'
 import { UpdateAvailableToast } from './UpdateAvailableToast'
 
 /**
@@ -11,6 +12,7 @@ import { UpdateAvailableToast } from './UpdateAvailableToast'
 export function AppLifecycle() {
   useMediaSession()
   useBackgroundKeepAlive()
+  useCloudSync()
 
   useEffect(() => {
     const onVisibility = () => {

@@ -7,6 +7,7 @@ import { SettingsLyricsSection } from './SettingsLyricsSection'
 import { SettingsLibraryBackupSection } from './SettingsLibraryBackupSection'
 import { SettingsPlaybackControlsSection } from './SettingsPlaybackControlsSection'
 import { SettingsDebugLogSection } from './SettingsDebugLogSection'
+import { SettingsSyncSection } from './SettingsSyncSection'
 import { APP_NAME } from '../../config/app'
 
 const TIERS: { id: PerformanceTier; label: string; desc: string }[] = [
@@ -102,6 +103,9 @@ export function SettingsView() {
 
       {/* Playback Debug Log */}
       <SettingsDebugLogSection />
+
+      {/* Devices sync (Phase 7): hidden when the build has no Supabase config */}
+      <SettingsSyncSection />
 
       {/* Library Backup & Restore */}
       <SettingsLibraryBackupSection />
