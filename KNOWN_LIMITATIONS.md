@@ -1,4 +1,4 @@
-# KNOWN_LIMITATIONS.md — Known Limitations (Phase 6.5)
+# KNOWN_LIMITATIONS.md — Known Limitations (Phase 6.5, Phase 9)
 
 These are limitations we know about and have not fixed. They are not bugs with a known fix; fixed bugs are in `BUGS.md`.
 
@@ -19,3 +19,15 @@ These are limitations we know about and have not fixed. They are not bugs with a
 ## 4. Preview build: 357 ms chunk stall, cause unknown
 - **Kya hai:** In one preview-build (`vite preview`) run, one JS chunk stalled for about 357 ms while loading.
 - **Asar:** Loading was delayed by that much in that run. **Cause unknown / UNVERIFIED** (not investigated further).
+
+## 5. YouTube stops on screen lock in Chrome mobile (Phase 9)
+- **Kya hai:** In Android Chrome, the browser pauses the YouTube iframe as soon as the page goes hidden (screen lock or app switch). The app sends no pause: the phone log shows `YT state 2` about 0.24 s after `visibilitychange` → hidden, with no `pauseVideo()` call from app code. Local audio is not affected.
+- **Device test (2026-11-29, user's phone, Android 10, Chrome 158 UA, debug page over LAN http):**
+  - Chrome, local tone through Auralith's own `playTrack` (same path as a Library MP3): **kept playing** while locked (hidden 12 s → 37 s, no pause).
+  - Chrome, YouTube: **stopped** on lock (see above).
+  - Brave, YouTube: **kept playing** while locked (hidden for about 90 s, `yt=1` throughout).
+  - Chrome, Vercel https link (normal tab), own Library MP3: **kept playing** on lock (user report; no log captured from that run).
+- **Asar:** On Chrome mobile, YouTube songs pause when the screen locks. The app shows a one-time note on mobile Chrome/Safari when a YouTube track plays (`BackgroundPlaybackNote`).
+- **Workaround:** For YouTube in the background, use Brave (or Firefox) on the phone. Local files play in the background in Chrome too.
+- **Not done on purpose:** No silent-audio loop, wake-lock or dummy `<audio>` keep-alive (Phase 9 rule). Vynora uses those tricks, and even so its YouTube songs stop on lock in Chrome. Only its direct-URL tracks keep playing (e.g. Kesariya).
+- **UNVERIFIED:** Lock-screen MediaSession controls on the https link; iPhone/Safari; Firefox mobile in this round.
