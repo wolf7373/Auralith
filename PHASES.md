@@ -145,6 +145,7 @@
 - [ ] Browser hard refresh aur close/reopen karne par poori library intact rehti hai.
 - [ ] Local audio file offline vault (IndexedDB) mein add hoti hai aur browser ka internet disconnect karke bhi normal play hoti hai.
 - [ ] Crossfade transition local audio files par smoothly chalta hai aur YouTube streams par disabled rehta hai.
+  - *Phase 6b (2026-11-30):* built. Laptop check pass (headless Chrome timeline). Phone **UNVERIFIED**. Details: `KNOWN_LIMITATIONS.md` §8. User-approved adapter changes: second `<audio>` element + `crossfadeTo` + near-end event in `LocalAudioAdapter`; near-end handler + crossfade start in `PlaybackAdapterManager`; optional `onNearEnd` / `crossfadeTo` in `types.ts`.
 - [ ] Used storage aur estimated browser quota meter dikhta hai; quota full condition handled hai.
 - [ ] Offline vault se track delete karne par storage instantly free hoti hai.
 

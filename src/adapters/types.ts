@@ -8,6 +8,8 @@ export interface PlaybackAdapterEvents {
   onEnded: () => void
   onError: (error: Error | string) => void
   onMetadata?: (meta: { title: string; author: string; videoId?: string }) => void
+  /** Phase 6b (local audio only): time left in the last stretch of the song. Reports only; never advances by itself. */
+  onNearEnd?: (remaining: number, duration: number) => void
 }
 
 export interface PlaybackAdapter {
@@ -20,6 +22,8 @@ export interface PlaybackAdapter {
   destroy(): void
   setEventListeners(events: PlaybackAdapterEvents | null): void
   getAudioData?(): Uint8Array | Float32Array
+  /** Phase 6b: start `track` while the current song fades out. Only the local adapter has it (YouTube: REG-06). */
+  crossfadeTo?(track: Track, seconds: number, volume: number): Promise<void>
 }
 
 export type AdapterFactory = () => PlaybackAdapter

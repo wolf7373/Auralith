@@ -1,4 +1,5 @@
 import { useSettingsStore } from '../../stores/settingsStore'
+import { SettingsCrossfadeRow } from './SettingsCrossfadeRow'
 
 export function SettingsPlaybackControlsSection() {
   const smartPrevious = useSettingsStore((s) => s.smartPrevious)
@@ -10,7 +11,7 @@ export function SettingsPlaybackControlsSection() {
     <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
       <div>
         <h2 className="text-sm font-semibold text-[var(--text-primary)]">Playback Behavior</h2>
-        <p className="text-xs text-[var(--text-secondary)]">Configure Previous button and swipe gestures</p>
+        <p className="text-xs text-[var(--text-secondary)]">Configure Previous button, swipe gestures and crossfade</p>
       </div>
 
       <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
@@ -64,6 +65,8 @@ export function SettingsPlaybackControlsSection() {
           />
         </button>
       </div>
+
+      <SettingsCrossfadeRow />
     </section>
   )
 }

@@ -1,17 +1,41 @@
 import type { Track, AudioSourceType } from '../types'
 import type { PlaybackAdapter, PlaybackAdapterEvents } from './types'
 
+/** Phase 6b: in this last stretch of a song the adapter reports "near end"; the manager decides whether to crossfade. */
+export const NEAR_END_WINDOW = 12
+const FADE_TICK_MS = 50
+const MIN_FADE_MS = 300
+
+interface Fade {
+  /** The outgoing song: no listeners, fading to silence, then released. */
+  from: HTMLAudioElement
+  start: number
+  ms: number
+  timer: ReturnType<typeof setInterval> | null
+}
+
+function makeElement(): HTMLAudioElement {
+  const el = new Audio()
+  el.preload = 'auto'
+  return el
+}
+
 export class LocalAudioAdapter implements PlaybackAdapter {
   readonly sourceType: AudioSourceType = 'local'
   private audio: HTMLAudioElement
+  /** Phase 6b crossfade (user-approved 2026-11-30): a second element; the two take turns (ping-pong). */
+  private standby: HTMLAudioElement
   private events: PlaybackAdapterEvents | null = null
-  private activeObjectUrl: string | null = null
+  private urls = new Map<HTMLAudioElement, string>()
   private isDestroyed = false
+  private volume = 1
+  private fade: Fade | null = null
+  private fadeSeq = 0
 
   constructor() {
-    this.audio = new Audio()
-    this.audio.preload = 'auto'
-    this.attachListeners()
+    this.audio = makeElement()
+    this.standby = makeElement()
+    this.attachListeners(this.audio)
   }
 
   /** Phase 8 Live FFT (user-approved 2026-11-30): read-only access to the element for an AnalyserNode. */
@@ -19,28 +43,35 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     return this.audio
   }
 
+  /** Phase 6b: both elements (the playing one first), so Live FFT can wire each of them once. */
+  getMediaElements(): HTMLAudioElement[] {
+    return [this.audio, this.standby]
+  }
+
   setEventListeners(events: PlaybackAdapterEvents | null): void {
     this.events = events
   }
 
-  private attachListeners(): void {
-    this.audio.addEventListener('play', this.handlePlay)
-    this.audio.addEventListener('pause', this.handlePause)
-    this.audio.addEventListener('waiting', this.handleWaiting)
-    this.audio.addEventListener('playing', this.handlePlaying)
-    this.audio.addEventListener('timeupdate', this.handleTimeUpdate)
-    this.audio.addEventListener('ended', this.handleEnded)
-    this.audio.addEventListener('error', this.handleError)
+  private attachListeners(el: HTMLAudioElement): void {
+    el.addEventListener('play', this.handlePlay)
+    el.addEventListener('pause', this.handlePause)
+    el.addEventListener('waiting', this.handleWaiting)
+    el.addEventListener('playing', this.handlePlaying)
+    el.addEventListener('timeupdate', this.handleTimeUpdate)
+    el.addEventListener('timeupdate', this.handleNearEnd)
+    el.addEventListener('ended', this.handleEnded)
+    el.addEventListener('error', this.handleError)
   }
 
-  private removeListeners(): void {
-    this.audio.removeEventListener('play', this.handlePlay)
-    this.audio.removeEventListener('pause', this.handlePause)
-    this.audio.removeEventListener('waiting', this.handleWaiting)
-    this.audio.removeEventListener('playing', this.handlePlaying)
-    this.audio.removeEventListener('timeupdate', this.handleTimeUpdate)
-    this.audio.removeEventListener('ended', this.handleEnded)
-    this.audio.removeEventListener('error', this.handleError)
+  private removeListeners(el: HTMLAudioElement): void {
+    el.removeEventListener('play', this.handlePlay)
+    el.removeEventListener('pause', this.handlePause)
+    el.removeEventListener('waiting', this.handleWaiting)
+    el.removeEventListener('playing', this.handlePlaying)
+    el.removeEventListener('timeupdate', this.handleTimeUpdate)
+    el.removeEventListener('timeupdate', this.handleNearEnd)
+    el.removeEventListener('ended', this.handleEnded)
+    el.removeEventListener('error', this.handleError)
   }
 
   private handlePlay = (): void => {
@@ -77,6 +108,15 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     }
   }
 
+  /** Phase 6b: a separate report for the last NEAR_END_WINDOW seconds. It advances nothing itself. */
+  private handleNearEnd = (): void => {
+    if (this.isDestroyed || this.fade || this.audio.paused) return // a seek while paused must not start the next song
+    const duration = this.audio.duration
+    if (!isFinite(duration) || duration <= 0) return
+    const remaining = duration - this.audio.currentTime
+    if (remaining > 0 && remaining <= NEAR_END_WINDOW) this.events?.onNearEnd?.(remaining, duration)
+  }
+
   private handleEnded = (): void => {
     if (!this.isDestroyed) {
       this.events?.onEnded()
@@ -109,38 +149,38 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     this.events?.onError(message)
   }
 
-  private cleanupUrl(): void {
-    if (this.activeObjectUrl) {
-      try {
-        URL.revokeObjectURL(this.activeObjectUrl)
-      } catch {
-        // Safe fallback in non-browser/mock test environments
-      }
-      this.activeObjectUrl = null
+  private releaseUrl(el: HTMLAudioElement): void {
+    const url = this.urls.get(el)
+    if (!url) return
+    try {
+      URL.revokeObjectURL(url)
+    } catch {
+      // Safe fallback in non-browser/mock test environments
     }
+    this.urls.delete(el)
   }
 
-  async load(track: Track, startSeconds = 0): Promise<void> {
-    this.isDestroyed = false
-    this.cleanupUrl()
-
+  private setSource(el: HTMLAudioElement, track: Track): void {
+    this.releaseUrl(el)
     if (track.localFile) {
-      this.activeObjectUrl = URL.createObjectURL(track.localFile)
-      this.audio.src = this.activeObjectUrl
+      const url = URL.createObjectURL(track.localFile)
+      this.urls.set(el, url)
+      el.src = url
     } else if (track.sourceUrl) {
-      this.audio.src = track.sourceUrl
+      el.src = track.sourceUrl
     } else {
       throw new Error('Local audio file expired on refresh. Please re-select the file from Library.')
     }
+    el.load()
+  }
 
-    this.audio.load()
-
+  private waitReady(el: HTMLAudioElement, startSeconds: number): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       const onCanPlay = () => {
         cleanup()
         if (startSeconds > 0 && isFinite(startSeconds)) {
           try {
-            this.audio.currentTime = startSeconds
+            el.currentTime = startSeconds
           } catch {
             // Ignore seek error during initial load
           }
@@ -149,25 +189,94 @@ export class LocalAudioAdapter implements PlaybackAdapter {
       }
       const onError = () => {
         cleanup()
-        const err = this.audio.error
+        const err = el.error
         reject(new Error(err ? `Audio load error (${err.code})` : 'Failed to load audio'))
       }
       const cleanup = () => {
-        this.audio.removeEventListener('canplay', onCanPlay)
-        this.audio.removeEventListener('loadedmetadata', onCanPlay)
-        this.audio.removeEventListener('error', onError)
+        el.removeEventListener('canplay', onCanPlay)
+        el.removeEventListener('loadedmetadata', onCanPlay)
+        el.removeEventListener('error', onError)
       }
 
       // If already ready
-      if (this.audio.readyState >= 2) {
+      if (el.readyState >= 2) {
         resolve()
         return
       }
 
-      this.audio.addEventListener('canplay', onCanPlay, { once: true })
-      this.audio.addEventListener('loadedmetadata', onCanPlay, { once: true })
-      this.audio.addEventListener('error', onError, { once: true })
+      el.addEventListener('canplay', onCanPlay, { once: true })
+      el.addEventListener('loadedmetadata', onCanPlay, { once: true })
+      el.addEventListener('error', onError, { once: true })
     })
+  }
+
+  async load(track: Track, startSeconds = 0): Promise<void> {
+    this.isDestroyed = false
+    this.stopFade()
+    this.setSource(this.audio, track)
+    return this.waitReady(this.audio, startSeconds)
+  }
+
+  /**
+   * Phase 6b: starts `track` on the standby element at volume 0 and fades the current song out (equal power).
+   * The outgoing element loses its listeners first, so its time, pause and "ended" never reach the new track.
+   */
+  async crossfadeTo(track: Track, seconds: number, volume: number): Promise<void> {
+    this.isDestroyed = false
+    this.stopFade()
+    this.volume = Math.max(0, Math.min(1, volume))
+    const seq = this.fadeSeq
+    const from = this.audio
+    const to = this.standby
+    this.removeListeners(from)
+    this.audio = to
+    this.standby = from
+    this.attachListeners(to)
+    this.fade = { from, start: 0, ms: 0, timer: null }
+    to.volume = 0
+    try {
+      this.setSource(to, track)
+      await this.waitReady(to, 0)
+      if (seq !== this.fadeSeq) return // a newer load/pause/seek already took over
+      await this.play()
+    } catch (err) {
+      if (seq === this.fadeSeq) this.stopFade() // the new song failed: the old one stops too, like a normal failed load
+      throw err
+    }
+    if (seq !== this.fadeSeq || !this.fade) return
+    const left = from.duration - from.currentTime
+    this.fade.ms = Math.max(MIN_FADE_MS, Math.min(seconds, isFinite(left) && left > 0 ? left : seconds) * 1000)
+    this.fade.start = Date.now()
+    this.fade.timer = setInterval(this.tickFade, FADE_TICK_MS)
+    this.tickFade()
+  }
+
+  /** Time-based, so throttled timers in a hidden tab still finish the fade on time (in coarser steps). */
+  private tickFade = (): void => {
+    const fade = this.fade
+    if (!fade || fade.timer === null) return
+    const p = Math.min(1, (Date.now() - fade.start) / fade.ms)
+    this.audio.volume = this.volume * Math.sin((p * Math.PI) / 2)
+    fade.from.volume = this.volume * Math.cos((p * Math.PI) / 2)
+    if (p >= 1) this.stopFade()
+  }
+
+  /** Ends any crossfade at once: the outgoing song stops and is released, the current one gets its full volume. */
+  private stopFade(): void {
+    this.fadeSeq += 1
+    const fade = this.fade
+    if (!fade) return
+    if (fade.timer !== null) clearInterval(fade.timer)
+    this.fade = null
+    fade.from.pause()
+    this.releaseUrl(fade.from)
+    fade.from.removeAttribute('src')
+    try {
+      fade.from.load() // frees the decoder of the finished song
+    } catch {
+      // mock environments
+    }
+    this.audio.volume = this.volume
   }
 
   async play(): Promise<void> {
@@ -183,26 +292,29 @@ export class LocalAudioAdapter implements PlaybackAdapter {
   }
 
   pause(): void {
+    this.stopFade() // a paused crossfade would leave the old song's tail playing on its own
     this.audio.pause()
   }
 
   seek(seconds: number): void {
     if (isFinite(seconds) && seconds >= 0) {
+      this.stopFade()
       this.audio.currentTime = seconds
     }
   }
 
   setVolume(volume: number): void {
-    this.audio.volume = Math.max(0, Math.min(1, volume))
+    this.volume = Math.max(0, Math.min(1, volume))
+    if (!this.fade) this.audio.volume = this.volume // during a fade the next tick applies it to both songs
   }
 
   destroy(): void {
     this.isDestroyed = true
     this.pause()
-    this.cleanupUrl()
+    this.releaseUrl(this.audio)
+    this.releaseUrl(this.standby)
     this.audio.src = ''
-    this.removeListeners()
+    this.removeListeners(this.audio)
     this.events = null
   }
 }
-

@@ -15,6 +15,8 @@ interface SettingsState {
   lyricsScriptDefault: LyricsScriptMode
   scriptOverrides: Record<string, 'original' | 'roman'>
   hasDismissedSwipeHint: boolean
+  /** Phase 6b: seconds of crossfade between local songs; 0 = off (default). YouTube never crossfades. */
+  crossfadeSeconds: number
 
   setQueueRemainingOnSearchClick: (enabled: boolean) => void
   setAutoSwitchAudioOnMismatch: (enabled: boolean) => void
@@ -25,6 +27,7 @@ interface SettingsState {
   setLyricsScriptDefault: (mode: LyricsScriptMode) => void
   setScriptOverride: (script: string, pref: 'original' | 'roman') => void
   setDismissedSwipeHint: (dismissed: boolean) => void
+  setCrossfadeSeconds: (seconds: number) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -39,6 +42,7 @@ export const useSettingsStore = create<SettingsState>()(
       lyricsScriptDefault: 'auto',
       scriptOverrides: {},
       hasDismissedSwipeHint: false,
+      crossfadeSeconds: 0,
 
       setQueueRemainingOnSearchClick: (queueRemainingOnSearchClick) =>
         set({ queueRemainingOnSearchClick }),
@@ -56,6 +60,7 @@ export const useSettingsStore = create<SettingsState>()(
           scriptOverrides: { ...state.scriptOverrides, [script]: pref },
         })),
       setDismissedSwipeHint: (hasDismissedSwipeHint) => set({ hasDismissedSwipeHint }),
+      setCrossfadeSeconds: (seconds) => set({ crossfadeSeconds: Math.max(0, Math.min(12, Math.round(seconds))) }),
     }),
     {
       name: 'again-gain-settings',

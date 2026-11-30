@@ -4,6 +4,7 @@
  *  - 'sim':  YouTube (no audio access from the iframe) or Live FFT unavailable → Beat Simulation.
  * The analyser is wired only when the Studio is open and the AudioContext is already running, so the song can never
  * be routed into a suspended (silent) context. Once wired, the element stays wired (the browser allows one source).
+ * Phase 6b: the local adapter has two elements (crossfade ping-pong); both are wired, so the spectrum follows the song.
  */
 import { adapterRegistry, LocalAudioAdapter } from '../../adapters'
 import type { Track } from '../../types'
@@ -27,7 +28,7 @@ export function canUseLiveFft(track: Track | null, origin = typeof location !== 
 
 let ctx: AudioContext | null = null
 let analyser: AnalyserNode | null = null
-let wired: HTMLMediaElement | null = null
+let wired: HTMLMediaElement[] | null = null
 let fftBuf: Uint8Array<ArrayBuffer> | null = null
 let connecting: Promise<boolean> | null = null
 
@@ -51,20 +52,20 @@ async function wire(): Promise<boolean> {
     ctx ??= new Ctor()
     if (ctx.state !== 'running') await ctx.resume()
     if (ctx.state !== 'running') return false // never route the song into a context that is not playing
-    const el = adapter.getMediaElement()
-    const source = ctx.createMediaElementSource(el)
-    analyser = ctx.createAnalyser()
-    analyser.fftSize = 256
-    analyser.smoothingTimeConstant = 0.78
-    source.connect(analyser)
-    analyser.connect(ctx.destination)
-    wired = el
-    fftBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount))
+    const els = adapter.getMediaElements()
+    const node = ctx.createAnalyser()
+    node.fftSize = 256
+    node.smoothingTimeConstant = 0.78
+    node.connect(ctx.destination) // first: an element wired before a later failure must still be heard
+    for (const el of els) ctx.createMediaElementSource(el).connect(node)
+    analyser = node
+    wired = els
+    fftBuf = new Uint8Array(new ArrayBuffer(node.frequencyBinCount))
     const keepRunning = () => {
-      if (ctx && ctx.state !== 'running' && !el.paused) void ctx.resume().catch((err) => console.warn('[studio] AudioContext resume refused:', err))
+      if (ctx && ctx.state !== 'running' && els.some((el) => !el.paused)) void ctx.resume().catch((err) => console.warn('[studio] AudioContext resume refused:', err))
     }
     ctx.addEventListener('statechange', keepRunning)
-    el.addEventListener('play', keepRunning)
+    for (const el of els) el.addEventListener('play', keepRunning)
     return true
   } catch (err) {
     console.warn('[studio] Live FFT unavailable, using Beat Simulation:', err)

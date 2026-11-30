@@ -83,7 +83,7 @@ describe('honest mode (Live FFT only for local audio)', () => {
   it('a running context wires the analyser and the feed reads real data', async () => {
     const { createMediaElementSource, analyser, destination } = fakeAudioContext('running')
     expect(await connectLiveFft()).toBe(true)
-    expect(createMediaElementSource).toHaveBeenCalledTimes(1)
+    expect(createMediaElementSource).toHaveBeenCalledTimes(2) // Phase 6b: both crossfade elements
     expect(analyser.connect).toHaveBeenCalledWith(destination) // the song stays audible through the graph
     const feed = new AudioFeed()
     feed.setTrack(local, true)
@@ -103,10 +103,15 @@ describe('honest mode (Live FFT only for local audio)', () => {
     expect(feed.mode).toBe('sim')
   })
 
-  it('two connects at once share one attempt (no second source, no false fallback)', async () => {
+  it('two connects at once share one attempt (one source per element, no false fallback)', async () => {
     const { createMediaElementSource } = fakeAudioContext('running')
     expect(await Promise.all([connectLiveFft(), connectLiveFft()])).toEqual([true, true])
-    expect(createMediaElementSource).toHaveBeenCalledTimes(1)
+    // Phase 6b: the local adapter has two elements (crossfade), each wired exactly once
+    const els = (adapterRegistry.get('local') as LocalAudioAdapter).getMediaElements()
+    expect(createMediaElementSource).toHaveBeenCalledTimes(2)
+    expect(createMediaElementSource.mock.calls.map((c) => (c as unknown[])[0])).toEqual(els)
+    expect(await connectLiveFft()).toBe(true)
+    expect(createMediaElementSource).toHaveBeenCalledTimes(2)
   })
 
   it('a context the browser stopped: resume is asked while the song plays, and frames fall back to simulation', async () => {

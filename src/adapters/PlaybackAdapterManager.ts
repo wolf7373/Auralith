@@ -2,6 +2,11 @@ import type { Track, AudioSourceType } from '../types'
 import { adapterRegistry, type PlaybackAdapter } from './types'
 import { usePlayerStore } from '../stores/playerStore'
 import { useQueueStore } from '../stores/queueStore'
+import { useSettingsStore } from '../stores/settingsStore'
+import { planCrossfade } from '../services/playback/crossfadePlan'
+
+/** Phase 6b: the queue's playTrack for the planned song must arrive within this time to be crossfaded. */
+const CROSSFADE_HANDOFF_MS = 5000
 
 export class PlaybackAdapterManager {
   private activeAdapter: PlaybackAdapter | null = null
@@ -9,6 +14,12 @@ export class PlaybackAdapterManager {
   private currentGeneration = 0
   private volume = 1
   private isMuted = false
+  /** Phase 6b crossfade (user-approved 2026-11-30): the planned next song, consumed by playTrack. */
+  private pendingCrossfade: { trackId: string; seconds: number; at: number } | null = null
+  /** Generation whose near end was already decided (one decision per song). */
+  private nearEndDecidedFor = -1
+  /** Generation that already advanced the queue early for a crossfade: its own "ended" must not advance again. */
+  private advancedEarlyFor = -1
 
   getActiveAdapter(): PlaybackAdapter | null {
     return this.activeAdapter
@@ -22,6 +33,8 @@ export class PlaybackAdapterManager {
     // Increment generation token so all pending callbacks from prior tracks/adapters are invalidated
     this.currentGeneration += 1
     const token = this.currentGeneration
+    const prevSourceType = this.activeSourceType
+    const crossfadeSeconds = this.takeCrossfade(track)
 
     // If source type is changing or active adapter exists, cleanly stop and detach old adapter first
     if (this.activeAdapter) {
@@ -63,6 +76,7 @@ export class PlaybackAdapterManager {
       },
       onEnded: () => {
         if (this.currentGeneration !== token) return
+        if (this.advancedEarlyFor === token) return // the crossfade already started the next song
         usePlayerStore.getState().setStatus('ended')
         usePlayerStore.getState().setIsPlaying(false)
         // Advance queue to next track on ended event
@@ -74,6 +88,17 @@ export class PlaybackAdapterManager {
         usePlayerStore.getState().setStatus('error')
         usePlayerStore.getState().setErrorMessage(msg)
       },
+      onNearEnd: (remaining, duration) => {
+        if (this.currentGeneration !== token || this.nearEndDecidedFor === token) return
+        const seconds = useSettingsStore.getState().crossfadeSeconds
+        if (!seconds || remaining > seconds) return
+        this.nearEndDecidedFor = token
+        const plan = planCrossfade(seconds, remaining, duration)
+        if (!plan) return // hard cut at the real end, as before
+        this.pendingCrossfade = { ...plan, at: Date.now() }
+        this.advancedEarlyFor = token
+        this.handleTrackEnded()
+      },
     })
 
     try {
@@ -82,16 +107,20 @@ export class PlaybackAdapterManager {
       usePlayerStore.getState().setErrorMessage(null)
       usePlayerStore.getState().setCurrentTime(startSeconds || 0)
 
-      await adapter.load(track, startSeconds)
-
-      if (this.currentGeneration !== token) {
-        adapter.pause()
-        return
-      }
-
       const effectiveVolume = this.isMuted ? 0 : this.volume
-      adapter.setVolume(effectiveVolume)
-      await adapter.play()
+      if (crossfadeSeconds > 0 && prevSourceType === 'local' && track.sourceType === 'local' && adapter.crossfadeTo) {
+        await adapter.crossfadeTo(track, crossfadeSeconds, effectiveVolume)
+      } else {
+        await adapter.load(track, startSeconds)
+
+        if (this.currentGeneration !== token) {
+          adapter.pause()
+          return
+        }
+
+        adapter.setVolume(effectiveVolume)
+        await adapter.play()
+      }
 
       if (this.currentGeneration !== token) {
         adapter.pause()
@@ -143,6 +172,14 @@ export class PlaybackAdapterManager {
     }
   }
 
+  /** Phase 6b: the fade length when `track` is the song the near-end plan queued (else 0 = normal start). */
+  private takeCrossfade(track: Track): number {
+    const p = this.pendingCrossfade
+    this.pendingCrossfade = null
+    if (!p || p.trackId !== track.id || Date.now() - p.at > CROSSFADE_HANDOFF_MS) return 0
+    return p.seconds
+  }
+
   handleTrackEnded(): void {
     const nextTrack = useQueueStore.getState().next()
     if (nextTrack) {
@@ -162,6 +199,7 @@ export class PlaybackAdapterManager {
 
   resetForTesting(): void {
     this.destroy()
+    this.pendingCrossfade = null
     this.volume = 1
     this.isMuted = false
   }
