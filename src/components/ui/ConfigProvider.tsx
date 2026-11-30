@@ -1,7 +1,4 @@
 import { useEffect, type ReactNode } from 'react'
-import ConfigProvider from 'antd/es/config-provider'
-import theme from 'antd/es/theme'
-import { colorTokens, radiusTokens, fontTokens } from '../../styles/tokens'
 import { MotionConfigProvider } from './Motion'
 import { useUIStore } from '../../stores/uiStore'
 
@@ -9,6 +6,7 @@ interface AppConfigProviderProps {
   children: ReactNode
 }
 
+/** App-wide setup: performance tier on <html data-tier> (CSS reads it) and the motion config. Colours come from CSS variables. */
 export function AppConfigProvider({ children }: AppConfigProviderProps) {
   const tier = useUIStore((s) => s.performanceTier)
 
@@ -18,26 +16,5 @@ export function AppConfigProvider({ children }: AppConfigProviderProps) {
     }
   }, [tier])
 
-  return (
-    <ConfigProvider
-      theme={{
-        algorithm: theme.darkAlgorithm,
-        token: {
-          colorPrimary: colorTokens.accentPrimary,
-          colorBgBase: colorTokens.bgBase,
-          colorBgContainer: colorTokens.bgSurface,
-          colorBgElevated: colorTokens.bgElevated,
-          colorBorder: colorTokens.borderSubtle,
-          colorText: colorTokens.textPrimary,
-          colorTextSecondary: colorTokens.textSecondary,
-          colorError: colorTokens.error,
-          colorWarning: colorTokens.warning,
-          borderRadius: radiusTokens.md,
-          fontFamily: fontTokens.family,
-        },
-      }}
-    >
-      <MotionConfigProvider>{children}</MotionConfigProvider>
-    </ConfigProvider>
-  )
+  return <MotionConfigProvider>{children}</MotionConfigProvider>
 }

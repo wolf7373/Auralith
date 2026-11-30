@@ -88,7 +88,7 @@ export const Track = memo(function Track({
 
         {menuItems.length > 0 && (
           <div onClick={(e) => e.stopPropagation()}>
-            <Dropdown items={menuItems} trigger={['click']}>
+            <Dropdown items={menuItems}>
               <button
                 type="button"
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-colors cursor-pointer"

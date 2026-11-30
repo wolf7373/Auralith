@@ -1,6 +1,5 @@
 import { useSleepStore } from '../../stores/sleepStore'
-import { Dropdown, Moon, PressScale } from '../ui'
-import type { MenuProps } from 'antd/es/menu'
+import { Dropdown, Moon, PressScale, type DropdownItem } from '../ui'
 
 function formatRemaining(totalSecs: number): string {
   const mins = Math.floor(totalSecs / 60)
@@ -20,7 +19,7 @@ export function SleepTimerControl({ className = '', showBadge = true }: SleepTim
 
   const isTimerActive = option !== 'off'
 
-  const items: MenuProps['items'] = [
+  const items: DropdownItem[] = [
     {
       key: 'title',
       type: 'group',
@@ -90,7 +89,7 @@ export function SleepTimerControl({ className = '', showBadge = true }: SleepTim
   ]
 
   return (
-    <Dropdown items={items} trigger={['click']}>
+    <Dropdown items={items}>
       <div>
         <PressScale>
           <button

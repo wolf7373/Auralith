@@ -110,12 +110,6 @@ export default defineConfig({
       'zustand/middleware',
       'framer-motion',
       'lucide-react',
-      'antd/es/config-provider',
-      'antd/es/theme',
-      'antd/es/modal',
-      'antd/es/dropdown',
-      'antd/es/message',
-      'antd/es/slider',
     ],
   },
   server: {
@@ -153,15 +147,12 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      // harness.html (Phase 2 test page) is dev-only: `npm run dev` still serves it, production builds leave it out.
       input: {
         main: 'index.html',
-        harness: 'harness.html',
       },
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules/antd') || id.includes('@ant-design') || id.includes('node_modules/rc-')) {
-            return 'antd-vendor'
-          }
           if (id.includes('node_modules/framer-motion')) {
             return 'motion-vendor'
           }

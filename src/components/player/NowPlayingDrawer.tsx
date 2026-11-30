@@ -7,7 +7,9 @@ import { NowPlayingControls, type NowPlayingDrawerTab } from './NowPlayingContro
 import { SwipeableMediaCard } from '../ui/SwipeableMediaCard'
 import { SwipeHintBanner } from '../ui/SwipeHintBanner'
 import { BackgroundPlaybackNote } from './BackgroundPlaybackNote'
-import { Drawer, Video, VideoOff, Heart, PressScale } from '../ui'
+import { Video, VideoOff, Heart, PressScale } from '../ui'
+// Direct import, not the ui barrel: vaul (+ radix) then loads with this lazy chunk, not in the first-load bundle.
+import { Drawer } from '../ui/Drawer'
 
 const LyricsView = lazy(() => import('./LyricsView').then((m) => ({ default: m.LyricsView })))
 const Queue = lazy(() => import('./Queue').then((m) => ({ default: m.Queue })))
