@@ -1,10 +1,6 @@
 import { usePlayerStore } from '../../stores/playerStore'
-import {
-  Play, Pause, SkipForward, SkipBack,
-  Volume2, VolumeX, PressScale,
-} from '../ui'
-import { ShuffleButton } from '../player/ShuffleButton'
-import { RepeatButton } from '../player/RepeatButton'
+import { Volume2, VolumeX } from '../ui'
+import { NowPlayingTransport } from '../player/NowPlayingTransport'
 
 interface NowPlayingPageControlsProps {
   isPlaying?: boolean
@@ -13,12 +9,8 @@ interface NowPlayingPageControlsProps {
   onPrevious: () => void
 }
 
-export function NowPlayingPageControls({
-  isPlaying: propIsPlaying,
-  onTogglePlay,
-  onNext,
-  onPrevious,
-}: NowPlayingPageControlsProps) {
+/** Desktop Now Playing: transport in the middle, volume on the right. */
+export function NowPlayingPageControls({ isPlaying: propIsPlaying, onTogglePlay, onNext, onPrevious }: NowPlayingPageControlsProps) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const storeIsPlaying = usePlayerStore((s) => s.isPlaying)
   const isPlaying = propIsPlaying ?? storeIsPlaying
@@ -30,49 +22,14 @@ export function NowPlayingPageControls({
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
       <div />
-      <div className="flex items-center justify-center gap-4">
-        <ShuffleButton />
-
-        <PressScale>
-          <button
-            type="button"
-            onClick={onPrevious}
-            disabled={!currentTrack}
-            className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-            title="Previous"
-            aria-label="Previous track"
-          >
-            <SkipBack className="w-4 h-4" />
-          </button>
-        </PressScale>
-
-        <PressScale>
-          <button
-            type="button"
-            onClick={onTogglePlay}
-            disabled={!currentTrack}
-            className="w-12 h-12 min-h-[44px] min-w-[44px] rounded-full bg-[var(--text-primary)] text-[var(--bg-base)] flex items-center justify-center shadow-lg cursor-pointer disabled:opacity-40"
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-          >
-            {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
-          </button>
-        </PressScale>
-
-        <PressScale>
-          <button
-            type="button"
-            onClick={onNext}
-            className="w-10 h-10 min-h-[44px] min-w-[44px] rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-            title="Next"
-            aria-label="Next track"
-          >
-            <SkipForward className="w-4 h-4" />
-          </button>
-        </PressScale>
-
-        <RepeatButton />
-      </div>
-
+      <NowPlayingTransport
+        size="md"
+        isPlaying={isPlaying}
+        hasTrack={Boolean(currentTrack)}
+        onTogglePlay={onTogglePlay}
+        onNext={onNext}
+        onPrevious={onPrevious}
+      />
       <div className="flex items-center justify-end gap-2 pr-2">
         <button
           type="button"
@@ -80,7 +37,7 @@ export function NowPlayingPageControls({
           className="p-2 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           aria-label={isMuted ? 'Unmute' : 'Mute'}
         >
-          {isMuted || volume === 0 ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4" />}
+          {isMuted || volume === 0 ? <VolumeX className="w-4 h-4 text-[var(--error)]" /> : <Volume2 className="w-4 h-4" />}
         </button>
         <input
           type="range"

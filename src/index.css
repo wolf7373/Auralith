@@ -221,8 +221,8 @@ body {
   border-radius: var(--radius-full);
   background: linear-gradient(
     to right,
-    var(--accent-primary) var(--range-fill, 0%),
-    var(--border-subtle) var(--range-fill, 0%)
+    var(--color-primary) var(--range-fill, 0%),
+    var(--bg-highest) var(--range-fill, 0%)
   );
 }
 
@@ -235,7 +235,7 @@ body {
   margin-top: -5px;
   border-radius: 50%;
   background: var(--text-primary);
-  border: 2px solid var(--accent-primary);
+  border: 2px solid var(--color-primary);
   transition: transform 100ms ease-out;
 }
 
@@ -247,13 +247,13 @@ body {
 .auralith-range::-moz-range-track {
   height: 4px;
   border-radius: var(--radius-full);
-  background: var(--border-subtle);
+  background: var(--bg-highest);
 }
 
 .auralith-range::-moz-range-progress {
   height: 4px;
   border-radius: var(--radius-full);
-  background: var(--accent-primary);
+  background: var(--color-primary);
 }
 
 .auralith-range::-moz-range-thumb {
@@ -262,7 +262,7 @@ body {
   height: 14px;
   border-radius: 50%;
   background: var(--text-primary);
-  border: 2px solid var(--accent-primary);
+  border: 2px solid var(--color-primary);
 }
 
 /* Performance Tier Overrides */

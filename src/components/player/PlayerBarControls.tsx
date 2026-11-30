@@ -35,7 +35,7 @@ export function PlayerBarControls({ onNext, onPrevious, onTogglePlay }: PlayerBa
           type="button"
           onClick={onTogglePlay}
           disabled={!currentTrack}
-          className="w-12 h-12 min-h-[44px] min-w-[44px] rounded-full bg-[var(--text-primary)] text-[var(--bg-base)] flex items-center justify-center cursor-pointer disabled:opacity-40 shadow-[0_0_16px_rgba(255,92,138,0.35)] transition-all"
+          className="w-12 h-12 min-h-[44px] min-w-[44px] rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] flex items-center justify-center cursor-pointer disabled:opacity-40 shadow-[var(--shadow-amber)] hover:brightness-110 transition-all"
           aria-label={isPlaying ? 'Pause' : 'Play'}
         >
           {isPlaying ? (

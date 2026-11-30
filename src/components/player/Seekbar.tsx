@@ -9,7 +9,8 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`
 }
 
-export function Seekbar() {
+/** 'inline': times left and right of the bar (player bar). 'stacked': times under the bar, remaining on the right (Now Playing). */
+export function Seekbar({ variant = 'inline' }: { variant?: 'inline' | 'stacked' }) {
   const currentTime = usePlayerStore((s) => s.currentTime)
   const duration = usePlayerStore((s) => s.duration)
   const isPlaying = usePlayerStore((s) => s.isPlaying)
@@ -25,6 +26,7 @@ export function Seekbar() {
   const max = duration > 0 ? duration : 100
   const progressPercent = Math.max(0, Math.min(100, (displayTime / max) * 100))
   const showWave = isPlaying && !isLowTier
+  const stacked = variant === 'stacked'
 
   const calculateTimeFromPointer = useCallback(
     (clientX: number): number => {
@@ -75,8 +77,8 @@ export function Seekbar() {
   const waveD = 'M 0 6 Q 10 0, 20 6 T 40 6 T 60 6 T 80 6 T 100 6 T 120 6 T 140 6 T 160 6 T 180 6 T 200 6 T 220 6 T 240 6 T 260 6 T 280 6 T 300 6 T 320 6 T 340 6 T 360 6 T 380 6 T 400 6 T 420 6 T 440 6 T 460 6 T 480 6 T 500 6 T 520 6 T 540 6 T 560 6 T 580 6 T 600 6'
 
   return (
-    <div className="flex items-center gap-3 w-full max-w-xl select-none group">
-      <span className="text-xs text-[var(--text-secondary)] tabular-nums w-10 text-right font-medium">
+    <div className={`w-full select-none group ${stacked ? 'grid grid-cols-2 gap-y-1' : 'flex items-center gap-3 max-w-xl'}`}>
+      <span className={`text-xs text-[var(--text-secondary)] tabular-nums font-medium ${stacked ? 'order-2' : 'w-10 text-right'}`}>
         {formatTime(displayTime)}
       </span>
 
@@ -94,13 +96,13 @@ export function Seekbar() {
         onPointerUp={handlePointerUp}
         onPointerCancel={() => setIsDragging(false)}
         onKeyDown={handleKeyDown}
-        className="relative flex-1 h-6 flex items-center cursor-pointer outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] rounded-full"
+        className={`relative h-6 flex items-center cursor-pointer ${stacked ? 'col-span-2 order-1' : 'flex-1'} outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)] rounded-full`}
       >
         {/* Background track */}
-        <div className="relative w-full h-1 bg-[var(--border-subtle)] rounded-full overflow-hidden">
+        <div className={`relative w-full bg-[var(--bg-highest)] rounded-full overflow-hidden ${stacked ? 'h-1.5' : 'h-1'}`}>
           {/* Played progress fill */}
           <div
-            className="h-full bg-gradient-to-r from-[var(--color-primary)] to-[var(--accent-primary)] rounded-full transition-[width] duration-75"
+            className="h-full bg-gradient-to-r from-[var(--color-primary)] from-60% to-[var(--accent-secondary)] rounded-full transition-[width] duration-75"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
@@ -125,16 +127,16 @@ export function Seekbar() {
 
         {/* Thumb Knob */}
         <div
-          className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-[var(--text-primary)] border-2 border-[var(--accent-primary)] shadow-sm transition-transform duration-100 ease-out pointer-events-none group-hover:scale-125"
+          className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[var(--color-primary)] border-[3px] border-[var(--text-primary)] shadow-[var(--shadow-amber)] transition-transform duration-100 ease-out pointer-events-none group-hover:scale-125"
           style={{
-            left: `calc(${progressPercent}% - 7px)`,
+            left: `calc(${progressPercent}% - 8px)`,
             transform: isDragging ? 'translateY(-50%) scale(1.3)' : undefined,
           }}
         />
       </div>
 
-      <span className="text-xs text-[var(--text-muted)] tabular-nums w-10 font-medium">
-        {formatTime(duration)}
+      <span className={`text-xs text-[var(--text-muted)] tabular-nums font-medium ${stacked ? 'order-3 text-right' : 'w-10'}`}>
+        {stacked && duration > 0 ? `-${formatTime(duration - displayTime)}` : formatTime(duration)}
       </span>
     </div>
   )

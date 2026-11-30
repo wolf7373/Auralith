@@ -19,14 +19,16 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), texta
  * Centered dialog in a portal. Closed = nothing rendered (content state resets on reopen).
  * Escape, the close button and a tap on the backdrop close it; Tab stays inside; focus returns to the opener.
  */
-export function Modal({ open, title, onClose, children }: ModalProps) {
+export function Modal({ open, ...rest }: ModalProps) {
   if (!open || typeof document === 'undefined') return null
-  return createPortal(
-    <ModalPanel title={title} onClose={onClose}>
-      {children}
-    </ModalPanel>,
-    document.body,
-  )
+  return <ModalPortal {...rest} />
+}
+
+function ModalPortal(props: Omit<ModalProps, 'open'>) {
+  // An open drawer (vaul/Radix) makes the rest of the page inert and pulls focus back into itself,
+  // so a modal opened while it is open lives inside it (same idea as Dropdown). Chosen once per opening.
+  const [host] = useState(() => document.querySelector<HTMLElement>('[data-vaul-drawer][data-state="open"]') ?? document.body)
+  return createPortal(<ModalPanel {...props} />, host)
 }
 
 function ModalPanel({ title, onClose, children }: Omit<ModalProps, 'open'>) {
@@ -84,6 +86,8 @@ function ModalPanel({ title, onClose, children }: Omit<ModalProps, 'open'>) {
   return (
     <div
       data-testid="modal-backdrop"
+      // Inside a drawer, a drag in the modal must not drag the drawer.
+      data-vaul-no-drag=""
       className="fixed inset-0 z-[var(--z-modal,50)] flex items-center justify-center p-4 bg-black/50 auralith-fade-in"
       onPointerDown={(e) => {
         pressStartedOnBackdrop.current = e.target === e.currentTarget

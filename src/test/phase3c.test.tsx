@@ -123,7 +123,7 @@ describe('Phase 3c Design Integration Tests', () => {
       />
     )
 
-    const heartBtn = screen.getByLabelText('Like song')
+    const heartBtn = screen.getByRole('button', { name: 'Add Design Flow to liked songs' })
     expect(heartBtn).toBeInTheDocument()
 
     // Click heart to like

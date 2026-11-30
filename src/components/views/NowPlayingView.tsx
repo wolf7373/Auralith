@@ -105,12 +105,12 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode
         <button
           type="button"
           onClick={() => (window.history.length > 1 ? window.history.back() : navigateTo('home'))}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+          className="flex items-center gap-2 h-10 px-4 rounded-full bg-[var(--bg-surface)] text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
         </button>
-        <span className="text-xs font-bold tracking-wider uppercase text-[var(--text-muted)]">NOW PLAYING</span>
+        <span className="text-label tracking-wider text-[var(--text-muted)]">NOW PLAYING</span>
         <div className="w-16" />
       </div>
       <BackgroundPlaybackNote className="flex-shrink-0" />
@@ -121,13 +121,11 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode
           prevTrack={prevTrack}
           nextTrack={nextTrack}
           isPlaying={isPlaying}
-          isLiked={isLiked}
           isVideoMode={isVideoMode}
           isYouTube={Boolean(currentTrack?.sourceType === 'youtube')}
           onTogglePlay={handleTogglePlay}
           onNext={handleNext}
           onPrevious={handlePrevious}
-          onToggleLike={() => currentTrack && toggleLike(currentTrack)}
           onToggleVideoMode={onToggleVideoMode}
           onOpenQueueTab={() => setRightTab('queue')}
         />
