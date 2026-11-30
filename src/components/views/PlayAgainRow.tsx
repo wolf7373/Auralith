@@ -1,59 +1,59 @@
 import { useLibraryStore } from '../../stores/libraryStore'
 import { usePlayerStore } from '../../stores/playerStore'
-import { Play, HoverLift } from '../ui'
+import { Play, ChevronRight } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
+import { SectionHeader } from './SectionHeader'
 import { snapshotToTrack } from '../../stores/libraryTypes'
 import { cleanArtistName } from '../../utils/cleanArtist'
+import { navigateTo } from '../../utils/hashRouter'
 
 export function PlayAgainRow() {
   const history = useLibraryStore((s) => s.history)
   const playTrack = usePlayerStore((s) => s.playTrack)
 
-  const recentTracks = history.slice(0, 4).map((h) => snapshotToTrack(h.track))
+  const seen = new Set<string>()
+  const recentTracks = history
+    .filter((h) => (seen.has(h.track.id) ? false : (seen.add(h.track.id), true)))
+    .slice(0, 10)
+    .map((h) => snapshotToTrack(h.track))
 
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-bold text-[var(--text-primary)]">Play again</h2>
-        <span className="text-xs text-[var(--text-secondary)]">History</span>
-      </div>
+      <SectionHeader
+        title="Play again"
+        hindi="फिर से सुनें"
+        subtitle={recentTracks.length > 0 ? 'From your recent listening' : undefined}
+        action={{
+          label: 'See all',
+          onClick: () => navigateTo('library', { libraryTab: 'history' }),
+          icon: <ChevronRight className="w-4 h-4" />,
+        }}
+      />
 
       {recentTracks.length === 0 ? (
-        <div className="p-6 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-center space-y-1">
-          <p className="text-xs font-medium text-[var(--text-secondary)]">
-            No history yet
-          </p>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            Tracks you play will appear here for quick replay
-          </p>
+        <div className="p-6 rounded-3xl bg-[var(--bg-low)] text-center space-y-1">
+          <p className="text-sm font-medium text-[var(--text-primary)]">No history yet</p>
+          <p className="text-xs text-[var(--text-muted)]">Songs you play show up here for a quick replay.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="-mx-6 px-6 scroll-px-6 flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 no-scrollbar">
           {recentTracks.map((track) => (
-            <HoverLift key={track.id}>
-              <div
-                onClick={() => void playTrack(track)}
-                className="group p-3 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--color-primary)]/40 cursor-pointer transition-colors space-y-2 select-none"
-              >
-                <div className="w-full aspect-square rounded-xl overflow-hidden bg-[var(--bg-base)] border border-[var(--border-subtle)] flex items-center justify-center relative">
-                  <TrackArtwork
-                    key={track.id}
-                    track={track}
-                    alt={track.title}
-                    iconSize="md"
-                  />
-                  <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                    <div className="w-9 h-9 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] flex items-center justify-center shadow-lg">
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
-                    </div>
-                  </div>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-[var(--text-primary)] truncate">{track.title}</p>
-                  <p className="text-[11px] text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
-                </div>
-              </div>
-            </HoverLift>
+            <button
+              key={track.id}
+              type="button"
+              onClick={() => void playTrack(track)}
+              aria-label={`Play ${track.title}`}
+              className="group snap-start shrink-0 w-36 md:w-44 text-left cursor-pointer select-none"
+            >
+              <span className="relative block aspect-square rounded-2xl overflow-hidden bg-[var(--bg-elevated)] shadow-[var(--shadow-card)]">
+                <TrackArtwork key={track.id} track={track} alt="" iconSize="md" />
+                <span className="absolute bottom-2 right-2 w-10 h-10 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] flex items-center justify-center shadow-[var(--shadow-amber)] transition-transform group-hover:scale-110 group-active:scale-90">
+                  <Play className="w-4 h-4 fill-current ml-0.5" />
+                </span>
+              </span>
+              <span className="mt-2 block text-sm font-semibold text-[var(--text-primary)] truncate">{track.title}</span>
+              <span className="block text-xs text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</span>
+            </button>
           ))}
         </div>
       )}

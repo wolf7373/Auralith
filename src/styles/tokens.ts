@@ -37,12 +37,12 @@ export const spacingTokens = {
   touchTargetMin: 44,
 } as const
 
-// Radius Tokens (exact: sm 8, md 16, lg 24, xl 28, full 999)
+// Radius Tokens (Stitch: sm 4, md 12, lg 16, xl 24, full 999)
 export const radiusTokens = {
-  sm: 8,
-  md: 16,
-  lg: 24,
-  xl: 28,
+  sm: 4,
+  md: 12,
+  lg: 16,
+  xl: 24,
   full: 999,
 } as const
 

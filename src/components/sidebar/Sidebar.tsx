@@ -34,10 +34,10 @@ export function Sidebar() {
     >
       {/* Brand Header */}
       <div className="h-16 px-6 flex items-center gap-3 border-b border-[var(--border-subtle)] flex-shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-[var(--accent-glow-subtle)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent-primary)]">
+        <div className="w-8 h-8 rounded-xl bg-[var(--color-primary)] flex items-center justify-center text-[var(--on-accent)] shadow-[var(--shadow-amber)]">
           <Music className="w-4 h-4" />
         </div>
-        <span className="font-bold tracking-tight text-[var(--text-primary)] text-base">{APP_NAME}</span>
+        <span className="font-extrabold tracking-tight text-[var(--text-primary)] text-lg">{APP_NAME}</span>
       </div>
 
       {/* Main Nav */}

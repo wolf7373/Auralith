@@ -15,7 +15,7 @@ export function MobileNavBar() {
 
   return (
     <nav
-      className="md:hidden h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 backdrop-blur-lg flex items-center justify-around z-40 select-none flex-shrink-0"
+      className="md:hidden h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-[var(--bg-glass-strong)] backdrop-blur-xl flex items-center justify-around z-40 select-none flex-shrink-0"
       aria-label="Mobile Navigation"
     >
       {TABS.map(({ id, label, icon: Icon }) => {
@@ -28,11 +28,14 @@ export function MobileNavBar() {
               setActiveTab(id)
               navigateTo(id)
             }}
-            className={`min-h-[44px] min-w-[44px] flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors cursor-pointer ${
+            aria-current={isActive ? 'page' : undefined}
+            className={`min-h-[44px] min-w-[64px] flex flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors cursor-pointer ${
               isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Icon className="w-5 h-5" />
+            <span className={`px-4 py-1 rounded-full transition-colors ${isActive ? 'bg-[var(--color-primary-tint)]' : ''}`}>
+              <Icon className="w-5 h-5" />
+            </span>
             <span>{label}</span>
           </button>
         )

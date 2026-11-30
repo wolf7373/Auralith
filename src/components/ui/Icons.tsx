@@ -45,5 +45,9 @@ export {
   HardDrive,
   ChevronRight,
   Sliders,
+  FolderOpen,
+  AudioLines,
+  Share2,
+  Timer,
 } from 'lucide-react'
 

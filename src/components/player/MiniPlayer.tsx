@@ -1,13 +1,16 @@
 import { usePlayerStore } from '../../stores/playerStore'
 import { useQueueStore } from '../../stores/queueStore'
-import { Play, Pause, SkipForward, SkipBack, PressScale } from '../ui'
+import { Play, Pause, SkipForward, PressScale } from '../ui'
 import { TrackArtwork } from './TrackArtwork'
+import { LikeButton } from './LikeButton'
+import { cleanArtistName } from '../../utils/cleanArtist'
 
 interface MiniPlayerProps {
   onOpenNowPlaying?: () => void
   isDrawerOpen?: boolean
 }
 
+/** Mobile floating mini player (Stitch): amber progress line, art, title, like, amber play, next. */
 export function MiniPlayer({ onOpenNowPlaying, isDrawerOpen }: MiniPlayerProps) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const isPlaying = usePlayerStore((s) => s.isPlaying)
@@ -34,90 +37,58 @@ export function MiniPlayer({ onOpenNowPlaying, isDrawerOpen }: MiniPlayerProps) 
     if (nextTrack) void playTrack(nextTrack)
   }
 
-  const handlePrevious = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    const res = useQueueStore.getState().smartPrevious(currentTime)
-    if (res.action === 'play' && res.track) {
-      void playTrack(res.track)
-    }
-  }
-
   if (!currentTrack || isDrawerOpen) return null
 
   return (
-    <div
-      onClick={onOpenNowPlaying}
-      className="md:hidden relative h-14 bg-[var(--bg-surface)]/90 backdrop-blur-xl border-t border-[var(--border-subtle)] px-4 flex items-center justify-between gap-3 cursor-pointer select-none z-30"
-      aria-label="Mobile Mini Player"
-    >
-      {/* Top accent seek line indicator */}
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-[var(--border-subtle)]">
-        <div
-          className="h-full bg-[var(--color-primary)] transition-all duration-150"
-          style={{ width: `${progressPercent}%` }}
-        />
-      </div>
-
-      {/* Track Info */}
-      <div className="flex items-center gap-3 min-w-0 flex-1">
-        <div
-          className="w-10 h-10 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex-shrink-0 overflow-hidden flex items-center justify-center animate-[vinyl-spin_16s_linear_infinite]"
-          style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
-        >
-          <TrackArtwork
-            key={currentTrack?.id || 'empty'}
-            track={currentTrack}
-            alt={currentTrack?.title}
-            iconSize="sm"
-            className="rounded-full"
+    <div className="md:hidden px-3 pb-2 pt-1">
+      <div
+        onClick={onOpenNowPlaying}
+        className="relative h-16 rounded-2xl bg-[var(--bg-glass-strong)] backdrop-blur-xl shadow-[var(--shadow-card)] pl-2 pr-1.5 flex items-center justify-between gap-2 cursor-pointer select-none overflow-hidden z-30"
+        aria-label="Mobile Mini Player"
+      >
+        {/* Top amber progress line */}
+        <div className="absolute top-0 left-0 right-0 h-[3px] bg-[var(--bg-highest)]">
+          <div
+            className="h-full bg-[var(--color-primary)] transition-all duration-150"
+            style={{ width: `${progressPercent}%` }}
           />
         </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-            {currentTrack?.title || 'No Track Selected'}
-          </p>
-          <p className="text-[11px] text-[var(--text-secondary)] truncate">
-            {currentTrack?.artist || 'Idle'}
-          </p>
-        </div>
-      </div>
 
-      {/* Controls */}
-      <div className="flex items-center gap-1.5 flex-shrink-0">
-        <PressScale>
-          <button
-            type="button"
-            onClick={handlePrevious}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-            aria-label="Previous Track"
-          >
-            <SkipBack className="w-4 h-4" />
-          </button>
-        </PressScale>
-        <PressScale>
-          <button
-            type="button"
-            onClick={handleTogglePlay}
-            className="w-9 h-9 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--text-primary)] hover:bg-[var(--accent-glow-subtle)] transition-colors"
-            aria-label={isPlaying ? 'MiniPlayer Pause' : 'MiniPlayer Play'}
-          >
-            {isPlaying ? (
-              <Pause className="w-4 h-4 fill-current" />
-            ) : (
-              <Play className="w-4 h-4 fill-current ml-0.5" />
-            )}
-          </button>
-        </PressScale>
-        <PressScale>
-          <button
-            type="button"
-            onClick={handleNext}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-            aria-label="Next Track"
-          >
-            <SkipForward className="w-4 h-4" />
-          </button>
-        </PressScale>
+        {/* Track Info */}
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          <div className="w-11 h-11 rounded-md bg-[var(--bg-elevated)] flex-shrink-0 overflow-hidden flex items-center justify-center">
+            <TrackArtwork key={currentTrack.id} track={currentTrack} alt={currentTrack.title} iconSize="sm" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{currentTrack.title}</p>
+            <p className="text-xs text-[var(--text-secondary)] truncate">{cleanArtistName(currentTrack.artist)}</p>
+          </div>
+        </div>
+
+        {/* Controls */}
+        <div className="flex items-center flex-shrink-0">
+          <LikeButton track={currentTrack} className="w-10 h-10" />
+          <PressScale>
+            <button
+              type="button"
+              onClick={handleTogglePlay}
+              className="w-11 h-11 rounded-full bg-[var(--color-primary)] flex items-center justify-center text-[var(--on-accent)] shadow-[var(--shadow-amber)] hover:brightness-110 transition"
+              aria-label={isPlaying ? 'MiniPlayer Pause' : 'MiniPlayer Play'}
+            >
+              {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
+            </button>
+          </PressScale>
+          <PressScale>
+            <button
+              type="button"
+              onClick={handleNext}
+              className="w-10 h-10 rounded-full flex items-center justify-center text-[var(--text-primary)] hover:text-[var(--color-primary-soft)] transition-colors"
+              aria-label="Next Track"
+            >
+              <SkipForward className="w-5 h-5 fill-current" />
+            </button>
+          </PressScale>
+        </div>
       </div>
     </div>
   )
