@@ -54,6 +54,7 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
   Cold load par initial JavaScript transferred size ~290 kB gzip hai (target < 200 kB gzip). Isme `antd-vendor` chunk akela ~201 kB gzip leta hai. `playerStore` chunk successfully reduce ho chuka hai (17.2 kB gzip), par antd ko lazy/halka karna Phase 10 mein optimize kiya jayega.
 - **Plan:**
   Phase 10 (Release Readiness & Bundle Optimization) mein antd components ko modular/lazy tree-shake ya lighter components se replace karna.
+- **Phase 10 measurement (2026-11-30, `npm run build` at a9c8780):** first load JS ab **~337 kB gzip** hai (main 52.2 + antd-vendor 205.1 + playerStore 26.7 + motion-vendor 49.1 + chhote chunks 3.9), CSS 11.3 kB. antd sirf 6 files se aata hai (`src/components/ui/` ke 5 wrappers: ConfigProvider/theme, Input, Slider, Modal, Dropdown + `SleepTimerControl` ka `MenuProps` type). framer-motion sirf 2 files mein. Live site cold load (laptop CDP, 4x CPU slowdown): slow 4G par ~4.8 s, fast 4G par ~2.0 s; dusri baar service worker cache se. Fix (antd wrappers ko apne components se badalna, ~205 kB kam) user decision ka intezaar kar raha hai. Report: `docs/phase-reports/PHASE_10_LAPTOP_REPORT.md`.
 
 ---
 
@@ -98,6 +99,28 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
   YouTube Data API v3 free tier default quota 10,000 units/day hai. Server-side `search.list` 100 units consume karta hai, isliye production fallback capacity ~100 direct search queries/day tak limited hai jab public instances down hon.
 - **Plan:**
   Production usage badhne par Google Cloud Console se quota extension request karna ya caching layer expand karna.
+
+---
+
+### BUG-034 — Production server-side search fallback off: `YOUTUBE_API_KEY` Vercel par set nahi
+- **Phase / Module:** Phase 10 audit / `api/yt-search.js` (deploy config, code nahi)
+- **Severity:** P2
+- **Status:** OPEN (user action chahiye)
+- **Kya Hua (Summary):**
+  `https://auralith-snowy.vercel.app/api/yt-search?q=test` → HTTP 503 `{"error":"YouTube API key not configured on server"}`. Vercel project `auralith` mein sirf `VITE_SUPABASE_URL` aur `VITE_SUPABASE_ANON_KEY` env hain. Abhi search public instances se chal rahi hai (2026-11-30 live smoke: 20 results), par SPEC Known Limit 13 ke hisaab se instances block hon to production mein yahi fallback hai, aur wo band hai.
+- **Kaise Repeat Kare:** upar wala URL kholo.
+- **Expected:** key set ho to 200 + results (quota ~100 searches/day, BUG-023).
+- **Fix:** user Google Cloud Console mein YouTube Data API v3 key banaye (sirf YouTube Data API tak restricted), Vercel → auralith → Settings → Environment Variables mein `YOUTUBE_API_KEY` (Production, Sensitive, VITE_ prefix NAHI) daale, phir redeploy. Key Claude type nahi karega. Ya user decide kare ki fallback nahi chahiye, tab ise Known Limit mein likh do.
+
+---
+
+### BUG-035 — Phase 2 test harness page production par bhi deploy hota hai
+- **Phase / Module:** Phase 10 audit / `vite.config.ts` (rollup input `harness: 'harness.html'`)
+- **Severity:** P3
+- **Status:** OPEN (user decision)
+- **Kya Hua (Summary):**
+  `https://auralith-snowy.vercel.app/harness.html` → HTTP 200 ("Phase 2 — Playback Engine Test Harness"). Isme koi secret nahi hai aur service worker ise cache nahi karta, par ek debug page public hai.
+- **Fix (proposal):** production build se `harness` input hatao (dev/preview mein rakhna ho to sirf `mode !== 'production'` par add karo). Koi browser-check script ise production URL par use nahi karti.
 
 ---
 

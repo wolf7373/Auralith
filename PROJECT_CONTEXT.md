@@ -1,0 +1,301 @@
+# PROJECT_CONTEXT.md — Auralith: everything a new agent needs
+
+Last updated: 2026-11-30 (HEAD `a9c8780` plus the Phase 10 docs commit). This file is the handoff. Read it first, then `CLAUDE.md` (standing rules), `PHASES.md` (board), `BUGS.md`, `KNOWN_LIMITATIONS.md` and `SPEC.md`.
+
+Sister projects (same owner, separate repos, never mix them):
+- `C:\Users\visha\Documents\Resonix\PROJECT_CONTEXT.md`
+- `C:\Users\visha\Documents\Vynora\PROJECT_CONTEXT.md`
+
+A short summary of each is in §11.
+
+---
+
+## 1. What Auralith is
+
+Auralith is a personal music web app (PWA). It plays:
+- **full YouTube songs** through the official IFrame player;
+- **the user's own audio files**, stored in an IndexedDB "vault" and playable offline.
+
+It also has:
+- synced lyrics (LRCLIB);
+- playlists, liked songs and history;
+- Spotify/YouTube link import (metadata only);
+- cross-device sync with a pairing code (Supabase, no login);
+- a 3D visualizer Studio (Three.js);
+- crossfade for local files.
+
+It is the third attempt, after **Resonix** and **Vynora**. SPEC §6 lists their bugs as regression guards REG-01..12.
+
+- Old name: "Again-gain". The storage keys still say `again-gain-*` and `AgainGain_Vault`, and must **never be renamed**.
+- Live: https://auralith-snowy.vercel.app (Vercel auto-deploys `main`).
+- Repo: `wolf7373/Auralith`, local `C:\Users\visha\Documents\Auralith`.
+
+The user is the only developer and tester. They write Hinglish and want short, plain Hinglish replies. Claude does all laptop work. The user does phone tests from short numbered steps.
+
+---
+
+## 2. Current state (2026-11-30)
+
+| Phase | What | Status |
+|---|---|---|
+| 0 – 6.5.1 | spec → foundation → playback → UI → search → lyrics → controls → library/vault → Now Playing redesign → "Video dekho" | APPROVED, tagged `phase-X-done` |
+| 8 | 3D Studio | APPROVED, tagged `phase-8-done`. Hidden from the nav afterwards (user decision, `92df8e5`); `#/studio` still works. |
+| 9 | PWA, MediaSession, lifecycle, background keep-alive | READY FOR REVIEW (phone checks pending). Background blocker resolved as a browser limit (§7). |
+| 7 | Cloud sync (Supabase, pairing code) | READY FOR REVIEW (phone pairing check pending) |
+| 6b | Crossfade, local files only, off by default | READY FOR REVIEW. Phone steps were sent to the user, no result yet. |
+| 10 | QA, security, release | IN PROGRESS. Laptop part done: `docs/phase-reports/PHASE_10_LAPTOP_REPORT.md` |
+| Post-v1 | Recommendations (SPEC module I) | BACKLOG |
+
+The user set the phase order after 6.5.1: **9 → 7 → 8 → 6b → 10**.
+
+Waiting on the user:
+1. Phone tests and approval for 6b, 7 and 9.
+2. Brave bottom-bar check (`97c5be0`, 100dvh fix).
+3. BUG-034: create a YouTube Data API key and add `YOUTUBE_API_KEY` on Vercel, or say no.
+4. BUG-009: replace the antd wrappers (first-load JS ~337 kB → ~130 kB gzip) or accept the size.
+5. BUG-035: remove `harness.html` from production builds.
+6. Delete 5 orphan anonymous Supabase test users? (asked, no answer yet)
+7. New search instances? (asked, no answer yet)
+8. Phase 10 checks on their own browsers (PC Chrome/Firefox, phone Firefox), then release authorization.
+9. **Resonix live site still serves Auralith code** (see §8, mistake 1). Only the user can promote the right deployment.
+
+---
+
+## 3. Hard rules (full list in `CLAUDE.md`)
+
+**Git and repos**
+- Repo `wolf7373/Auralith`, remote `origin`, git user `wolf7373`.
+- Show repo + remote + user before every commit or push.
+- Each project commits and pushes only to its own repo: Auralith → Auralith, Resonix → Resonix, Vynora → Vynora.
+
+**Commits and tags**
+- WIP commits end with `(not approved)` plus the line `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Never commit `scratch/`, `tmp/`, `.env*`, secrets or keys. `CLAUDE.md` is untracked; commit it only if asked.
+- Tags are only `phase-X-done`, and only after the user approves the phase themselves.
+
+**Code limits**
+- Protected files: `src/adapters/*` and `src/hooks/useRepositionVideo.ts`. If a cause is there, report the exact line and a proposal.
+  - User-approved exceptions so far: `getMediaElement()` (Phase 8); the Phase 6b crossfade changes in `LocalAudioAdapter`, `PlaybackAdapterManager` and `types.ts`.
+- No new npm packages, and no installs on the machine (adb etc.) without asking.
+- Components < 150 lines; `App.tsx` < 80 lines.
+- No hardcoded hex colours in components; use `var(--...)`.
+- Never rename `again-gain-*`, `again_gain_search_history_v1` or the IndexedDB `AgainGain_Vault`.
+
+**Product limits**
+- Never extract or download YouTube audio. Offline storage is only for files the user owns.
+- Background playback: the keep-alive exists by user decision (2026-11-29). No new tricks without asking.
+- Supabase: never disable RLS. No service_role key in the client or on Vercel.
+
+**Honesty (REG-12)**
+- No PASS without evidence. Anything not checked is written **UNVERIFIED**.
+- Desktop/CDP emulation never proves phone behaviour.
+
+**Before asking for phase approval**
+- Run an independent reviewer agent on the phase diff.
+
+---
+
+## 4. Stack and architecture
+
+**Stack**
+- React 19, TypeScript strict, Vite, Zustand 5, Tailwind 4.
+- antd 6, used only through wrappers in `src/components/ui/`.
+- framer-motion, vaul (drawer), lucide-react, three 0.187.
+- Vitest + jsdom, ESLint.
+- Serverless functions in `api/` (Vercel).
+
+**Core rules from SPEC §2**
+- Exactly one audio source at a time.
+- A track advances only on the player's real `ended` event, never on `currentTime >= duration`.
+- The YouTube iframe is a singleton that is never unmounted.
+- `App.tsx` stays thin; state lives in focused stores.
+
+| Area | Where |
+|---|---|
+| Playback engine | `src/adapters/`: `PlaybackAdapterManager` (one active adapter, tokens), `YouTubeAdapter` (singleton iframe), `LocalAudioAdapter` (HTML5 audio; two elements for crossfade). Protected. |
+| Stores | `src/stores/`: `playerStore` (playTrack, resolver, 6 s timeout), `queueStore` (next/prev, shuffle, repeat, offline advance), `libraryStore`, `uiStore`, `sleepStore`, `settings`, sync state |
+| Search | `src/services/search/`: public Piped/Invidious instances raced in waves (`instanceWaves.ts`, `instances.ts`, health), `/api/search-proxy`, YouTube Data API fallback (`youtubeApiProvider.ts` → `/api/yt-search`), Spotify/YouTube link parsing, history, suggestions |
+| Official video | `src/services/playback/videoResolver.ts`: finds the official music video; film-cut/"- Topic" rules; "Video dekho" |
+| Lyrics | `src/services/lyrics/`: LRCLIB, captions, roman/script detection, transliteration, video-version offset |
+| Vault | `src/services/vault/` + `vaultDb`: user audio in IndexedDB `AgainGain_Vault` |
+| Sync | `src/services/sync/`: `supabaseClient.ts` (anon key only), `pairingCode.ts`, `syncEngine.ts`, `syncItems.ts`; hook `useCloudSync.ts` |
+| Background / lock screen | `src/hooks/useBackgroundKeepAlive.ts` (silent anchor + wake lock + resume-on-hidden-pause, max 3 tries), `useMediaSession.ts`, `services/background/backgroundKeeper.ts` |
+| PWA | `public/manifest.webmanifest`, `src/pwa/sw.template.js` (SW built by a Vite plugin in `vite.config.ts`; harness excluded), `serviceWorkerUpdate.ts` (update toast) |
+| Studio | `src/components/studio/` (3 scenes, 2D fallback, honest badge "Live FFT" vs "Beat Simulation"), lazy chunk |
+| Crossfade | `src/services/playback/crossfadePlan.ts`, `SettingsCrossfadeRow.tsx`, adapter/manager hooks |
+| Serverless | `api/proxy.js`, `api/search-proxy.js` (allowlist `api/_allowlist.js`), `api/yt-search.js`, `api/yt-videos.js` (unused by src) |
+| DB | `supabase/migrations/0001–0004`, `supabase/tests/rls_check.sql` |
+| Docs | `SPEC.md`, `PHASES.md`, `BUGS.md`, `KNOWN_LIMITATIONS.md`, `docs/phase-reports/`, `docs/test-plans/PHASE_9_DEVICE_TEST.md` |
+
+---
+
+## 5. Infra (names only, no secret values)
+
+**GitHub**
+- `wolf7373/Auralith`, branch `main`.
+
+**Vercel**
+- Team "vishals-projects" (`team_Q1L1za7rpt2GunMIwomHupsz`).
+- Project `auralith` (`prj_UkEjLyJNzteTt0pbuj9MTPbxIfdd`), domain `auralith-snowy.vercel.app`. Every push to main deploys to production.
+- Env:
+  - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable key, public by design).
+  - `YOUTUBE_API_KEY` is **not set** (BUG-034).
+- Claude's Vercel access went through the Vercel MCP; team access first needed SSO approval. `request_promote` was blocked by permissions once. Don't work around it; ask the user to use the dashboard.
+
+**Supabase**
+- Project "Auralith", ref `koukkvfzevdoexjtmnyg`, region Seoul.
+- Anonymous sign-in is enabled. It was off at first and returned 422 until the user turned it on.
+- Migrations 0001–0004 are applied. RLS check: 24/24 on the live project.
+
+**Local env**
+- `.env.local` (gitignored) holds the two `VITE_SUPABASE_*` names. `.env.example` lists the names with empty values.
+
+**Search**
+- Public instances are flaky; in Phase 6.5 runs only 2 of 14 answered. On 2026-11-30, `yt.chocolatemoo53.com` returned 403 through the proxy and the app fell back.
+
+---
+
+## 6. History (56 commits, 2026-10-31 → 2026-11-30)
+
+| Date | What happened (commits) |
+|---|---|
+| Oct 31 | Phase 0 spec/phases/bugs (`502c831`, `b7dcd61`); Phase 1 foundation (`61d16db`) |
+| Nov 2 | Phase 1.5 background spike on the real phone (`622d6dd`); Phase 2 playback engine + harness page (`483ad11`); Phase 3 UI shell (`552abbb`); 3b motion (`6e9e370`) |
+| Nov 4 | 3c design (`f36c67d`); Phase 4 search + official video resolver (`720fb98`); Phase 5a lyrics (`2d0326e`) |
+| Nov 5–6 | 5a.1 fixes and perf; Phase 5b controls, sleep timer (`ff5360f`) |
+| Nov 7–9 | Phase 6 library, vault, load-more, deploy prep (`3c9c29a`); proxy rate limit |
+| **Nov 12** | **Mistake: `0c52618` "chore: rename app to Resonix"**, and Phase 6.5 WIP got pushed into the **Resonix** repo (§8) |
+| Nov 15–16 | Phase 6.5 WIP rounds 1–2 (`986b3ac`, `edc7daa`) |
+| Nov 18 | `abc3c7a` branding corrected back to Auralith |
+| Nov 24–25 | Phase 6.5 rounds 3–9: video on first play (BUG-024 real root cause found in round 5), poster until first frame, film-cut/Topic rules, drawer video. Approved (`402556d`). 6.5.1 "Video dekho" approved (`7d5b657`) |
+| Nov 26 | Production API routing (`3aff899`); staggered search waves + query cache (`6ebdd3e`); Phase 9 PWA, MediaSession, lifecycle (`188eb03`) |
+| Nov 29 | Phone background diagnosis; device guidance docs (`083a846`, `69d5d7f`); keep-alive by user decision (`9ecddeb`, review fixes `21fabeb`). Phase 7 sync (`e02dd73`, `f024913`, `6c68bb9`, `ce9f488`, review fixes `89e6df9`). Frozen-notification fix (`fa2fc7b`); mobile 100dvh fix (`97c5be0`) |
+| Nov 30 | Chrome root cause doc (`8ca04a2`). Phase 8 Studio (`2f385e0`, review fixes `ee4cdd5`, phone report `0bceeb6`), approved (`c93318f`). Studio hidden from nav (`92df8e5`). Phase 6b crossfade (`78a47ca`, review fixes `a9c8780`). Phase 10 laptop audit. |
+
+Tags: `phase-0-done`, `1`, `1.5`, `2`, `3`, `3b`, `3c`, `4`, `5a`, `5b`, `6`, `6.5`, `6.5.1`, `8` (each `phase-X-done`).
+
+---
+
+## 7. Where it got stuck (blockers) and how each ended
+
+1. **Background / lock-screen playback (Phase 9 blocker, Nov 26–30)**
+   - What the user saw: music stopped on lock in Chrome and Brave.
+   - The laptop CDP repro (`188eb03`) proved no app code calls pause while the page is hidden.
+   - Phone tests:
+     - Chrome pauses **YouTube** on lock.
+     - **Local audio keeps playing** on lock (LAN and Vercel).
+     - **Brave plays YouTube** on lock.
+   - Root cause, from Chromium source (`WebMediaPlayerImpl::ShouldPausePlaybackWhenHidden`): Android Chrome pauses any media with a video track when the page is hidden. The YouTube iframe is video, so app code can't fix it. Brave turns that off.
+   - Chrome "Desktop site" tip: press ▶ in the notification once, and it then keeps playing on lock (user report). The installed PWA also stopped.
+   - The keep-alive was added at the user's request (Nov 29) and helps only in some cases.
+   - **User decision (Nov 30): leave it as is.** Docs: `KNOWN_LIMITATIONS.md` §5, SPEC Known Limit 5.
+2. **Video not showing on first play (Phase 6.5, BUG-024)**: took 9 rounds. Early rounds patched symptoms; the real root cause came in round 5. Lesson: prove the root cause first.
+3. **Flaky public search instances**: still open by nature. Mitigated by staggered waves, a query cache, a Retry button and the server fallback. The server fallback is off until BUG-034 is fixed.
+4. **Phase 7 sync**:
+   - A jsonb key-order bug and a "Syncing…" pill that never finished. Fixed with a 15 s timeout and by dropping empty groups.
+   - Anonymous sign-in was disabled in Supabase at first.
+   - The reviewer found 1 blocker + 7 should-fix items, all fixed in `89e6df9`.
+5. **Frozen notification**: a YouTube song frozen in the background showed "playing" with a dead button. It is now marked paused after 6 s (`fa2fc7b`). Phone check UNVERIFIED.
+6. **Bottom bar hidden under the Brave toolbar**: `100vh` → `100dvh` (`97c5be0`). Phone check UNVERIFIED.
+
+---
+
+## 8. Mistakes and lessons (don't repeat these)
+
+1. **Auralith code went into the Resonix repo and is still live there.**
+   - What happened:
+     - Around Nov 12–16 a session renamed Auralith to "Resonix" (`0c52618`) and pushed Phase 6.5 WIP (`986b3ac`, `edc7daa`) to `wolf7373/Resonix`.
+     - Vercel project `resonix` auto-deployed it, so `resonix-one.vercel.app` showed the Auralith UI. It also had no manifest, so the app could not be installed.
+     - User, Nov 29: "tune auralith vala resonix main push kar diya resonix ka sara ui vgrh hat pura sytem hi chnage kar diya".
+   - Fixes so far:
+     - GitHub Resonix `main` was restored to `279fc6a` (the real Resonix).
+     - On Nov 29 the user was told to promote that deployment, and the live check was called fixed.
+   - **That check was wrong.** It looked for "Good morning" and no "Auralith" text, but Auralith also says "Good morning" and the renamed build says "Resonix".
+   - Checked properly on Nov 30 with the Vercel alias API: `resonix-one.vercel.app` still points to `dpl_61S1GQsGigyXKQXgS4LPYW7D6pjc` = commit `edc7daa` (Auralith code). The correct deployment, `dpl_GFGzpeTAcS7JoemLy4UGTKu4F26v` (`279fc6a`), is READY but not promoted.
+   - Only the user can promote it: Vercel dashboard → resonix → Deployments → that deployment → "Promote to Production" (or Instant Rollback).
+   - Lessons:
+     - Before any push, check `git remote -v` and the folder.
+     - Verify a deployment with **alias → deployment id → commit sha**, not with page text.
+2. **Wrong branding**: Auralith was renamed to Resonix by mistake and corrected on Nov 18 (`abc3c7a`). Never rename the app or its storage keys.
+3. **Wrong-session paste (Nov 25)**: a Phase 6.5 round prompt was pasted into a Resonix session. Every session should first check the working folder and repo.
+4. **Misleading phone test page**: the BG TEST and BG YT buttons overlapped, so the user's first "tone" test actually played YouTube. Phone test pages need one big button per test and visible state.
+5. **Weak verification**:
+   - Phase 2 BUG-001: adapters were registered only in the harness and tests, so the real app played nothing.
+   - Several early "pass" claims came from store state rather than the real player (BUG-018, BUG-019 remain as notes).
+   - Always test the real entry point and the preview build.
+6. **Old test encoded a bug**: `phase6_fixes` expected the offline queue to advance without loading the vault file. It was fixed in 6b (`a9c8780`), and the test now expects `playerStore.playTrack`. When a test blocks a fix, check whether the test encodes the bug.
+7. **Config that never got set**: the user's Vercel env set didn't save, so Claude set the Supabase env and redeployed. `YOUTUBE_API_KEY` was never set at all (found in Phase 10, BUG-034). Check live endpoints, not just the code.
+8. **Blocked actions**: pushing to Resonix and Vercel `request_promote` were refused by permissions. Report it and let the user do it; never work around a block.
+
+---
+
+## 9. How to verify (run before saying "done")
+
+```
+npx tsc -b
+npm run lint -- --max-warnings 0
+npm test                         # 31 files / 359 tests on 2026-11-30
+npm run build
+git diff --stat src/adapters src/hooks/useRepositionVideo.ts   # must be empty unless the user approved
+```
+
+Also give line counts for the components you touched, and confirm 0 leftover test Chrome processes and ports.
+
+**Browser checks**
+- Scripts go in `scratch/` (gitignored), output in `tmp/`.
+- Harness: `scratch/lib/launchChrome.mjs` (muted headless Chrome over CDP; takes `chromePath` for Edge) and `launchChromeAutoplayBlocked.mjs`.
+- Firefox: `scratch/phase10_firefox_smoke.mjs` (WebDriver BiDi, no packages).
+- Production smoke: `node scratch/phase10_prod_smoke.mjs [url] [query]`. Load time: `scratch/phase10_load_time.mjs`.
+- Test against the preview build: `npm run build`, then `npx vite preview --port N --strictPort`.
+- Mobile emulation: CDP `setDeviceMetricsOverride` 390x844 + touch.
+- Public instances are flaky; press Retry before calling search broken.
+
+**Phone**
+- The user does it by hand. Give short numbered steps (URL, what to tap, what to report).
+- Don't push adb or USB debugging; installs need permission.
+- The control page for background tests is `scratch/bg-control/` (port 5240).
+
+---
+
+## 10. Known limits (summary; details in `KNOWN_LIMITATIONS.md` and SPEC §8)
+
+1. Public search instances are flaky.
+2. Video-version lyrics can be ~12 s off.
+3. The 6 s resolver timeout is tested only in jsdom.
+4. One unexplained 357 ms chunk stall was seen in a preview build.
+5. Chrome mobile pauses YouTube on lock (browser behaviour); local audio and Brave are fine.
+6. Sync has no login; the device is the identity.
+7. Studio: Live FFT is opt-in and local-only; YouTube gets Beat Simulation.
+8. Crossfade is local-only and off by default; there is none on iPhone (read-only volume).
+9. YouTube Data API quota is ~100 searches/day (BUG-023).
+
+---
+
+## 11. Sister projects (short; full files in each repo)
+
+**Resonix** (`wolf7373/Resonix`, `C:\Users\visha\Documents\Resonix`)
+- The first app (Oct 17 – Nov 3, 39 commits, HEAD `279fc6a`). React 19 + Vite 6 + antd 5 + three + Supabase.
+- It has a 121 KB monolithic `App.tsx`. Its bugs became Auralith's REG guards: premature track cut, sync between phones, iframe unmount, audio overlap, fake FFT.
+- Live `resonix-one.vercel.app` **still serves Auralith code** (§8, mistake 1).
+- The user has 31 uncommitted files there; don't touch them.
+- Branch `background-keepalive` (`3a9685c`, worktree `Documents/Resonix-bg`) fixes the broken silent-audio anchor. It is not pushed; the push was blocked.
+
+**Vynora** (`wolf7373/Vynora`, `C:\Users\visha\Documents\Vynora`)
+- The second app (Oct 29 – Nov 24, 21 commits, HEAD `b371f9e`). React 19 + Vite 8 + Tailwind 3 + three + Supabase + vite-plugin-pwa.
+- Liquid-glass UI, ambient backgrounds, a singleton YouTube player with a silent loop + wake lock.
+- Live `vynora-ruby-five.vercel.app`.
+- Background: direct (saavn CDN) tracks play on lock; YouTube tracks stop (the same Chrome limit).
+- The only uncommitted file is `dev-dist/sw.js` (generated).
+
+---
+
+## 12. Words the user uses
+
+| Word | Meaning |
+|---|---|
+| "Video dekho" | Watch the full official video when it's a film cut (6.5.1) |
+| "Audio par chalao" | Switch to the audio version so lyrics line up |
+| "Official video nahi mila" | Chip shown when no official video is found |
+| "approved" | The user's own manual check passed; only then tag |
+| "continue Phase N" | Work on your own until you need the phone, an install or an approval |
+| "laptop wala kaam" | Everything Claude can do without the phone |
