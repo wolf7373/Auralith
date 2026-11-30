@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useUIStore, type ActiveTab } from '../../stores/uiStore'
 import { useLibraryStore } from '../../stores/libraryStore'
 import { navigateTo } from '../../utils/hashRouter'
-import { Home, Search, Library, Settings, Box, Music, Plus, PressScale } from '../ui'
+import { Home, Search, Library, Settings, Music, Plus, PressScale } from '../ui'
 import { CreatePlaylistModal } from '../library/CreatePlaylistModal'
 import { APP_NAME } from '../../config/app'
 
@@ -64,25 +64,6 @@ export function Sidebar() {
             </PressScale>
           )
         })}
-
-        {/* 3D Studio Compact Item */}
-        <PressScale>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('visualizer')
-              navigateTo('visualizer')
-            }}
-            className={`w-full min-h-[36px] px-3 py-1.5 rounded-lg flex items-center gap-2.5 text-xs font-medium transition-colors cursor-pointer ${
-              activeTab === 'visualizer'
-                ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] font-semibold border border-[var(--border-subtle)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]'
-            }`}
-          >
-            <Box className="w-3.5 h-3.5" />
-            <span>3D Studio</span>
-          </button>
-        </PressScale>
       </nav>
 
       {/* Playlists Header */}

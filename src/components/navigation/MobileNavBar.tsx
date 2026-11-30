@@ -1,13 +1,12 @@
 import { useUIStore, type ActiveTab } from '../../stores/uiStore'
 import { navigateTo } from '../../utils/hashRouter'
-import { Home, Search, Library, Settings, Box } from '../ui'
+import { Home, Search, Library, Settings } from '../ui'
 
 const TABS: { id: ActiveTab; label: string; icon: typeof Home }[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'search', label: 'Search', icon: Search },
   { id: 'library', label: 'Library', icon: Library },
   { id: 'settings', label: 'Settings', icon: Settings },
-  { id: 'visualizer', label: '3D Studio', icon: Box },
 ]
 
 export function MobileNavBar() {
