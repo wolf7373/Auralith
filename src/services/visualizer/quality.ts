@@ -29,7 +29,9 @@ export function hasWebGL(): boolean {
   if (webgl !== null) return webgl
   try {
     const c = document.createElement('canvas')
-    webgl = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')))
+    const gl = window.WebGLRenderingContext ? c.getContext('webgl2') || c.getContext('webgl') : null
+    webgl = !!gl
+    gl?.getExtension('WEBGL_lose_context')?.loseContext() // the probe must not hold a context slot
   } catch {
     webgl = false
   }

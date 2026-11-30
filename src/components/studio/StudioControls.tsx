@@ -21,7 +21,7 @@ const chip = (on: boolean) =>
 
 /** Scene, quality and light-mode pickers for the Studio. */
 export function StudioControls({ webglOk }: { webglOk: boolean }) {
-  const { scene, quality, force2d, setScene, setQuality, setForce2d } = useStudioStore()
+  const { scene, quality, force2d, liveFft, setScene, setQuality, setForce2d, setLiveFft } = useStudioStore()
   return (
     <div className="flex flex-col gap-2">
       <div role="radiogroup" aria-label="Visualizer" className="flex flex-wrap gap-2">
@@ -42,6 +42,10 @@ export function StudioControls({ webglOk }: { webglOk: boolean }) {
         <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
           <input type="checkbox" checked={force2d || !webglOk} disabled={!webglOk} onChange={(e) => setForce2d(e.target.checked)} />
           Light mode (2D)
+        </label>
+        <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer" title="Sirf local files. Phone lock par abhi test nahi hua.">
+          <input type="checkbox" checked={liveFft} onChange={(e) => setLiveFft(e.target.checked)} />
+          Live FFT (local files, beta)
         </label>
       </div>
     </div>

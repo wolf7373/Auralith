@@ -29,10 +29,21 @@ let ctx: AudioContext | null = null
 let analyser: AnalyserNode | null = null
 let wired: HTMLMediaElement | null = null
 let fftBuf: Uint8Array<ArrayBuffer> | null = null
+let connecting: Promise<boolean> | null = null
 
-/** Connects the local element to an analyser. Resolves false (stay on simulation) when anything is not possible. */
-export async function connectLiveFft(): Promise<boolean> {
-  if (analyser && wired) return ctx?.state === 'running'
+/** True while real FFT data can be read (wired and the context is running). */
+export const liveFftRunning = () => !!(analyser && wired && ctx?.state === 'running')
+
+/** Connects the local element to an analyser (once; concurrent calls share one attempt). False → stay on simulation. */
+export function connectLiveFft(): Promise<boolean> {
+  if (analyser && wired) return Promise.resolve(ctx?.state === 'running')
+  connecting ??= wire().finally(() => {
+    connecting = null
+  })
+  return connecting
+}
+
+async function wire(): Promise<boolean> {
   const Ctor = typeof window !== 'undefined' ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) : undefined
   const adapter = adapterRegistry.get('local')
   if (!Ctor || !(adapter instanceof LocalAudioAdapter)) return false
@@ -50,7 +61,7 @@ export async function connectLiveFft(): Promise<boolean> {
     wired = el
     fftBuf = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount))
     const keepRunning = () => {
-      if (ctx && ctx.state !== 'running' && !el.paused) void ctx.resume().catch(() => {})
+      if (ctx && ctx.state !== 'running' && !el.paused) void ctx.resume().catch((err) => console.warn('[studio] AudioContext resume refused:', err))
     }
     ctx.addEventListener('statechange', keepRunning)
     el.addEventListener('play', keepRunning)
@@ -73,7 +84,7 @@ export class AudioFeed {
   }
 
   read(dt: number, playing: boolean, out: Float32Array): number {
-    if (this.mode === 'live' && analyser && fftBuf) {
+    if (this.mode === 'live' && analyser && fftBuf && liveFftRunning()) {
       analyser.getByteFrequencyData(fftBuf)
       const usable = Math.floor(fftBuf.length * 0.75) // the top quarter is mostly empty for music
       let sum = 0
@@ -99,4 +110,5 @@ export function __resetAudioFeed(): void {
   analyser = null
   wired = null
   fftBuf = null
+  connecting = null
 }

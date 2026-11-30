@@ -89,6 +89,7 @@ export function ThreeStage({ scene: sceneId, quality, feed, onFps, onFail }: Pro
       renderer.domElement.removeEventListener('webglcontextlost', lost)
       viz.dispose()
       renderer.dispose()
+      renderer.forceContextLoss() // free the GL context now; rapid switches would otherwise hit the browser's context limit
       renderer.domElement.remove()
     }
   }, [sceneId, quality, feed])

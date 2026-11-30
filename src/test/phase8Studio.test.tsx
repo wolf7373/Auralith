@@ -1,9 +1,10 @@
 // Phase 8: 3D Studio — beat simulation, honest Live FFT, render loop pause, quality presets, 2D fallback.
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
 import * as THREE from 'three'
 import { simulateBands, tempoFor } from '../services/visualizer/beatSim'
-import { AudioFeed, canUseLiveFft, connectLiveFft, __resetAudioFeed } from '../services/visualizer/audioFeed'
+import { AudioFeed, canUseLiveFft, connectLiveFft, liveFftRunning, __resetAudioFeed } from '../services/visualizer/audioFeed'
+import { adapterRegistry, LocalAudioAdapter } from '../adapters'
 import { QUALITY, pixelRatioFor, __resetWebGLCheck } from '../services/visualizer/quality'
 import { createRenderLoop, MAX_STEP } from '../components/studio/renderLoop'
 import { createVinylScene, RPM_33 } from '../components/studio/scenes/vinylScene'
@@ -24,8 +25,30 @@ afterEach(() => {
   __resetAudioFeed()
   __resetWebGLCheck()
   usePlayerStore.setState({ currentTrack: null, status: 'idle' })
-  useStudioStore.setState({ scene: 'vinyl', quality: 'medium', force2d: false })
+  useStudioStore.setState({ scene: 'vinyl', quality: 'medium', force2d: false, liveFft: false })
 })
+
+function fakeAudioContext(state: 'running' | 'suspended') {
+  const createMediaElementSource = vi.fn(() => ({ connect: vi.fn() }))
+  const destination = { dest: true }
+  const analyser = { fftSize: 0, smoothingTimeConstant: 0, frequencyBinCount: 128, connect: vi.fn(), getByteFrequencyData: (b: Uint8Array) => b.fill(200) }
+  const listeners: Array<() => void> = []
+  const made: Ctx[] = []
+  class Ctx {
+    state = state
+    destination = destination
+    resume = vi.fn(async () => {})
+    createMediaElementSource = createMediaElementSource
+    createAnalyser = () => analyser
+    addEventListener = (_: string, f: () => void) => listeners.push(f)
+    constructor() {
+      made.push(this)
+    }
+  }
+  vi.stubGlobal('AudioContext', Ctx)
+  const fireStateChange = () => listeners.forEach((f) => f())
+  return { createMediaElementSource, analyser, destination, made, fireStateChange }
+}
 
 describe('Beat Simulation', () => {
   it('tempo is stable per track and in 84-143 BPM', () => {
@@ -57,25 +80,11 @@ describe('honest mode (Live FFT only for local audio)', () => {
     expect(canUseLiveFft({ ...local, localFile: undefined, sourceUrl: 'https://cdn.other.com/a.mp3' }, o)).toBe(false)
   })
 
-  function fakeAudioContext(state: 'running' | 'suspended') {
-    const createMediaElementSource = vi.fn(() => ({ connect: vi.fn() }))
-    const analyser = { fftSize: 0, smoothingTimeConstant: 0, frequencyBinCount: 128, connect: vi.fn(), getByteFrequencyData: (b: Uint8Array) => b.fill(200) }
-    class Ctx {
-      state = state
-      destination = {}
-      resume = vi.fn(async () => {})
-      createMediaElementSource = createMediaElementSource
-      createAnalyser = () => analyser
-      addEventListener = vi.fn()
-    }
-    vi.stubGlobal('AudioContext', Ctx)
-    return { createMediaElementSource }
-  }
-
   it('a running context wires the analyser and the feed reads real data', async () => {
-    const { createMediaElementSource } = fakeAudioContext('running')
+    const { createMediaElementSource, analyser, destination } = fakeAudioContext('running')
     expect(await connectLiveFft()).toBe(true)
     expect(createMediaElementSource).toHaveBeenCalledTimes(1)
+    expect(analyser.connect).toHaveBeenCalledWith(destination) // the song stays audible through the graph
     const feed = new AudioFeed()
     feed.setTrack(local, true)
     expect(feed.mode).toBe('live')
@@ -92,6 +101,30 @@ describe('honest mode (Live FFT only for local audio)', () => {
     const feed = new AudioFeed()
     feed.setTrack(local, false)
     expect(feed.mode).toBe('sim')
+  })
+
+  it('two connects at once share one attempt (no second source, no false fallback)', async () => {
+    const { createMediaElementSource } = fakeAudioContext('running')
+    expect(await Promise.all([connectLiveFft(), connectLiveFft()])).toEqual([true, true])
+    expect(createMediaElementSource).toHaveBeenCalledTimes(1)
+  })
+
+  it('a context the browser stopped: resume is asked while the song plays, and frames fall back to simulation', async () => {
+    const { made, fireStateChange } = fakeAudioContext('running')
+    await connectLiveFft()
+    const el = (adapterRegistry.get('local') as LocalAudioAdapter).getMediaElement()
+    Object.defineProperty(el, 'paused', { configurable: true, get: () => false })
+    const ctx = made[0]!
+    ctx.state = 'suspended'
+    fireStateChange()
+    expect(ctx.resume).toHaveBeenCalled()
+    expect(liveFftRunning()).toBe(false)
+    const feed = new AudioFeed()
+    feed.setTrack(local, true)
+    const out = new Float32Array(64)
+    feed.read(0.016, false, out)
+    expect(Math.max(...out)).toBe(0) // no frozen "live" data: simulation (paused) instead
+    Object.defineProperty(el, 'paused', { configurable: true, get: () => true })
   })
 
   it('simulation settles to zero while paused', () => {
@@ -201,6 +234,19 @@ describe('Studio page', () => {
     const light = screen.getByRole('checkbox', { name: /Light mode/ })
     expect(light).toBeChecked()
     expect(light).toBeDisabled()
+  })
+
+  it('Live FFT is opt-in: off → Beat Simulation for a local file; on → Live FFT; YouTube → Beat Simulation again', async () => {
+    __resetWebGLCheck(false)
+    fakeAudioContext('running')
+    usePlayerStore.setState({ currentTrack: local, status: 'playing' })
+    render(<StudioView />)
+    await act(async () => {})
+    expect(screen.getByTestId('viz-mode-badge')).toHaveTextContent('Beat Simulation')
+    fireEvent.click(screen.getByRole('checkbox', { name: /Live FFT/ }))
+    await waitFor(() => expect(screen.getByTestId('viz-mode-badge')).toHaveTextContent('Live FFT'))
+    act(() => usePlayerStore.setState({ currentTrack: yt }))
+    await waitFor(() => expect(screen.getByTestId('viz-mode-badge')).toHaveTextContent('Beat Simulation'))
   })
 
   it('WebGL that fails to start falls back to 2D by itself', async () => {
