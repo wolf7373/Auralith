@@ -11,6 +11,26 @@ import { isOnline } from '../network/onlineStatus'
 /** Settings choices in seconds; 0 = off (the default). */
 export const CROSSFADE_CHOICES = [0, 3, 6, 9, 12] as const
 
+let volumeWorks: boolean | null = null
+
+/** iPhone/iPad Safari ignore `audio.volume` (it always reads 1): no fade is possible, songs would just overlap. */
+export function canFadeVolume(): boolean {
+  if (volumeWorks !== null) return volumeWorks
+  try {
+    const probe = new Audio()
+    probe.volume = 0.5
+    volumeWorks = Math.abs(probe.volume - 0.5) < 0.01
+  } catch {
+    volumeWorks = false
+  }
+  return volumeWorks
+}
+
+/** Tests only. */
+export function __setVolumeCheck(value: boolean | null): void {
+  volumeWorks = value
+}
+
 interface QueueView {
   queue: Track[]
   currentIndex: number
@@ -38,6 +58,7 @@ export function peekNaturalNext(q: QueueView, online: boolean): Track | null {
 /** The next track and fade length, or null for a normal hard cut at the real end. */
 export function planCrossfade(seconds: number, remaining: number, duration: number): { trackId: string; seconds: number } | null {
   if (seconds <= 0 || duration < seconds * 2) return null // short clips play out in full
+  if (!canFadeVolume()) return null
   if (useSleepStore.getState().option === 'end_of_track') return null // the sleep timer stops at the real end
   const q = useQueueStore.getState()
   const current = q.currentIndex >= 0 ? q.queue[q.currentIndex] : undefined

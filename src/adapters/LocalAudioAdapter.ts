@@ -237,18 +237,45 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     try {
       this.setSource(to, track)
       await this.waitReady(to, 0)
-      if (seq !== this.fadeSeq) return // a newer load/pause/seek already took over
-      await this.play()
     } catch (err) {
-      if (seq === this.fadeSeq) this.stopFade() // the new song failed: the old one stops too, like a normal failed load
+      if (seq === this.fadeSeq) this.stopFade() // the new song failed to load: the old one stops too, like a normal failed load
       throw err
     }
-    if (seq !== this.fadeSeq || !this.fade) return
+    if (seq !== this.fadeSeq || this.isDestroyed) return // a newer load, pause or destroy took over
+    try {
+      await to.play()
+    } catch {
+      if (seq !== this.fadeSeq) return
+      return this.switchOnFirstElement(from, to, track)
+    }
+    if (seq !== this.fadeSeq || !this.fade) return // a seek already ended the old song: the new one is at full volume
     const left = from.duration - from.currentTime
-    this.fade.ms = Math.max(MIN_FADE_MS, Math.min(seconds, isFinite(left) && left > 0 ? left : seconds) * 1000)
+    if (from.paused || !(left > 0)) {
+      this.stopFade(false) // the old song is already over: no slow fade-in from silence
+      return
+    }
+    this.fade.ms = Math.max(MIN_FADE_MS, Math.min(seconds, left) * 1000)
     this.fade.start = Date.now()
     this.fade.timer = setInterval(this.tickFade, FADE_TICK_MS)
     this.tickFade()
+  }
+
+  /**
+   * WebKit can unlock audio per element, so the never-tapped second element may be refused. Then the next song
+   * switches normally on the element that already played (the old song stops a few seconds early instead of a fade).
+   */
+  private async switchOnFirstElement(from: HTMLAudioElement, to: HTMLAudioElement, track: Track): Promise<void> {
+    console.warn('[crossfade] second audio element refused to play, switching without a fade')
+    this.removeListeners(to)
+    this.releaseUrl(to)
+    to.removeAttribute('src')
+    this.fade = null
+    this.audio = from
+    this.standby = to
+    this.attachListeners(from)
+    await this.load(track)
+    this.audio.volume = this.volume
+    await this.play()
   }
 
   /** Time-based, so throttled timers in a hidden tab still finish the fade on time (in coarser steps). */
@@ -258,12 +285,15 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     const p = Math.min(1, (Date.now() - fade.start) / fade.ms)
     this.audio.volume = this.volume * Math.sin((p * Math.PI) / 2)
     fade.from.volume = this.volume * Math.cos((p * Math.PI) / 2)
-    if (p >= 1) this.stopFade()
+    if (p >= 1) this.stopFade(false)
   }
 
-  /** Ends any crossfade at once: the outgoing song stops and is released, the current one gets its full volume. */
-  private stopFade(): void {
-    this.fadeSeq += 1
+  /**
+   * Ends any crossfade at once: the outgoing song stops and is released, the current one gets its full volume.
+   * `cancelStart` false (seek, fade done): a next song still loading keeps its start.
+   */
+  private stopFade(cancelStart = true): void {
+    if (cancelStart) this.fadeSeq += 1
     const fade = this.fade
     if (!fade) return
     if (fade.timer !== null) clearInterval(fade.timer)
@@ -298,7 +328,7 @@ export class LocalAudioAdapter implements PlaybackAdapter {
 
   seek(seconds: number): void {
     if (isFinite(seconds) && seconds >= 0) {
-      this.stopFade()
+      this.stopFade(false)
       this.audio.currentTime = seconds
     }
   }

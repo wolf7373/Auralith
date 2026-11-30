@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { LocalAudioAdapter, NEAR_END_WINDOW } from '../adapters/LocalAudioAdapter'
 import { adapterRegistry, type PlaybackAdapter, type PlaybackAdapterEvents } from '../adapters/types'
 import { playbackManager } from '../adapters/PlaybackAdapterManager'
-import { peekNaturalNext, planCrossfade } from '../services/playback/crossfadePlan'
+import { peekNaturalNext, planCrossfade, __setVolumeCheck } from '../services/playback/crossfadePlan'
 import { usePlayerStore } from '../stores/playerStore'
 import { useQueueStore } from '../stores/queueStore'
 import { useSettingsStore } from '../stores/settingsStore'
@@ -51,6 +51,34 @@ describe('peek and plan', () => {
     useSleepStore.setState({ option: 'off' })
     useQueueStore.setState({ queue: [yt(1), local(2)], currentIndex: 0 })
     expect(planCrossfade(6, 5, 200)).toBeNull() // a YouTube song never fades out
+    useQueueStore.setState({ queue: [local(1), local(2)], currentIndex: 0 })
+    __setVolumeCheck(false) // iPhone/iPad: audio.volume cannot be set, so songs would only overlap
+    expect(planCrossfade(6, 5, 200)).toBeNull()
+    __setVolumeCheck(null)
+    expect(planCrossfade(6, 5, 200)).not.toBeNull()
+  })
+})
+
+describe('queue: offline natural end', () => {
+  it('starts the next vault song through playerStore (so its file is loaded first)', () => {
+    const original = usePlayerStore.getState().playTrack
+    const playTrack = vi.fn(async () => {})
+    usePlayerStore.setState({ playTrack })
+    const online = vi.spyOn(Navigator.prototype, 'onLine', 'get').mockReturnValue(false)
+    try {
+      useSleepStore.setState({ option: 'off' })
+      const vaultSong: Track = { id: 'local:3', title: 'Song 3', artist: 'A', duration: 200, sourceType: 'local', localFileId: '3', createdAt: 0 }
+      useQueueStore.setState({ queue: [yt(1), yt(2), vaultSong], currentIndex: 0, repeatMode: 'off', shuffle: false })
+      expect(useQueueStore.getState().next()).toBeNull()
+      expect(playTrack).toHaveBeenCalledWith(vaultSong)
+      expect(useQueueStore.getState().currentIndex).toBe(2)
+      useQueueStore.setState({ currentIndex: 0 })
+      expect(useQueueStore.getState().next(true)?.id).toBe('local:3') // a manual skip still returns the song
+      expect(playTrack).toHaveBeenCalledTimes(1)
+    } finally {
+      online.mockRestore()
+      usePlayerStore.setState({ playTrack: original })
+    }
   })
 })
 
@@ -151,27 +179,80 @@ describe('LocalAudioAdapter crossfade (two elements, equal power)', () => {
 
   it('a vault file gets its own object URL, revoked when its song is done', async () => {
     const urls = ['blob:one', 'blob:two']
-    const create = vi.fn(() => urls.shift()!)
+    const saved = { create: URL.createObjectURL, revoke: URL.revokeObjectURL }
     const revoke = vi.fn()
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke }))
-    const a = new LocalAudioAdapter()
-    await a.load(local(1, { localFile: new Blob(['a']) }))
-    await a.play()
-    setTimes(a.getMediaElement(), 196, 200)
-    await a.crossfadeTo(local(2, { localFile: new Blob(['b']) }), 4, 1)
-    expect(revoke).not.toHaveBeenCalled() // both songs still sound
-    vi.advanceTimersByTime(4100)
-    expect(revoke).toHaveBeenCalledWith('blob:one')
-    expect(revoke).not.toHaveBeenCalledWith('blob:two')
-    vi.unstubAllGlobals()
+    URL.createObjectURL = vi.fn(() => urls.shift()!)
+    URL.revokeObjectURL = revoke
+    try {
+      const a = new LocalAudioAdapter()
+      await a.load(local(1, { localFile: new Blob(['a']) }))
+      await a.play()
+      setTimes(a.getMediaElement(), 196, 200)
+      await a.crossfadeTo(local(2, { localFile: new Blob(['b']) }), 4, 1)
+      expect(revoke).not.toHaveBeenCalled() // both songs still sound
+      vi.advanceTimersByTime(4100)
+      expect(revoke).toHaveBeenCalledWith('blob:one')
+      expect(revoke).not.toHaveBeenCalledWith('blob:two')
+    } finally {
+      URL.createObjectURL = saved.create
+      URL.revokeObjectURL = saved.revoke
+    }
   })
 
-  it('a next song that cannot play stops the old one too and reports the error', async () => {
+  it('second element refused (WebKit per-element unlock): the next song switches on the first element', async () => {
     const { a, ev, first } = await playing()
+    const second = a.getMediaElements()[1]!
     playSpy.mockImplementationOnce(() => Promise.reject(new Error('NotAllowedError')))
+    await a.crossfadeTo(local(2), 4, 0.8)
+    expect(a.getMediaElement()).toBe(first)
+    expect(first.src).toContain('song2')
+    expect(first.paused).toBe(false)
+    expect(first.volume).toBeCloseTo(0.8)
+    expect(second.getAttribute('src')).toBeNull()
+    expect(ev.onError).not.toHaveBeenCalled()
+    ev.onTimeUpdate.mockClear()
+    first.dispatchEvent(new Event('timeupdate'))
+    second.dispatchEvent(new Event('timeupdate'))
+    expect(ev.onTimeUpdate).toHaveBeenCalledTimes(1) // listeners are back on the element that plays, only there
+  })
+
+  it('both elements refused: the error is reported like a normal blocked play', async () => {
+    const { a, ev } = await playing()
+    playSpy.mockImplementation(() => Promise.reject(new Error('NotAllowedError')))
     await expect(a.crossfadeTo(local(2), 4, 0.8)).rejects.toThrow(/Autoplay blocked/)
     expect(ev.onError).toHaveBeenCalled()
-    expect(first.paused).toBe(true)
+  })
+
+  it('a seek while the next song loads keeps its start (no stuck loading)', async () => {
+    const { a, first } = await playing()
+    const second = a.getMediaElements()[1]!
+    Object.defineProperty(second, 'readyState', { configurable: true, get: () => 0 })
+    const done = a.crossfadeTo(local(2), 4, 0.8)
+    a.seek(3)
+    expect(first.paused).toBe(true) // the seek ended the old song
+    second.dispatchEvent(new Event('canplay'))
+    await done
+    expect(second.paused).toBe(false)
+    expect(second.volume).toBeCloseTo(0.8)
+  })
+
+  it('pause while the next song loads cancels its start', async () => {
+    const { a } = await playing()
+    const second = a.getMediaElements()[1]!
+    Object.defineProperty(second, 'readyState', { configurable: true, get: () => 0 })
+    const done = a.crossfadeTo(local(2), 4, 0.8)
+    a.pause()
+    second.dispatchEvent(new Event('canplay'))
+    await done
+    expect(second.paused).toBe(true)
+  })
+
+  it('an old song that is already over gives no slow fade-in from silence', async () => {
+    const { a, first } = await playing()
+    setTimes(first, 200, 200)
+    await a.crossfadeTo(local(2), 6, 0.8)
+    expect(a.getMediaElement().volume).toBeCloseTo(0.8)
+    expect(first.getAttribute('src')).toBeNull()
   })
 
   it(`near end is reported only in the last ${NEAR_END_WINDOW} s and only while playing`, async () => {
@@ -206,15 +287,20 @@ class FakeAdapter implements PlaybackAdapter {
   setEventListeners(e: PlaybackAdapterEvents | null) {
     this.events = e
   }
+  volumes: number[] = []
+  gate: Promise<void> | null = null
   async load(t: Track) {
     this.loads.push(t.id)
+    if (this.gate) await this.gate
   }
   async play() {
     this.events?.onStateChange('playing')
   }
   pause() {}
   seek() {}
-  setVolume() {}
+  setVolume(v: number) {
+    this.volumes.push(v)
+  }
   destroy() {}
 }
 
@@ -244,6 +330,69 @@ describe('manager: near end → crossfade into the next local song', () => {
     expect(useQueueStore.getState().currentIndex).toBe(1)
     expect(usePlayerStore.getState().currentTrack?.id).toBe('local-2')
     expect(loc.loads).toEqual(['local-1']) // no hard reload of the next song
+  })
+
+  it("during the hand-off the old song's time, state and errors never land on the next song", async () => {
+    const first = loc.events!
+    first.onTimeUpdate(193, 200)
+    first.onNearEnd!(5, 200)
+    expect(usePlayerStore.getState().currentTrack?.id).toBe('local-2') // shown at once, vault lookup still running
+    first.onTimeUpdate(194, 200)
+    first.onStateChange('paused')
+    first.onError('stray')
+    expect(usePlayerStore.getState().currentTime).not.toBe(194)
+    expect(usePlayerStore.getState().status).toBe('loading')
+    expect(usePlayerStore.getState().errorMessage).toBeNull()
+    await vi.waitFor(() => expect(loc.fades).toHaveLength(1))
+    expect(usePlayerStore.getState().currentTime).toBe(0)
+    expect(usePlayerStore.getState().status).toBe('playing')
+  })
+
+  it('a hand-off for another song, or one that came too late, loads normally', async () => {
+    const first = loc.events!
+    const original = usePlayerStore.getState().playTrack
+    const handed: Track[] = []
+    usePlayerStore.setState({ playTrack: async (t: Track) => void handed.push(t) })
+    try {
+      first.onNearEnd!(5, 200)
+      expect(handed.map((t) => t.id)).toEqual(['local-2'])
+      await playbackManager.playTrack(local(9)) // the user picked another song first
+      await playbackManager.playTrack(handed[0]!)
+      expect(loc.fades).toEqual([])
+      expect(loc.loads).toEqual(['local-1', 'local-9', 'local-2'])
+    } finally {
+      usePlayerStore.setState({ playTrack: original })
+    }
+  })
+
+  it('a hand-off older than 5 s loads normally', async () => {
+    const first = loc.events!
+    const original = usePlayerStore.getState().playTrack
+    const handed: Track[] = []
+    usePlayerStore.setState({ playTrack: async (t: Track) => void handed.push(t) })
+    const now = Date.now()
+    try {
+      first.onNearEnd!(5, 200)
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 6000)
+      await playbackManager.playTrack(handed[0]!)
+      clock.mockRestore()
+      expect(loc.fades).toEqual([])
+      expect(loc.loads).toEqual(['local-1', 'local-2'])
+    } finally {
+      usePlayerStore.setState({ playTrack: original })
+    }
+  })
+
+  it('crossfade off: mute during a load stays muted (volume read after the load)', async () => {
+    useSettingsStore.setState({ crossfadeSeconds: 0 })
+    let open!: () => void
+    tube.gate = new Promise<void>((r) => (open = r))
+    const started = playbackManager.playTrack(yt(3))
+    playbackManager.setMuted(true)
+    open()
+    await started
+    expect(tube.volumes.at(-1)).toBe(0)
+    playbackManager.setMuted(false)
   })
 
   it('crossfade off: near end does nothing, the real end advances with a normal load', async () => {

@@ -359,20 +359,22 @@ describe('Phase 6 Fixes Test Suite', () => {
       // Mock offline status
       const netModule = await import('../services/network/onlineStatus')
       const isOnlineSpy = vi.spyOn(netModule, 'isOnline').mockReturnValue(false)
+      // Phase 6b review: a natural end starts the local song through playerStore (like online step 4),
+      // so a vault song gets its file loaded first; next() returns null so the manager does not load it bare.
+      const playSpy = vi.spyOn(usePlayerStore.getState(), 'playTrack').mockResolvedValue(undefined)
 
-      const next1 = useQueueStore.getState().next(false)
-      expect(next1?.id).toBe('local-1')
-      expect(next1?.sourceType).toBe('local')
+      expect(useQueueStore.getState().next(false)).toBeNull()
+      expect(playSpy).toHaveBeenLastCalledWith(loc1)
       expect(useQueueStore.getState().currentIndex).toBe(1)
 
-      const next2 = useQueueStore.getState().next(false)
-      expect(next2?.id).toBe('local-2')
-      expect(next2?.sourceType).toBe('local')
+      expect(useQueueStore.getState().next(false)).toBeNull()
+      expect(playSpy).toHaveBeenLastCalledWith(loc2)
       expect(useQueueStore.getState().currentIndex).toBe(3)
 
       // Skips should NOT increment while offline
       expect(usePlayerStore.getState().consecutiveSkips).toBe(0)
 
+      playSpy.mockRestore()
       isOnlineSpy.mockRestore()
     })
 

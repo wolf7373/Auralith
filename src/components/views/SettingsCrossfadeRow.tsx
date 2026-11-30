@@ -1,5 +1,5 @@
 import { useSettingsStore } from '../../stores/settingsStore'
-import { CROSSFADE_CHOICES } from '../../services/playback/crossfadePlan'
+import { CROSSFADE_CHOICES, canFadeVolume } from '../../services/playback/crossfadePlan'
 
 const chip = (on: boolean) =>
   `px-3 py-1.5 min-h-[36px] rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
@@ -21,6 +21,11 @@ export function SettingsCrossfadeRow() {
           Ek local gaana khatam hote waqt agla local gaana dheere se aata hai. YouTube gaano par crossfade nahi hota.
           Repeat-one aur sleep timer "gaana khatam hone par" mein bhi nahi.
         </p>
+        {!canFadeVolume() && (
+          <p className="text-[11px] text-[var(--text-secondary)] mt-1">
+            Is browser mein volume badla nahi ja sakta (iPhone/iPad), isliye yahan crossfade nahi hoga.
+          </p>
+        )}
       </div>
       <div role="radiogroup" aria-label="Crossfade length" className="flex flex-wrap gap-2">
         {CROSSFADE_CHOICES.map((s) => (

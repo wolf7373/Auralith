@@ -300,17 +300,20 @@ export const useQueueStore = create<QueueState>()(
               break
             }
           }
-          if (nextLocalIdx !== -1) {
-            set({ currentIndex: nextLocalIdx })
-            const nextTrack = queue[nextLocalIdx] ?? null
+          // natural end: through playerStore like step 4, so a vault song gets its file (blob) before it plays
+          const startLocal = (idx: number): Track | null => {
+            set({ currentIndex: idx })
+            const nextTrack = queue[idx] ?? null
+            if (!isManual && nextTrack) {
+              void usePlayerStore.getState().playTrack(nextTrack)
+              return null
+            }
             return nextTrack
           }
+          if (nextLocalIdx !== -1) return startLocal(nextLocalIdx)
           if (repeatMode === 'all') {
             for (let i = 0; i <= currentIndex; i++) {
-              if (queue[i]?.sourceType === 'local') {
-                set({ currentIndex: i })
-                return queue[i] ?? null
-              }
+              if (queue[i]?.sourceType === 'local') return startLocal(i)
             }
           }
           void import('../components/ui/toastService').then(({ toast }) => {

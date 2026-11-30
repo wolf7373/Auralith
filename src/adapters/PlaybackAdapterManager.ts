@@ -60,12 +60,13 @@ export class PlaybackAdapterManager {
     // Wire up events guarded by generation token
     adapter.setEventListeners({
       onStateChange: (state) => {
-        if (this.currentGeneration !== token) return
+        if (this.currentGeneration !== token || this.advancedEarlyFor === token) return
         usePlayerStore.getState().setStatus(state)
         usePlayerStore.getState().setIsPlaying(state === 'playing')
       },
       onTimeUpdate: (currentTime, duration) => {
-        if (this.currentGeneration !== token) return
+        // after an early advance the store already shows the next song: the old one's time must not land on it
+        if (this.currentGeneration !== token || this.advancedEarlyFor === token) return
         // CRITICAL ARCHITECTURE RULE: currentTime update ONLY updates the store!
         // It NEVER compares currentTime with duration and NEVER triggers track advance.
         const store = usePlayerStore.getState()
@@ -83,7 +84,7 @@ export class PlaybackAdapterManager {
         this.handleTrackEnded()
       },
       onError: (err) => {
-        if (this.currentGeneration !== token) return
+        if (this.currentGeneration !== token || this.advancedEarlyFor === token) return
         const msg = typeof err === 'string' ? err : err.message
         usePlayerStore.getState().setStatus('error')
         usePlayerStore.getState().setErrorMessage(msg)
@@ -107,9 +108,9 @@ export class PlaybackAdapterManager {
       usePlayerStore.getState().setErrorMessage(null)
       usePlayerStore.getState().setCurrentTime(startSeconds || 0)
 
-      const effectiveVolume = this.isMuted ? 0 : this.volume
       if (crossfadeSeconds > 0 && prevSourceType === 'local' && track.sourceType === 'local' && adapter.crossfadeTo) {
-        await adapter.crossfadeTo(track, crossfadeSeconds, effectiveVolume)
+        // mute/volume changes during its load reach the adapter through setVolume, which the fade follows
+        await adapter.crossfadeTo(track, crossfadeSeconds, this.isMuted ? 0 : this.volume)
       } else {
         await adapter.load(track, startSeconds)
 
@@ -118,6 +119,7 @@ export class PlaybackAdapterManager {
           return
         }
 
+        const effectiveVolume = this.isMuted ? 0 : this.volume // read after the load: mute during it must stick
         adapter.setVolume(effectiveVolume)
         await adapter.play()
       }
