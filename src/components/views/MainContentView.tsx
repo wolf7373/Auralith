@@ -9,7 +9,7 @@ const loadNowPlayingView = () => import('./NowPlayingView')
 const NowPlayingView = lazy(() => loadNowPlayingView().then((m) => ({ default: m.NowPlayingView })))
 const LibraryView = lazy(() => import('./LibraryView').then((m) => ({ default: m.LibraryView })))
 const PlaylistView = lazy(() => import('./PlaylistView').then((m) => ({ default: m.PlaylistView })))
-const StudioPlaceholder = lazy(() => import('./StudioPlaceholder').then((m) => ({ default: m.StudioPlaceholder })))
+const StudioView = lazy(() => import('../studio/StudioView').then((m) => ({ default: m.StudioView })))
 
 interface MainContentViewProps {
   isVideoMode?: boolean
@@ -50,7 +50,7 @@ export function MainContentView({ isVideoMode = false, onToggleVideoMode = () =>
       case 'settings':
         return <SettingsView />
       case 'visualizer':
-        return <StudioPlaceholder />
+        return <StudioView />
       case 'now-playing':
         return <NowPlayingView isVideoMode={isVideoMode} onToggleVideoMode={onToggleVideoMode} />
       default:

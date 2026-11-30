@@ -14,6 +14,11 @@ export class LocalAudioAdapter implements PlaybackAdapter {
     this.attachListeners()
   }
 
+  /** Phase 8 Live FFT (user-approved 2026-11-30): read-only access to the element for an AnalyserNode. */
+  getMediaElement(): HTMLAudioElement {
+    return this.audio
+  }
+
   setEventListeners(events: PlaybackAdapterEvents | null): void {
     this.events = events
   }
