@@ -46,18 +46,6 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ## Open Bugs
 
-### BUG-009 — Initial JS bundle size exceeds target (~290 kB gzip transferred)
-- **Phase / Module:** Phase 5a.1 / Performance Pass
-- **Severity:** P3
-- **Status:** OPEN
-- **Kya Hua (Summary):**
-  Cold load par initial JavaScript transferred size ~290 kB gzip hai (target < 200 kB gzip). Isme `antd-vendor` chunk akela ~201 kB gzip leta hai. `playerStore` chunk successfully reduce ho chuka hai (17.2 kB gzip), par antd ko lazy/halka karna Phase 10 mein optimize kiya jayega.
-- **Plan:**
-  Phase 10 (Release Readiness & Bundle Optimization) mein antd components ko modular/lazy tree-shake ya lighter components se replace karna.
-- **Phase 10 measurement (2026-11-30, `npm run build` at a9c8780):** first load JS ab **~337 kB gzip** hai (main 52.2 + antd-vendor 205.1 + playerStore 26.7 + motion-vendor 49.1 + chhote chunks 3.9), CSS 11.3 kB. antd sirf 6 files se aata hai (`src/components/ui/` ke 5 wrappers: ConfigProvider/theme, Input, Slider, Modal, Dropdown + `SleepTimerControl` ka `MenuProps` type). framer-motion sirf 2 files mein. Live site cold load (laptop CDP, 4x CPU slowdown): slow 4G par ~4.8 s, fast 4G par ~2.0 s; dusri baar service worker cache se. Fix (antd wrappers ko apne components se badalna, ~205 kB kam) user decision ka intezaar kar raha hai. Report: `docs/phase-reports/PHASE_10_LAPTOP_REPORT.md`.
-
----
-
 ### BUG-018 — Resume/seek verification measured via store slider instead of native YouTube getCurrentTime()
 - **Phase / Module:** Phase 5a / Playback & Seek
 - **Severity:** P3
@@ -105,22 +93,73 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 ### BUG-034 — Production server-side search fallback off: `YOUTUBE_API_KEY` Vercel par set nahi
 - **Phase / Module:** Phase 10 audit / `api/yt-search.js` (deploy config, code nahi)
 - **Severity:** P2
-- **Status:** OPEN (user action chahiye)
+- **Status:** ACCEPTED (user decision 2026-11-30: abhi key nahi banani; fallback band rahega. Key baad mein kabhi bhi neeche wale Fix steps se add ho sakti hai, code change nahi chahiye.)
 - **Kya Hua (Summary):**
   `https://auralith-snowy.vercel.app/api/yt-search?q=test` → HTTP 503 `{"error":"YouTube API key not configured on server"}`. Vercel project `auralith` mein sirf `VITE_SUPABASE_URL` aur `VITE_SUPABASE_ANON_KEY` env hain. Abhi search public instances se chal rahi hai (2026-11-30 live smoke: 20 results), par SPEC Known Limit 13 ke hisaab se instances block hon to production mein yahi fallback hai, aur wo band hai.
 - **Kaise Repeat Kare:** upar wala URL kholo.
 - **Expected:** key set ho to 200 + results (quota ~100 searches/day, BUG-023).
 - **Fix:** user Google Cloud Console mein YouTube Data API v3 key banaye (sirf YouTube Data API tak restricted), Vercel → auralith → Settings → Environment Variables mein `YOUTUBE_API_KEY` (Production, Sensitive, VITE_ prefix NAHI) daale, phir redeploy. Key Claude type nahi karega. Ya user decide kare ki fallback nahi chahiye, tab ise Known Limit mein likh do.
+- **Instances check (2026-11-30, `scratch/instance_probe.mjs`, query "arijit singh"):** live proxy (`/api/search-proxy`, Vercel IPs) se 14 mein se sirf **2** instances results de rahe the: `pipedapi.ducks.party`, `yt.chocolatemoo53.com`. Baaki 12: 403 / 502 / khaali 200 / DNS nahi / cert expired (laptop se bhi same). Piped docs ki public list (12 API URLs) aur 32 Invidious hosts probe kiye: 2 naye chale, `api.piped.private.coffee` (Piped) aur `invidious.materialio.us` (Invidious), laptop se 3/3 baar 11-20 results, thumbnails 200. Dono `instances.ts` (3rd/4th, pehli wave mein) aur `api/_allowlist.js` mein add. Deploy ke baad live proxy se: dono naye OK, `ducks.party` OK, `chocolatemoo53` ab 403 (ek ghante pehle chal raha tha), yaani abhi 16 mein se 3. **Risk:** fallback band hai aur search sirf ~4 public instances par hai; ye bhi band hue to search band.
 
 ---
 
-### BUG-035 — Phase 2 test harness page production par bhi deploy hota hai
-- **Phase / Module:** Phase 10 audit / `vite.config.ts` (rollup input `harness: 'harness.html'`)
+### BUG-036 — `useFollowAnchorAnimations` anchor na hone par har animation par 1 s tak per-frame synthetic scroll
+- **Phase / Module:** Phase 10 (BUG-009 testing mein mila) / `src/hooks/useFollowAnchorAnimations.ts`
 - **Severity:** P3
-- **Status:** OPEN (user decision)
+- **Status:** OPEN
 - **Kya Hua (Summary):**
-  `https://auralith-snowy.vercel.app/harness.html` → HTTP 200 ("Phase 2 — Playback Engine Test Harness"). Isme koi secret nahi hai aur service worker ise cache nahi karta, par ek debug page public hai.
-- **Fix (proposal):** production build se `harness` input hatao (dev/preview mein rakhna ho to sirf `mode !== 'production'` par add karo). Koi browser-check script ise production URL par use nahi karti.
+  Hook `animationstart`/`transitionrun` par 1 s tak har frame `document.documentElement` par synthetic `scroll` bhejta hai. Check `anchor && !target.contains(anchor)` hai, to jab page par `#video-nowplaying-anchor` hota hi nahi (desktop search/library), kisi bhi animation ya hover transition par ye loop chalta hai. Asar: `useRepositionVideo` har frame rect padhta hai (perf waste). Iski wajah se naya Dropdown chalte gaane mein khulte hi band ho jaata tha; wo Dropdown mein fix hai (BUG-009), hook nahi badla.
+- **Kaise Repeat Kare:** desktop par gaana chalao, `addEventListener('scroll', e => console.log(e.target), true)`, koi bhi button hover karo: `HTML` target wale events aate hain.
+- **Fix (proposal):** anchor na ho to return (`if (!anchor || !(...contains(anchor))) return`). Pehle check karna: mobile drawer khulte waqt anchor animation shuru hone se pehle mount hota hai ya nahi (phase 9 video-follow regression guard, `followAnchorAnimations.test.tsx`).
+
+---
+
+## Phase 10 — Fixed (Awaiting User Re-test)
+
+### BUG-009 — Initial JS bundle size exceeds target (~290 kB gzip transferred)
+- **Phase / Module:** Phase 5a.1 / Performance Pass; fix Phase 10
+- **Severity:** P3
+- **Status:** FIXED (needs re-test: phone par menus, modals, volume slider)
+- **Kya Hua (Summary):**
+  First-load JS ~337 kB gzip tha (target < 200 kB). Sabse bada hissa `antd-vendor` (~205 kB gzip), jo sirf `src/components/ui/` ke 5 wrappers (ConfigProvider, Input, Slider, Modal, Dropdown) se aata tha.
+- **Fix (2026-11-30, user decision "kar de"):**
+  `npm uninstall antd`. `src/components/ui/` mein apne components, same props aur CSS variables:
+  - `Slider`: native `<input type="range">`, `--range-fill` se bhara track; `onChangeComplete` native `change` event par.
+  - `Modal`: portal, `role="dialog"` + `aria-modal`, Tab focus trap, Escape, backdrop (press backdrop par shuru aur khatam ho tabhi band), body scroll lock, band hone par focus kholne wale button par wapas.
+  - `Dropdown` + `DropdownMenu`: portal; drawer (`[role="dialog"]`) ke andar khule to usi dialog mein render (vaul ka focus trap aur outside-tap ladte nahi); neeche khulta hai, jagah na ho to upar / right-align; arrows/Home/End; outside tap, Escape, resize par band; scroll par sirf tab band jab trigger sach mein hila.
+  - `SearchInput`: native input, IME compose ke dauraan Enter search nahi karta, Clear button.
+  - `ConfigProvider`: sirf `data-tier` + motion config.
+  - vaul wala `Drawer` `ui/index.ts` barrel se hataya; `NowPlayingDrawer` seedha import karta hai, to vaul + radix lazy chunk mein.
+- **Result (`npm run build`):** first-load JS **~180.5 kB gzip** (main 128.42 + motion-vendor 52.10), pehle ~337 kB. CSS 11.8 kB. `NowPlayingDrawer` lazy chunk 24.37 kB gzip (first paint ke baad).
+- **Testing mein mila aur fix:** pehla Dropdown chalte gaane mein khulte hi band ho jaata tha. `useFollowAnchorAnimations` har frame synthetic `scroll` bhejta hai, menu ki apni fade-in animation se bhi (BUG-036). Pehla fix (trigger 2px se zyada hila to band) review mein kamzor nikla, neeche dekho. Ab menu sirf asli scroll (`isTrusted`) par band hota hai, aur tabhi jab scroll hone wala box trigger ko rakhta ho (`src/components/ui/menuScroll.ts`).
+- **Verification:**
+  - Unit: `src/test/uiPrimitives.test.tsx` (16 tests: 11 + 5 review ke baad).
+  - Browser (preview build, headless Chrome CDP, asli mouse/touch events), output `tmp/antd/`:
+    - `scratch/bug009_ui_check.mjs` desktop 1366x800: search + Clear, track menu viewport mein, Add to Playlist modal + Escape, outside click, sleep timer menu (15 min badge `14:59`, Turn off), volume click 25% → 0.2. Sab PASS, console errors 0.
+    - Wahi mobile 390x844 touch: sleep timer menu Now Playing drawer ke dialog ke andar, pick ke baad drawer khula raha. Sab PASS, console errors 0.
+    - `scratch/bug009_playlist_modal.mjs`: Create Playlist (autoFocus, Enter se create, scroll lock wapas), Delete Playlist (backdrop click band, Delete se hata). PASS.
+  - Live (`6465b7b`): wahi teen scripts PASS (playlist script ek baar Library 3.5 s tak khaali mili, phir 2 probe + 2 rerun 1.0–1.6 s mein load; cause UNVERIFIED). Live cold load slow 4G: 4.8 s → 3.4 s, transfer ~400 → 242 KB.
+    - Headless Firefox 161 (`scratch/bug009_firefox_slider.mjs`): app page par wahi class wale 2 slider daale, fill + thumb sahi dikhe, ArrowLeft x5 se 0.5 → 0.45. Supporting only (asli player bar nahi).
+- **Independent review (2026-11-30, `27506b1..6465b7b`) aur fixes:**
+  - Drawer mein video mode on ho to sleep timer menu upar khulkar video ke neeche chhup jaata tha. Video (`#yt-player-container`, z 30) drawer (z 25) ke upar hai, aur menu drawer ke andar render hota hai. CDP 390x844 par repro hua: "Sleep Timer" label aur "15 Minutes" video ke neeche the (`tmp/antd/drawer_video_menu_before.png`). Fix: `Dropdown` ka naya `avoid` prop. SleepTimerControl `#video-nowplaying-anchor` deta hai, to menu video ke upar nahi khulta aur bachi jagah mein scroll hota hai. Menu ab dialog ke box ke andar bhi rehta hai (cut nahi hota).
+  - Scroll close: press animation (PressScale 0.95, row HoverLift 0.98) ke beech trigger naapne se baad mein rect 2px se zyada badal sakta tha, aur agle scroll par menu band ho jaata. Ab "trigger hila" wala check hata diya: sirf asli scroll, jo trigger wale box ka ho.
+  - Drawer mein menu khula ho to Escape poora drawer band kar deta tha (Radix ka listener pehle chalta hai). Fix: `Drawer.tsx` `onEscapeKeyDown` mein menu khula ho to `preventDefault`. Pehla Escape sirf menu band karta hai, doosra drawer.
+  - Menu item se modal khula (Track → Add to playlist) to modal band hone par focus `<body>` par chala jaata tha. Fix: item chalne se pehle focus trigger par wapas aata hai.
+  - Escape ke baad focus PressScale ke wrapper div par jaata tha; ab button par. Menu mein Tab ab menu band karke focus trigger par deta hai (pehle `<body>`).
+  - Search: Enter dabane par search do baar chalta tha (input aur container dono), aur IME guard container par nahi tha. Ab ek hi Enter path hai, composing check ke saath. Search button par Enter se double search nahi.
+  - Do modal saath khule hon to scroll lock galat order mein band hone par atak sakta tha. Ab shared counter hai.
+  - Nits: slider `touch-action: pan-y` (slider par vertical swipe page scroll karta hai), menu group ka accessible naam.
+  - Naye tests (5) purane code par fail, naye par pass. Re-check, preview build, CDP: `bug009_ui_check.mjs` desktop + mobile sab PASS, 0 console errors (naye checks: modal ke baad focus trigger par, list ka asli scroll menu band karta hai, chalte gaane mein sleep menu 1.5 s baad bhi khula). `bug009_drawer_video_menu.mjs` 390x844: menu video se overlap nahi, drawer ke andar, touch swipe se menu ke andar scroll, Escape 1 menu / Escape 2 drawer: sab PASS (`tmp/antd/drawer_video_menu_after.png`). `bug009_playlist_modal.mjs` PASS.
+  - Nahi kiya (chhote, note): slider ka dikhne wala tooltip ab nahi hai (value `title` aur `aria-valuetext` mein hai); iOS native range mein track par tap se jump nahi; trigger par ArrowDown se menu nahi khulta; modal khulne par scrollbar compensation nahi; press animation ke beech naapne se menu kuch px hat kar khul sakta hai.
+- **UNVERIFIED:** real phone (Chrome/Brave) par menu, modal, slider ka feel; Safari mein slider ka look; Firefox mein asli player bar ka slider. Drawer ka Escape fix purane build par CDP se dobara nahi chalaya (code padh kar confirm).
+
+### BUG-035 — Phase 2 test harness page production par bhi deploy hota hai
+- **Phase / Module:** Phase 10 audit / `vite.config.ts`
+- **Severity:** P3
+- **Status:** VERIFIED (live)
+- **Kya Hua (Summary):** `https://auralith-snowy.vercel.app/harness.html` → HTTP 200 (Phase 2 test page). Koi secret nahi tha.
+- **Fix (2026-11-30, user decision "kar de"):** `vite.config.ts` ka rollup input ab sirf `index.html`. `npm run dev` abhi bhi `/harness.html` serve karta hai (scratch scripts ke liye); production build mein nahi. `npm run build` ke baad `dist/` mein sirf `index.html`.
+- **Live check (deploy `dpl_8xsZRMNMcQA21PXkTMbbUG6QNwQ2` = `6465b7b`):** `/harness.html` → **404**; `/`, `/manifest.webmanifest`, `/sw.js` → 200.
 
 ---
 

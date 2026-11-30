@@ -102,7 +102,7 @@ UI ka look aur animations Resonix jaisa rahega:
 - **Visual References:** Reference `reference/ui/` ke screenshots honge (Phase 3 review ke dauran user UI ko in screenshots se compare karke approve karega).
 - **Allowed UI Libraries (Mix-and-Match Strategy):**
   - **Tailwind CSS:** Layout, typography, spacing, glassmorphic styling, responsive breakpoints.
-  - **Ant Design (antd v6):** Sirf functional components cherry-pick (Slider, Modal, Dropdown, Input, Message). Native React 19 support out-of-the-box.
+  - **Ant Design (antd v6):** Phase 10 (BUG-009, 2026-11-30) mein hata diya; Slider, Modal, Dropdown, SearchInput ab `src/components/ui/` ke apne components hain (first-load JS ~337 → ~180 kB gzip). Naya antd import mat karo.
   - **React Bits:** Copy-paste TS + Tailwind components (Animated text/hero, ambient background).
   - **Framer Motion:** Micro-interactions, track hover, modal exit transitions, equalizer wave.
   - **Vaul:** Mobile Now Playing bottom drawer/sheet with swipe gestures.
@@ -110,8 +110,8 @@ UI ka look aur animations Resonix jaisa rahega:
 
 ### UI & Architecture Rules:
 1. **Strict UI Wrapper Boundary:** Saari external UI libraries (`antd`, `vaul`, `framer-motion`, `react-bits`) sirf `src/components/ui/` ke wrappers ke peeche rahengi. Baaki application components sirf in wrappers ko import karenge.
-2. **Unified Design Tokens:** Color, spacing, radius sirf `src/index.css` ke CSS variables se control honge. `antd` ka `ConfigProvider` theme bhi unhi CSS variables se map hoga.
-3. **Cherry-Pick Only:** `antd` se poora library import kabhi nahi hoga; sirf specific functional components (`antd/es/...`) cherry-pick honge.
+2. **Unified Design Tokens:** Color, spacing, radius sirf `src/index.css` ke CSS variables se control honge. Apne ui components (Slider, Modal, Dropdown) bhi sirf unhi CSS variables se style hote hain.
+3. **Cherry-Pick Only:** (antd hat chuka hai.) Koi bhi badi UI library poori import nahi hogi; side-effect wali libraries (jaise vaul) barrel se nahi, seedhe lazy component se import hon.
 4. **Performance & Battery Guard:** Maximum ek WebGL/heavy background allowed hai; mobile devices par WebGL band rahega (static CSS mesh/radial blur par fallback) aur `prefers-reduced-motion` mein saare heavy animations band honge.
 5. **Playback Stability First:** Animations playback ko kabhi disturb nahi karenge (audio engine uninterrupted chalega, UI render ya gesture audio thread ko block nahi karega).
 

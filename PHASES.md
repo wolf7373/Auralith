@@ -203,6 +203,7 @@
 ### Phase 10 — End-to-End QA, Security & Release Readiness
 *Scope:* Full regression test suite, cross-browser audit, bundle size analysis, security check, release readiness review.
 *Laptop evidence (2026-11-30, a9c8780):* `docs/phase-reports/PHASE_10_LAPTOP_REPORT.md`. tsc/lint/359 tests/build green; secrets audit PASS (src, dist, git history, live JS, Vercel env); first-load JS ~337 kB gzip (BUG-009); live smoke in headless Chrome/Edge/Firefox PASS; 0 open P0/P1. New: BUG-034 (P2, `YOUTUBE_API_KEY` not set on Vercel), BUG-035 (P3, harness page in production). Phone, user's own browsers and release authorization **UNVERIFIED**.
+*Follow-up (2026-11-30, user decisions):* BUG-009 FIXED: antd replaced with own Slider/Modal/Dropdown/SearchInput, first-load JS ~337 → ~180.5 kB gzip; desktop + mobile CDP click checks PASS (`tmp/antd/`). BUG-035 FIXED: `harness.html` out of production builds. BUG-034 ACCEPTED: no key for now, fallback off. Search instances: only 2 of 14 answered via the live proxy; 2 working ones added (`api.piped.private.coffee`, `invidious.materialio.us`). New BUG-036 (P3, per-frame synthetic scroll). Phone re-check of menus/modals/slider **UNVERIFIED**.
 - [ ] Phase 1 se Phase 9 tak ke saare checklist items ka final regression verification pass hota hai.
 - [ ] Cross-browser testing unhi browsers par jo user khud use karta hai (PC pe Chrome ya Firefox, phone pe Firefox); baaki browsers optional hain.
 - [ ] Real mobile device aur desktop dono par testing complete hui.

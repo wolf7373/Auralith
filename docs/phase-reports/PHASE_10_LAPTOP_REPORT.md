@@ -118,3 +118,114 @@ Leftover test processes after the runs: `test browser procs: 0`, `test ports: 0`
 2. BUG-009: replace the antd wrappers (smaller bundle), or accept the current size.
 3. BUG-035: remove `harness.html` from production builds (yes/no).
 4. Phone and browser checks for 6b, 7, 9 and 10, then approvals.
+
+---
+
+## 8. Follow-up after the user's decisions (2026-11-30, commits `5b04ab7`, `6465b7b`)
+
+The user decided: fix BUG-009, fix BUG-035, accept BUG-034 (no key for now), and add search instances.
+
+### 8.1 BUG-009: antd replaced with our own components
+
+`antd` is uninstalled. `Slider`, `Modal`, `Dropdown` (+ `DropdownMenu`), `SearchInput` and `ConfigProvider` in `src/components/ui/` are now our own code, with the same props and CSS variables. The vaul `Drawer` left the `ui/index.ts` barrel, so vaul and radix load with the lazy `NowPlayingDrawer` chunk.
+
+| First load (`npm run build`, gzip) | Before | After |
+|---|---|---|
+| JS | ~337 kB | **~180.5 kB** (main 128.44 + motion-vendor 52.10) |
+| CSS | 11.32 kB | 11.82 kB |
+
+`NowPlayingDrawer` (lazy, loads after first paint) is 24.37 kB gzip.
+
+Live cold load (`scratch/phase10_load_time.mjs`, same settings as §3, deploy `dpl_8xsZRMNMcQA21PXkTMbbUG6QNwQ2` = `6465b7b`):
+
+| Network | First paint | App usable | Transferred |
+|---|---|---|---|
+| slow 4G | 3.4 s (was 4.8 s) | 3.3 s (was 4.8 s) | 242 KB (was ~400 KB) |
+| fast 4G | 2.0 s (same) | 2.0 s (same) | 240 KB (was ~398 KB) |
+
+Fast 4G did not change, because with 4x CPU slowdown that run is limited by CPU, not network.
+
+**Found and fixed during testing.** The first version of the menu closed the moment it opened while a song was playing. `useFollowAnchorAnimations` sends a synthetic `scroll` every frame during any animation, including the menu's own fade-in. Now the menu closes on scroll only when its trigger actually moved. A unit test fails on the old logic and passes on the new one. The hook's behaviour is logged as BUG-036 (P3).
+
+**Checks** (headless Chrome over CDP, real mouse and touch events; output in `tmp/antd/`):
+
+| Check | Preview build | Live |
+|---|---|---|
+| `bug009_ui_check.mjs` desktop 1366x800: search + Clear, track menu inside the viewport, Add to Playlist modal + Escape, outside click, sleep timer menu (15 min → `14:59`, Turn off), volume click at 25% → 0.2 | PASS, 0 console errors | PASS, 0 |
+| same, mobile 390x844 touch: sleep timer menu inside the Now Playing drawer dialog; drawer stays open after a pick | PASS, 0 | PASS, 0 |
+| `bug009_playlist_modal.mjs`: Create Playlist (autofocus, Enter creates, scroll lock released), Delete Playlist (backdrop click closes, Delete removes) | PASS, 0 | PASS twice, 0 |
+| `phase10_prod_smoke.mjs` live search | n/a | PASS, 20 results, 0 errors |
+| `bug009_firefox_slider.mjs`, headless Firefox 161: two `.auralith-range` inputs mounted on the real app page (the player bar only renders with a track), fill at 50% and 20% plus thumb drawn, ArrowLeft x5 moves 0.5 → 0.45 (screenshot `tmp/antd/firefox_range_injected.png`) | PASS (supporting: injected inputs, not the real player bar) | not run |
+
+One live run of the playlist script found the Library page still blank 3.5 s after load, right after the deploy. Two probes and two reruns then loaded it in 1.0–1.6 s with no errors and no failed requests. The likely cause is the first fetch of the new lazy chunk, but this is **UNVERIFIED**.
+
+Unit tests: `src/test/uiPrimitives.test.tsx`, 16 tests (11, plus 5 after the review in 8.5).
+
+### 8.2 BUG-035: harness out of production
+
+`vite.config.ts` rollup input is only `index.html`. `dist/` has only `index.html`. Live: `/harness.html` → **404**, while `/`, `/manifest.webmanifest` and `/sw.js` → 200. `npm run dev` still serves the harness.
+
+### 8.3 BUG-034 accepted, search instances
+
+There is no key for now, so the server fallback stays off. A key can be added later with no code change.
+
+Instance probe (`scratch/instance_probe.mjs`, query "arijit singh"):
+- Through the live proxy before the change, only **2 of 14** answered: `pipedapi.ducks.party` and `yt.chocolatemoo53.com`. The rest gave 403, 502, an empty 200, no DNS or an expired cert.
+- Candidates tested: the 12 API URLs in the Piped docs list and 32 Invidious hosts. Two answered 3 out of 3 times from the laptop, and their thumbnails returned 200:
+  - `api.piped.private.coffee`
+  - `invidious.materialio.us`
+- Both were added to `instances.ts` (3rd and 4th, so they are in the first wave) and to `api/_allowlist.js`. The parity test passes.
+- After the deploy, through the live proxy: `ducks.party` OK, `api.piped.private.coffee` OK, `invidious.materialio.us` OK, `chocolatemoo53` 403 (it had worked an hour earlier). So right now **3 of 16** answer, and 2 of those 3 are the new ones.
+- **Risk:** search depends on a few public instances and has no fallback.
+
+### 8.4 Verify
+
+| Check | Result |
+|---|---|
+| `npx tsc -b` | exit 0 |
+| `npm run lint -- --max-warnings 0` | exit 0 |
+| `npm test` | 32 files, 375 tests, all passed (after the review fixes in 8.5) |
+| `npm run build` | exit 0 |
+| `git diff --stat src/adapters src/hooks/useRepositionVideo.ts` | empty |
+
+Line counts:
+
+| File | Lines |
+|---|---|
+| `Dropdown.tsx` | 132 |
+| `DropdownMenu.tsx` | 94 |
+| `menuScroll.ts` | 9 |
+| `Modal.tsx` | 126 |
+| `Drawer.tsx` | 39 |
+| `SearchInputBar.tsx` | 132 |
+| `Slider.tsx` | 63 |
+| `SearchInput.tsx` | 51 |
+| `ConfigProvider.tsx` | 20 |
+| `SleepTimerControl.tsx` | 123 |
+| `NowPlayingDrawer.tsx` | 148 |
+| `Track.tsx` | 119 |
+| `App.tsx` | 78 |
+
+### 8.5 Independent review and fixes
+
+A separate reviewer agent read `git diff 27506b1..6465b7b`. It found no blocker. It flagged 2 likely bugs, 6 minor issues and some nits.
+
+| Finding | Status | Evidence |
+|---|---|---|
+| Sleep timer menu inside the drawer opens upward under the video in video mode (the video is drawn above the drawer) | Reproduced at 390x844 ("Sleep Timer" label and "15 Minutes" under the video, `tmp/antd/drawer_video_menu_before.png`). Fixed: new `avoid` prop on `Dropdown`, SleepTimerControl passes `#video-nowplaying-anchor`. The menu stays below the video and inside the dialog box, and scrolls in the room left. | `bug009_drawer_video_menu.mjs`: no overlap, inside the drawer, touch swipe scrolls the menu (scrollTop 0 → 76) and it stays open. PASS |
+| Scroll close used a rect measured during the press animation, so a later scroll could close the menu | Fixed: only a trusted scroll of a box that holds the trigger closes it (`menuScroll.ts`) | `bug009_ui_check.mjs` desktop wheel and mobile touch drag on the results close the menu; the sleep menu is still open 1.5 s into playback. PASS |
+| Escape with a menu open closed the whole drawer | Fixed in `Drawer.tsx` (`onEscapeKeyDown`) | Escape 1 closes the menu, Escape 2 the drawer. PASS (the old build was not re-run) |
+| Focus lost after a modal opened from a menu item | Fixed: picking an item focuses the trigger first | After Add to Playlist + Escape, focus is on "Options for …". PASS (desktop + mobile) |
+| Escape focused PressScale's wrapper div; Tab in the menu dropped focus | Fixed | unit tests |
+| Enter ran the search twice; no IME guard on the container | Fixed: one Enter path with an `isComposing` check | unit test |
+| Scroll lock with two modals closing out of order | Fixed: shared counter | unit test |
+| Nits | `touch-action: pan-y` on the slider; group label named. Left as is: no visible slider tooltip, no tap-to-jump on iOS range, ArrowDown on the trigger, scrollbar compensation, menu a few px off when measured mid press-animation | |
+
+The 5 new unit tests fail on the old code and pass on the new. Checks above ran on the preview build, with 0 console errors.
+
+### 8.6 UNVERIFIED
+
+- On a real phone (Chrome and Brave): how the menus, modals, volume and seek sliders feel, and whether the menu stays open inside the drawer.
+- How the slider looks in Safari, and in Firefox on the real player bar (headless Firefox checked only injected inputs with the same CSS).
+- The user's own browsers.
+- Release authorization.

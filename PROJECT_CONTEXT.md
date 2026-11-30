@@ -51,11 +51,11 @@ The user set the phase order after 6.5.1: **9 → 7 → 8 → 6b → 10**.
 Waiting on the user:
 1. Phone tests and approval for 6b, 7 and 9.
 2. Brave bottom-bar check (`97c5be0`, 100dvh fix).
-3. BUG-034: create a YouTube Data API key and add `YOUTUBE_API_KEY` on Vercel, or say no.
-4. BUG-009: replace the antd wrappers (first-load JS ~337 kB → ~130 kB gzip) or accept the size.
-5. BUG-035: remove `harness.html` from production builds.
+3. BUG-034: ACCEPTED (2026-11-30): no key for now, fallback off. A key can be added later with no code change.
+4. BUG-009: FIXED (2026-11-30): antd replaced, first-load JS ~180.5 kB gzip. Needs a phone re-check of menus, modals and the volume slider. An independent review found the sleep timer menu hidden under the video in the drawer, plus focus/Escape/Enter issues. All are fixed and CDP-checked (BUGS.md BUG-009, report §8.5).
+5. BUG-035: FIXED (2026-11-30): `harness.html` out of production builds.
 6. Delete 5 orphan anonymous Supabase test users? (asked, no answer yet)
-7. New search instances? (asked, no answer yet)
+7. Search instances: done 2026-11-30. Only 2 of 14 answered; 2 working ones added (BUG-034 notes).
 8. Phase 10 checks on their own browsers (PC Chrome/Firefox, phone Firefox), then release authorization.
 9. **Resonix live site still serves Auralith code** (see §8, mistake 1). Only the user can promote the right deployment.
 
@@ -99,7 +99,7 @@ Waiting on the user:
 
 **Stack**
 - React 19, TypeScript strict, Vite, Zustand 5, Tailwind 4.
-- antd 6, used only through wrappers in `src/components/ui/`.
+- No antd (removed in Phase 10, BUG-009). Slider, Modal, Dropdown and SearchInput are our own components in `src/components/ui/`.
 - framer-motion, vaul (drawer), lucide-react, three 0.187.
 - Vitest + jsdom, ESLint.
 - Serverless functions in `api/` (Vercel).
