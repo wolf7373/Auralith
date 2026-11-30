@@ -89,7 +89,8 @@ export function SleepTimerControl({ className = '', showBadge = true }: SleepTim
   ]
 
   return (
-    <Dropdown items={items}>
+    // In the Now Playing drawer the video is drawn above the drawer: the menu must not open over it.
+    <Dropdown items={items} avoid="#video-nowplaying-anchor">
       <div>
         <PressScale>
           <button

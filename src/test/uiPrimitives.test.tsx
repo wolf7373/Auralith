@@ -5,6 +5,8 @@ import { Dropdown, type DropdownItem } from '../components/ui/Dropdown'
 import { Modal } from '../components/ui/Modal'
 import { Slider } from '../components/ui/Slider'
 import { SearchInput } from '../components/ui/SearchInput'
+import { scrollClosesMenu } from '../components/ui/menuScroll'
+import { SearchInputBar } from '../components/views/SearchInputBar'
 
 // BUG-009: own replacements for the antd Dropdown, Modal, Slider and Input.
 
@@ -69,22 +71,53 @@ describe('Dropdown', () => {
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('a scroll that leaves the trigger in place keeps it open; one that moves the trigger closes it', () => {
+  it('synthetic scroll pings keep it open; only a real scroll of a box that holds the trigger closes it', () => {
     const { trigger } = setup()
-    const wrapper = trigger.parentElement as HTMLElement
-    let top = 100
-    wrapper.getBoundingClientRect = () => ({ top, left: 20, bottom: top + 40, right: 120, width: 100, height: 40, x: 20, y: top, toJSON: () => ({}) })
     fireEvent.click(trigger)
-    // useFollowAnchorAnimations sends this every frame while any animation runs (the menu's own fade-in too).
+    // useFollowAnchorAnimations sends these every frame while any animation runs (the menu's own fade-in too).
+    // A press animation can also leave the trigger a few px off, so the old "trigger moved" check closed the menu.
     act(() => {
       document.documentElement.dispatchEvent(new Event('scroll'))
-    })
-    expect(screen.getByRole('menu')).toBeInTheDocument()
-    top = 60
-    act(() => {
       document.dispatchEvent(new Event('scroll'))
     })
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    // jsdom cannot make a trusted event, so the rule itself is checked here; the CDP checks cover real scrolls.
+    const lyrics = document.createElement('div')
+    expect(scrollClosesMenu({ isTrusted: true, target: document }, trigger)).toBe(true)
+    expect(scrollClosesMenu({ isTrusted: true, target: trigger.parentElement }, trigger)).toBe(true)
+    expect(scrollClosesMenu({ isTrusted: true, target: lyrics }, trigger)).toBe(false)
+    expect(scrollClosesMenu({ isTrusted: false, target: document }, trigger)).toBe(false)
+    expect(scrollClosesMenu({ isTrusted: true, target: document }, null)).toBe(false)
+  })
+
+  it('picking an item gives focus back to the trigger before the item runs (a modal it opens returns focus there)', () => {
+    let focusedDuringClick: Element | null = null
+    const { trigger } = setup([{ key: 'm', label: 'Add to playlist', onClick: () => (focusedDuringClick = document.activeElement) }])
+    fireEvent.click(trigger, { detail: 0 })
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add to playlist' }))
+    expect(focusedDuringClick).toBe(trigger)
+  })
+
+  it('Tab inside the menu closes it and focus goes to the trigger, not to <body>', () => {
+    const { trigger } = setup()
+    fireEvent.click(trigger, { detail: 0 })
+    fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Alpha' }), { key: 'Tab' })
     expect(screen.queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('Escape gives focus to the button, not to a focusable wrapper around it (press animation)', () => {
+    render(
+      <Dropdown items={[{ key: 'x', label: 'X' }]}>
+        <div tabIndex={0}>
+          <button type="button">Timer</button>
+        </div>
+      </Dropdown>,
+    )
+    const button = screen.getByRole('button', { name: 'Timer' })
+    fireEvent.click(button)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(document.activeElement).toBe(button)
   })
 
   it('keyboard open focuses the first item; arrows move and wrap over enabled items', () => {
@@ -104,7 +137,7 @@ describe('Dropdown', () => {
   it('renders group labels with their children', () => {
     const { trigger } = setup([{ type: 'group', key: 'g', label: 'Sleep Timer', children: [{ key: '15', label: '15 Minutes' }] }])
     fireEvent.click(trigger)
-    expect(screen.getByRole('group')).toHaveTextContent('Sleep Timer')
+    expect(screen.getByRole('group', { name: 'Sleep Timer' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: '15 Minutes' })).toBeInTheDocument()
   })
 
@@ -180,6 +213,27 @@ describe('Modal', () => {
   })
 })
 
+describe('Modal scroll lock', () => {
+  it('with two modals open, the body stays locked until the last one closes, in any order', () => {
+    const two = (one: boolean, second: boolean) => (
+      <>
+        <Modal open={one} title="One" onClose={() => {}}>
+          a
+        </Modal>
+        <Modal open={second} title="Two" onClose={() => {}}>
+          b
+        </Modal>
+      </>
+    )
+    const { rerender } = render(two(true, true))
+    expect(document.body.style.overflow).toBe('hidden')
+    rerender(two(false, true))
+    expect(document.body.style.overflow).toBe('hidden')
+    rerender(two(false, false))
+    expect(document.body.style.overflow).toBe('')
+  })
+})
+
 describe('Slider', () => {
   it('is a native slider: onChange while moving, onChangeComplete on release', () => {
     const onChange = vi.fn()
@@ -218,5 +272,20 @@ describe('SearchInput', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }))
     expect(onChange).toHaveBeenLastCalledWith('')
     expect(document.activeElement).toBe(input)
+  })
+})
+
+describe('SearchInputBar', () => {
+  it('Enter in the box searches once and not while composing; Enter on the Search button adds no second search', () => {
+    const onSearch = vi.fn()
+    render(<SearchInputBar query="arijit" isLoading={false} suggestions={[]} onChangeQuery={() => {}} onSearch={onSearch} />)
+    const input = screen.getByRole('textbox')
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+    expect(onSearch).not.toHaveBeenCalled()
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(onSearch).toHaveBeenCalledTimes(1)
+    expect(onSearch).toHaveBeenLastCalledWith('arijit')
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Search' }), { key: 'Enter' })
+    expect(onSearch).toHaveBeenCalledTimes(1)
   })
 })

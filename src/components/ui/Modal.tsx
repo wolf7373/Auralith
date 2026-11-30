@@ -9,6 +9,10 @@ export interface ModalProps {
   children: ReactNode
 }
 
+// Body scroll lock shared by open modals: the first one saves overflow, the last one to close restores it.
+let scrollLocks = 0
+let savedOverflow = ''
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /**
@@ -41,8 +45,10 @@ function ModalPanel({ title, onClose, children }: Omit<ModalProps, 'open'>) {
     const panel = panelRef.current
     // An autoFocus field inside keeps its focus; otherwise the dialog itself takes it.
     if (panel && !panel.contains(document.activeElement)) panel.focus()
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    if (scrollLocks++ === 0) {
+      savedOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+    }
     const onKey = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation()
@@ -52,7 +58,7 @@ function ModalPanel({ title, onClose, children }: Omit<ModalProps, 'open'>) {
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prevOverflow
+      if (--scrollLocks === 0) document.body.style.overflow = savedOverflow
       if (opener?.isConnected) opener.focus()
     }
   }, [opener])

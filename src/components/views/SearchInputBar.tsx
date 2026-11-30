@@ -60,7 +60,10 @@ export function SearchInputBar({
     }
   }, [])
 
+  // The one Enter path for the search box. Keys from the Search button (its click searches) and an Enter that
+  // ends IME composition are not searches.
   const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.nativeEvent.isComposing || !(e.target instanceof HTMLInputElement)) return
     if (!isOpen || suggestions.length === 0) {
       if (e.key === 'Enter') {
         isTypingRef.current = false
@@ -104,9 +107,6 @@ export function SearchInputBar({
           <SearchInput
             value={query}
             onChange={handleChange}
-            onPressEnter={() => {
-              if (selectedIndex < 0) triggerSearch(query)
-            }}
             placeholder="Search tracks, artists, or paste YouTube/Spotify link..."
           />
         </div>

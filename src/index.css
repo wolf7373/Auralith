@@ -158,7 +158,7 @@ body {
   margin: 0;
   background: transparent;
   cursor: pointer;
-  touch-action: none;
+  touch-action: pan-y; /* a vertical swipe that starts on the slider still scrolls the page */
 }
 
 .auralith-range:disabled {

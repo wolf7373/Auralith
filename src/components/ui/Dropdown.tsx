@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { DropdownMenu, type DropdownItem } from './DropdownMenu'
+import { scrollClosesMenu } from './menuScroll'
 
 export type { DropdownItem } from './DropdownMenu'
 
 export interface DropdownProps {
   items: DropdownItem[]
   children: ReactNode
+  /**
+   * Selector of an element drawn above dialogs (the video over the Now Playing media card). Inside a dialog the
+   * menu would sit under it, so the menu never opens over it and scrolls inside the room that is left.
+   */
+  avoid?: string
 }
 
 const GAP = 4
@@ -15,20 +21,23 @@ const MARGIN = 8
 /**
  * Click-to-open menu. The list renders in a portal: inside the nearest dialog (e.g. the Now Playing drawer, so the
  * drawer's focus trap and outside-tap close don't fight it) or in <body>. Opens below the trigger, flips above
- * or right-aligns when there is no room. Outside tap, Escape, scroll and resize close it.
+ * or right-aligns when there is no room, and scrolls when neither side fits. Outside tap, Escape, a scroll that
+ * moves the trigger, and resize close it.
  */
-export function Dropdown({ items, children }: DropdownProps) {
+export function Dropdown({ items, children, avoid }: DropdownProps) {
   const [container, setContainer] = useState<Element | null>(null)
   const [focusFirst, setFocusFirst] = useState(false)
   const triggerRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
-  const placedAt = useRef<{ top: number; left: number } | null>(null)
   const menuId = useId()
   const open = container !== null
 
   const close = useCallback((refocus: boolean) => {
     setContainer(null)
-    if (refocus) triggerRef.current?.querySelector<HTMLElement>('button, [tabindex]')?.focus()
+    if (!refocus) return
+    // The button, not a wrapper div that a press animation made focusable.
+    const t = triggerRef.current
+    ;(t?.querySelector<HTMLElement>('button') ?? t?.querySelector<HTMLElement>('[tabindex]'))?.focus()
   }, [])
 
   const toggle = (e: MouseEvent) => {
@@ -44,21 +53,30 @@ export function Dropdown({ items, children }: DropdownProps) {
   useLayoutEffect(() => {
     const trigger = triggerRef.current
     const menu = menuRef.current
-    if (!open || !trigger || !menu) return
+    if (!container || !trigger || !menu) return
     const t = trigger.getBoundingClientRect()
     const m = menu.getBoundingClientRect()
-    const vw = window.innerWidth
-    const vh = window.innerHeight
+    // Room: the viewport and, inside a dialog, the dialog's box too (it clips the menu).
+    const box = container === document.body ? null : container.getBoundingClientRect()
+    const minX = Math.max(0, box?.left ?? 0) + MARGIN
+    const maxX = Math.min(window.innerWidth, box?.right ?? Infinity) - MARGIN
+    let minY = Math.max(0, box?.top ?? 0) + MARGIN
+    const maxY = Math.min(window.innerHeight, box?.bottom ?? Infinity) - MARGIN
     let left = t.left
-    if (left + m.width > vw - MARGIN) left = Math.max(MARGIN, t.right - m.width)
-    let top = t.bottom + GAP
-    if (top + m.height > vh - MARGIN && t.top - GAP - m.height >= MARGIN) top = t.top - GAP - m.height
+    if (left + m.width > maxX) left = Math.max(minX, t.right - m.width)
+    const a = box && avoid ? document.querySelector(avoid)?.getBoundingClientRect() : undefined
+    if (a && a.height > 0 && a.bottom <= t.top && a.left < left + m.width && left < a.right) minY = Math.max(minY, a.bottom + GAP)
+    const below = maxY - (t.bottom + GAP)
+    const above = t.top - GAP - minY
+    const up = m.height > below && above > below
+    const room = Math.max(0, up ? above : below)
+    if (m.height > room) menu.style.maxHeight = `${room}px`
+    const top = up ? t.top - GAP - Math.min(m.height, room) : t.bottom + GAP
     menu.style.top = `${top - m.top}px`
     menu.style.left = `${left - m.left}px`
     menu.style.visibility = 'visible'
-    placedAt.current = { top: t.top, left: t.left }
     if (focusFirst) menu.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus()
-  }, [open, focusFirst])
+  }, [container, focusFirst, avoid])
 
   // Menu state on the trigger button itself (the wrapper div is only a click catcher).
   useEffect(() => {
@@ -83,12 +101,8 @@ export function Dropdown({ items, children }: DropdownProps) {
         close(true)
       }
     }
-    // Close only when a scroll moved the trigger. Scrolls elsewhere (lyrics, queue, the menu itself) and the
-    // synthetic per-frame "scroll" from useFollowAnchorAnimations leave it in place.
-    const onScroll = () => {
-      const t = triggerRef.current?.getBoundingClientRect()
-      const at = placedAt.current
-      if (t && at && Math.abs(t.top - at.top) + Math.abs(t.left - at.left) > 2) close(false)
+    const onScroll = (e: Event) => {
+      if (scrollClosesMenu(e, triggerRef.current)) close(false)
     }
     const onResize = () => close(false)
     document.addEventListener('pointerdown', onPointerDown, true)
@@ -110,7 +124,7 @@ export function Dropdown({ items, children }: DropdownProps) {
       </div>
       {container &&
         createPortal(
-          <DropdownMenu id={menuId} items={items} menuRef={menuRef} onPick={() => close(false)} onTabOut={() => close(false)} />,
+          <DropdownMenu id={menuId} items={items} menuRef={menuRef} onPick={() => close(true)} onTabOut={() => close(true)} />,
           container,
         )}
     </>

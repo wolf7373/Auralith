@@ -9,9 +9,10 @@ interface DropdownMenuProps {
   id: string
   items: DropdownItem[]
   menuRef: Ref<HTMLDivElement>
-  /** Called before an item's own onClick: closes the menu. */
+  /** Called before an item's own onClick: closes the menu and gives focus back to the trigger first, so a modal
+   *  the item opens returns focus there when it closes. */
   onPick: () => void
-  /** Tab leaves the menu: close without moving focus. */
+  /** Tab: close and give focus back to the trigger (the focused item is about to unmount). */
   onTabOut: () => void
 }
 
@@ -37,6 +38,7 @@ export function DropdownMenu({ id, items, menuRef, onPick, onTabOut }: DropdownM
       e.preventDefault()
       moveFocus(e.currentTarget, e.key)
     } else if (e.key === 'Tab') {
+      e.preventDefault()
       onTabOut()
     }
   }
@@ -48,8 +50,10 @@ export function DropdownMenu({ id, items, menuRef, onPick, onTabOut }: DropdownM
       }
       if (item.type === 'group') {
         return (
-          <div key={item.key} role="group">
-            <div className="px-3 pt-2 pb-1">{item.label}</div>
+          <div key={item.key} role="group" aria-labelledby={`${id}-${item.key}`}>
+            <div id={`${id}-${item.key}`} className="px-3 pt-2 pb-1">
+              {item.label}
+            </div>
             {renderItems(item.children)}
           </div>
         )
