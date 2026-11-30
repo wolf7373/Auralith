@@ -1,26 +1,65 @@
 @import "tailwindcss";
 
-:root {
-  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+/* Stitch type scale: text-display / text-display-lg / text-headline / text-title / text-subtitle / text-label */
+@theme {
+  --text-display: 1.75rem;
+  --text-display--line-height: 2.125rem;
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: -0.02em;
+  --text-display-lg: 2.25rem;
+  --text-display-lg--line-height: 2.75rem;
+  --text-display-lg--font-weight: 800;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-headline: 1.5rem;
+  --text-headline--line-height: 2rem;
+  --text-headline--font-weight: 700;
+  --text-headline--letter-spacing: -0.01em;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.625rem;
+  --text-title--font-weight: 600;
+  --text-subtitle: 1.0625rem;
+  --text-subtitle--line-height: 1.375rem;
+  --text-subtitle--font-weight: 600;
+  --text-label: 0.6875rem;
+  --text-label--line-height: 0.875rem;
+  --text-label--font-weight: 500;
+}
 
-  --bg-base: #0B0A12;
-  --bg-surface: #1A1726;
-  --bg-elevated: #242036;
-  --bg-glass: rgba(26, 23, 38, 0.75);
-  --border-subtle: #3A3550;
-  --border-hover: rgba(207, 200, 224, 0.25);
-  --text-primary: #F4F1FA;
-  --text-secondary: #CFC8E0;
-  --text-muted: #8D87A0;
-  --color-primary: #FF5C8A;
-  --accent-primary: #7B61FF;
-  --accent-hover: #684EF2;
-  --accent-glow: rgba(123, 97, 255, 0.25);
-  --accent-glow-subtle: rgba(123, 97, 255, 0.12);
-  --accent-glow-strong: rgba(123, 97, 255, 0.35);
+:root {
+  /* Noto Sans Devanagari covers the Hindi subtitles (Plus Jakarta Sans has no Devanagari). */
+  --font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Stitch "Auralith" palette (2026-11-30): smoked obsidian surfaces, amber action, lavender, rose likes. */
+  --bg-base: #10131A;
+  --bg-lowest: #0B0E14;
+  --bg-low: #191C22;
+  --bg-surface: #1D2026;
+  --bg-elevated: #272A31;
+  --bg-highest: #32353C;
+  --bg-bright: #363940;
+  --bg-glass: rgba(29, 32, 38, 0.72);
+  --bg-glass-strong: rgba(11, 14, 20, 0.86);
+  --border-subtle: #32353C;
+  --border-hover: rgba(225, 226, 235, 0.2);
+  --text-primary: #E1E2EB;
+  --text-secondary: #D8C3AD;
+  --text-muted: #A08E7A;
+  --text-inverse: #2A1700;
+  --on-accent: #2A1700;
+  --color-primary: #F59E0B;
+  --color-primary-soft: #FFC174;
+  --color-primary-tint: rgba(245, 158, 11, 0.14);
+  --accent-primary: #8B5CF6;
+  --accent-secondary: #D0BCFF;
+  --accent-hover: #7C4DEA;
+  --accent-glow: rgba(245, 158, 11, 0.22);
+  --accent-glow-subtle: rgba(245, 158, 11, 0.1);
+  --accent-glow-strong: rgba(245, 158, 11, 0.32);
+  --like: #FFBBBE;
   --success: #3DD6C6;
-  --error: #FF5C8A;
-  --warning: #f59e0b;
+  --error: #FFB4AB;
+  --color-danger: #FFB4AB;
+  --warning: #FFB95F;
 
   --radius-sm: 8px;
   --radius-md: 16px;

@@ -1,6 +1,6 @@
 // Font Tokens
 export const fontTokens = {
-  family: "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  family: "'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
   scale: {
     xs: 12,
     sm: 14,
@@ -15,6 +15,7 @@ export const fontTokens = {
     medium: 500,
     semibold: 600,
     bold: 700,
+    extrabold: 800,
   },
 } as const
 
@@ -54,10 +55,10 @@ export const blurTokens = {
 
 // Elevation Tokens (4 levels, dynamic shadows with artwork accent)
 export const elevationTokens = {
-  level1: '0 2px 8px -2px var(--accent-glow-subtle, rgba(123, 97, 255, 0.12)), 0 1px 3px 0 rgba(0, 0, 0, 0.4)',
-  level2: '0 4px 16px -4px var(--accent-glow, rgba(123, 97, 255, 0.2)), 0 2px 6px -1px rgba(0, 0, 0, 0.5)',
-  level3: '0 8px 24px -6px var(--accent-glow, rgba(123, 97, 255, 0.25)), 0 4px 12px -2px rgba(0, 0, 0, 0.6)',
-  level4: '0 16px 40px -8px var(--accent-glow-strong, rgba(123, 97, 255, 0.35)), 0 8px 20px -4px rgba(0, 0, 0, 0.7)',
+  level1: '0 2px 8px -2px var(--accent-glow-subtle, rgba(245, 158, 11, 0.1)), 0 1px 3px 0 rgba(0, 0, 0, 0.4)',
+  level2: '0 4px 16px -4px var(--accent-glow, rgba(245, 158, 11, 0.22)), 0 2px 6px -1px rgba(0, 0, 0, 0.5)',
+  level3: '0 8px 24px -6px var(--accent-glow, rgba(245, 158, 11, 0.22)), 0 4px 12px -2px rgba(0, 0, 0, 0.6)',
+  level4: '0 16px 40px -8px var(--accent-glow-strong, rgba(245, 158, 11, 0.32)), 0 8px 20px -4px rgba(0, 0, 0, 0.7)',
 } as const
 
 // Motion Tokens (instant 100ms, fast 200ms, base 300ms, slow 500ms, cinematic 800ms)
@@ -83,31 +84,35 @@ export const motionTokens = {
 
 // Theme Slots (v1 dark active, amoled and light token slots defined for future toggle)
 export const themeSlots = {
-  dark: '#0B0A12',
+  dark: '#10131A',
   amoled: '#000000',
   light: '#F4F1FA',
 } as const
 
-// Color Tokens (Real design values: background #0B0A12, surface #1A1726, border #3A3550, primary #FF5C8A, accent #7B61FF fallback, success #3DD6C6, text-primary #F4F1FA, text-secondary #CFC8E0)
+// Color Tokens: mirror of the :root vars in src/index.css (Stitch "Auralith" palette, 2026-11-30)
 export const colorTokens = {
-  bgBase: '#0B0A12',
-  bgSurface: '#1A1726',
-  bgElevated: '#242036',
-  bgGlass: 'rgba(26, 23, 38, 0.75)',
-  borderSubtle: '#3A3550',
-  borderHover: 'rgba(207, 200, 224, 0.25)',
-  textPrimary: '#F4F1FA',
-  textSecondary: '#CFC8E0',
-  textMuted: '#8D87A0',
-  primary: '#FF5C8A',
-  accentPrimary: '#7B61FF',
-  accentHover: '#684EF2',
-  accentGlow: 'rgba(123, 97, 255, 0.25)',
-  accentGlowSubtle: 'rgba(123, 97, 255, 0.12)',
-  accentGlowStrong: 'rgba(123, 97, 255, 0.35)',
+  bgBase: '#10131A',
+  bgSurface: '#1D2026',
+  bgElevated: '#272A31',
+  bgGlass: 'rgba(29, 32, 38, 0.72)',
+  borderSubtle: '#32353C',
+  borderHover: 'rgba(225, 226, 235, 0.2)',
+  textPrimary: '#E1E2EB',
+  textSecondary: '#D8C3AD',
+  textMuted: '#A08E7A',
+  onAccent: '#2A1700',
+  primary: '#F59E0B',
+  primarySoft: '#FFC174',
+  accentPrimary: '#8B5CF6',
+  accentSecondary: '#D0BCFF',
+  accentHover: '#7C4DEA',
+  accentGlow: 'rgba(245, 158, 11, 0.22)',
+  accentGlowSubtle: 'rgba(245, 158, 11, 0.1)',
+  accentGlowStrong: 'rgba(245, 158, 11, 0.32)',
+  like: '#FFBBBE',
   success: '#3DD6C6',
-  error: '#FF5C8A',
-  warning: '#f59e0b',
+  error: '#FFB4AB',
+  warning: '#FFB95F',
 } as const
 
 // Z-Order Tokens (content < drawerOverlay < drawer/sheet < video/miniPlayer < modal/popover < toast)

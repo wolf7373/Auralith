@@ -57,7 +57,7 @@ export function LikedSongsTab() {
               type="button"
               onClick={handlePlayAll}
               disabled={tracks.length === 0}
-              className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold flex items-center gap-2 shadow-sm disabled:opacity-40 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-2 shadow-sm disabled:opacity-40 cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Play all</span>

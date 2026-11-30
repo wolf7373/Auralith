@@ -58,7 +58,7 @@ export function PlaylistHeader({
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold"
+                className="px-3 py-1.5 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold"
               >
                 Save
               </button>
@@ -100,7 +100,7 @@ export function PlaylistHeader({
               type="button"
               onClick={onPlayAll}
               disabled={playlist.trackIds.length === 0}
-              className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold flex items-center gap-2 shadow-md hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-2 shadow-md hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Play</span>

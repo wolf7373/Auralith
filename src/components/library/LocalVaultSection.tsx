@@ -99,7 +99,7 @@ export function LocalVaultSection() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="mt-3 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="mt-3 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
           >
             <Plus className="w-4 h-4" />
             <span>Add audio files</span>

@@ -43,7 +43,7 @@ export function PlayAgainRow() {
                     iconSize="md"
                   />
                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                    <div className="w-9 h-9 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center shadow-lg">
+                    <div className="w-9 h-9 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] flex items-center justify-center shadow-lg">
                       <Play className="w-4 h-4 fill-current ml-0.5" />
                     </div>
                   </div>

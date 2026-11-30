@@ -90,7 +90,7 @@ export function SearchResultsList({
       </div>
 
       {loadMoreError && (
-        <div className="pt-2 text-center text-xs text-[var(--color-danger,#ef4444)] flex items-center justify-center gap-2">
+        <div className="pt-2 text-center text-xs text-[var(--color-danger)] flex items-center justify-center gap-2">
           <span>{loadMoreError}</span>
           {onLoadMore && (
             <button

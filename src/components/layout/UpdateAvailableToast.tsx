@@ -17,7 +17,7 @@ export function UpdateAvailableToast() {
       <button
         type="button"
         onClick={applyUpdate}
-        className="px-2.5 py-1 rounded-full bg-[var(--accent-primary)] text-white font-semibold hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+        className="px-2.5 py-1 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] font-semibold hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
       >
         Reload
       </button>

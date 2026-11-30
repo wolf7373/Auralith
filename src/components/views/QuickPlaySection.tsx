@@ -103,7 +103,7 @@ export function QuickPlaySection({ onPlayTrack, playerError }: QuickPlaySectionP
             <button
               type="button"
               onClick={() => handleQuickPlay()}
-              className="min-h-[44px] min-w-[44px] px-4 rounded-xl bg-[var(--color-primary)] hover:opacity-90 text-[var(--text-primary)] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-opacity"
+              className="min-h-[44px] min-w-[44px] px-4 rounded-xl bg-[var(--color-primary)] hover:opacity-90 text-[var(--on-accent)] font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-opacity"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Play</span>

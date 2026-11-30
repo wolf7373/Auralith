@@ -113,7 +113,7 @@ export function DockPasteModal({ isOpen, onClose, onConfirm }: DockPasteModalPro
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[var(--color-primary)] text-black hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 text-xs font-medium rounded-lg bg-[var(--color-primary)] text-[var(--on-accent)] hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? 'Setting...' : 'Set Video'}
             </button>

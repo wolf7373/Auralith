@@ -10,7 +10,7 @@ const mmss = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.rou
 const videoCutText = (seconds: number) => `Official video ${mmss(seconds)} ka hai · poora gaana chal raha hai`
 const playingCutText = (seconds: number) => `Official video (${mmss(seconds)}) · gaana chhota hai`
 const BUTTON_CLASS =
-  'pointer-events-auto shrink-0 px-2 py-0.5 rounded-full bg-[var(--accent-primary)] text-white text-[11px] font-semibold hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white'
+  'pointer-events-auto shrink-0 px-2 py-0.5 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] text-[11px] font-semibold hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--text-primary)]'
 
 interface NoOfficialVideoChipProps {
   /** Video mode is on for a YouTube track and #yt-player-container exists. */

@@ -15,7 +15,7 @@ const QUALITIES: Array<{ id: QualityId; label: string }> = [
 const chip = (on: boolean) =>
   `px-3 py-1.5 min-h-[36px] rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
     on
-      ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--text-primary)]'
+      ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--on-accent)]'
       : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
   }`
 

@@ -114,7 +114,7 @@ export function SearchInputBar({
           type="button"
           onClick={() => triggerSearch(query)}
           disabled={isLoading || !query.trim()}
-          className="px-5 rounded-lg bg-[var(--color-primary)] hover:opacity-90 disabled:opacity-40 text-[var(--text-primary)] text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] transition-opacity"
+          className="px-5 rounded-lg bg-[var(--color-primary)] hover:opacity-90 disabled:opacity-40 text-[var(--on-accent)] text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] transition-opacity"
         >
           <Search className="w-4 h-4" />
           <span>Search</span>

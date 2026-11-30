@@ -79,7 +79,7 @@ export function AddToPlaylistModal({ open, track, onClose }: AddToPlaylistModalP
                   </div>
                   <div className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
                     isIn
-                      ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white'
+                      ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--on-accent)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-base)]'
                   }`}>
                     {isIn && <Check className="w-3.5 h-3.5 stroke-[3]" />}
@@ -106,7 +106,7 @@ export function AddToPlaylistModal({ open, track, onClose }: AddToPlaylistModalP
                 <button
                   type="submit"
                   disabled={!newPlaylistName.trim()}
-                  className="px-3 py-1.5 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold cursor-pointer disabled:opacity-50"
                 >
                   Save
                 </button>

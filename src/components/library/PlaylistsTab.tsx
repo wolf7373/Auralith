@@ -20,7 +20,7 @@ export function PlaylistsTab() {
           <button
             type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm hover:brightness-110 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-1.5 shadow-sm hover:brightness-110 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>New playlist</span>

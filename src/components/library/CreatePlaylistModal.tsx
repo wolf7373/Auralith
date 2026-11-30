@@ -67,7 +67,7 @@ export function CreatePlaylistModal({ open, onClose }: CreatePlaylistModalProps)
             <button
               type="submit"
               disabled={!name.trim()}
-              className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-opacity shadow-sm"
+              className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-opacity shadow-sm"
             >
               Create
             </button>

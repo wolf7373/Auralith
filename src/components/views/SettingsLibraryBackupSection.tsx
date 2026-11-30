@@ -72,7 +72,7 @@ export function SettingsLibraryBackupSection() {
           <button
             type="button"
             onClick={handleExport}
-            className="px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-white text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-sm hover:brightness-110"
+            className="px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-sm hover:brightness-110"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export library (JSON)</span>
