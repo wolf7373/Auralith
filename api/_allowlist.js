@@ -6,6 +6,8 @@
 export const ALLOWED_HOSTS = new Set([
   'pipedapi.ducks.party',
   'yt.chocolatemoo53.com',
+  'api.piped.private.coffee',
+  'invidious.materialio.us',
   'invidious.projectsegfau.lt',
   'inv.bp.projectsegfau.lt',
   'yewtu.be',

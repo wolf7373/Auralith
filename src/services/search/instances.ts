@@ -7,6 +7,9 @@ import type { ProviderInstance } from './types'
 export const DEFAULT_SEARCH_INSTANCES: ProviderInstance[] = [
   { url: 'https://pipedapi.ducks.party', type: 'piped' },
   { url: 'https://yt.chocolatemoo53.com', type: 'invidious' },
+  // Added 2026-11-30 (BUG-034 follow-up): answered real searches when 12 of the older 14 did not.
+  { url: 'https://api.piped.private.coffee', type: 'piped' },
+  { url: 'https://invidious.materialio.us', type: 'invidious' },
   { url: 'https://invidious.projectsegfau.lt', type: 'invidious' },
   { url: 'https://inv.bp.projectsegfau.lt', type: 'invidious' },
   { url: 'https://yewtu.be', type: 'invidious' },
