@@ -4,6 +4,7 @@ import { VaultStorageMeter } from './VaultStorageMeter'
 import { LocalFileRow } from './LocalFileRow'
 import { AddToPlaylistModal } from './AddToPlaylistModal'
 import { SectionHeader } from '../views/SectionHeader'
+import { VirtualRows } from '../views/VirtualRows'
 import { saveVaultAudio, deleteVaultAudio, listVaultMetadata, type VaultAudioMetadata } from '../../services/vault/vaultDb'
 import { parseAudioFileName, extractAudioDuration } from '../../services/vault/audioMetadata'
 import { useLibraryStore } from '../../stores/libraryStore'
@@ -12,6 +13,7 @@ import { useQueueStore } from '../../stores/queueStore'
 import { vaultMetaToTrack } from '../../stores/libraryTypes'
 import type { Track } from '../../types'
 
+/** Every file saved on this device: storage meter, a glass drop zone to add more, then the virtualised list. */
 export function LocalVaultSection() {
   const [items, setItems] = useState<VaultAudioMetadata[]>([])
   const [isDragging, setIsDragging] = useState(false)
@@ -82,11 +84,11 @@ export function LocalVaultSection() {
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={(e) => { e.preventDefault(); setIsDragging(false); void handleProcessFiles(e.dataTransfer.files) }}
-        className={`p-5 rounded-3xl border-2 border-dashed flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left transition-colors ${
-          isDragging ? 'border-[var(--color-primary)] bg-[var(--color-primary-tint)]' : 'border-[var(--bg-highest)] bg-[var(--bg-lowest)]'
+        className={`p-5 rounded-[26px] border-2 border-dashed flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left transition-colors ${
+          isDragging ? 'border-[var(--aura-1)] bg-[var(--color-primary-tint)]' : 'border-[var(--border-hover)] bg-[var(--bg-glass)]'
         }`}
       >
-        <span className="w-12 h-12 shrink-0 rounded-2xl bg-[var(--bg-highest)] text-[var(--accent-secondary)] flex items-center justify-center">
+        <span className="w-12 h-12 shrink-0 rounded-2xl bg-[var(--color-primary-tint)] text-[var(--color-primary-soft)] flex items-center justify-center">
           <FileAudio className="w-5 h-5" />
         </span>
         <span className="flex-1 min-w-0">
@@ -104,20 +106,21 @@ export function LocalVaultSection() {
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="shrink-0 min-h-[44px] px-5 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] text-sm font-semibold inline-flex items-center gap-2 shadow-[var(--shadow-amber)] hover:brightness-110 active:scale-95 transition cursor-pointer"
+          className="shrink-0 min-h-[44px] px-5 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] shadow-[0_0_26px_-6px_var(--aura-1)] text-sm font-semibold inline-flex items-center gap-2 hover:scale-[1.03] active:scale-95 transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           Add audio files
         </button>
       </div>
 
-      <div className="space-y-2">
-        {items.length === 0 ? (
-          <p className="p-6 rounded-3xl bg-[var(--bg-low)] text-center text-sm text-[var(--text-secondary)]">No files yet. Added files show up here.</p>
-        ) : (
-          items.map((meta) => (
+      {items.length === 0 ? (
+        <p className="p-6 rounded-[24px] glass text-center text-sm text-[var(--text-secondary)]">No files yet. Added files show up here.</p>
+      ) : (
+        <VirtualRows
+          items={items}
+          keyOf={(meta) => meta.id}
+          renderRow={(meta) => (
             <LocalFileRow
-              key={meta.id}
               meta={meta}
               isActive={`local:${meta.id}` === currentId}
               onPlay={() => void playTrack(vaultMetaToTrack(meta))}
@@ -125,9 +128,9 @@ export function LocalVaultSection() {
               onAddToPlaylist={() => setPlaylistTrack(vaultMetaToTrack(meta))}
               onDelete={() => void handleDelete(meta.id, meta.title)}
             />
-          ))
-        )}
-      </div>
+          )}
+        />
+      )}
 
       <AddToPlaylistModal open={!!playlistTrack} track={playlistTrack} onClose={() => setPlaylistTrack(null)} />
     </section>

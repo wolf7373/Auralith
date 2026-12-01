@@ -7,8 +7,10 @@ interface VirtualRowsProps<T> {
   renderRow: (item: T, index: number) => ReactNode
   /** Row to bring into view when it changes (the playing song), unless the list was scrolled in the last 4 s. */
   followIndex?: number
-  /** Row height in px without the gap. The result cards are a fixed 72 px. */
+  /** Row height in px without the gap. The glass result cards are a fixed 74 px (56 px cover, padding, border). */
   rowHeight?: number
+  /** Height per item when rows differ (e.g. day headings between history rows). Overrides rowHeight. */
+  sizeOf?: (item: T, index: number) => number
   gap?: number
 }
 
@@ -36,7 +38,7 @@ export function VirtualRows<T>(props: VirtualRowsProps<T>) {
   )
 }
 
-function Virtual<T>({ items, keyOf, renderRow, followIndex = -1, rowHeight = 72, gap = 8, scroller }: VirtualRowsProps<T> & { scroller: HTMLElement }) {
+function Virtual<T>({ items, keyOf, renderRow, followIndex = -1, rowHeight = 74, sizeOf, gap = 8, scroller }: VirtualRowsProps<T> & { scroller: HTMLElement }) {
   const listRef = useRef<HTMLDivElement>(null)
   const [margin, setMargin] = useState(0)
   const scrolledAt = useRef(0)
@@ -56,10 +58,13 @@ function Virtual<T>({ items, keyOf, renderRow, followIndex = -1, rowHeight = 72,
     return () => ro.disconnect()
   }, [scroller, items.length])
 
+  const size = (i: number) => (sizeOf ? sizeOf(items[i] as T, i) : rowHeight)
   const v = useVirtualizer({
     count: items.length,
     getScrollElement: () => scroller,
-    estimateSize: () => rowHeight,
+    estimateSize: size,
+    // A new key function each render makes the virtualizer re-read the sizes when the items change.
+    getItemKey: (i) => keyOf(items[i] as T, i),
     gap,
     overscan: 6,
     scrollMargin: margin,
@@ -86,7 +91,7 @@ function Virtual<T>({ items, keyOf, renderRow, followIndex = -1, rowHeight = 72,
         <div
           key={keyOf(items[row.index] as T, row.index)}
           className="absolute inset-x-0 top-0"
-          style={{ height: rowHeight, transform: `translateY(${row.start - margin}px)` }}
+          style={{ height: row.size, transform: `translateY(${row.start - margin}px)` }}
         >
           {renderRow(items[row.index] as T, row.index)}
         </div>

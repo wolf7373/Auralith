@@ -43,8 +43,8 @@ describe('Search v2', () => {
     const mounted = screen.queryAllByText(/^Song \d+$/)
     expect(mounted.length).toBeGreaterThan(0)
     expect(mounted.length).toBeLessThan(30)
-    // 100 rows of 72 px with 8 px gaps between them.
-    expect((container.querySelector('main .relative') as HTMLElement).style.height).toBe(`${100 * 72 + 99 * 8}px`)
+    // 100 rows of 74 px with 8 px gaps between them.
+    expect((container.querySelector('main .relative') as HTMLElement).style.height).toBe(`${100 * 74 + 99 * 8}px`)
   })
 
   it('long lists: with no page scroller (bare render) every row is drawn', () => {
