@@ -16,7 +16,7 @@ Naya session pehle `CLAUDE.md` (rules) aur `PROJECT_CONTEXT.md` (history, §13 =
   - HO GAYA: Desktop sidebar, right panel (dock) aur Queue v2 (`2f74d44`)
   - HO GAYA: Lyrics v2 look: dock, phone sheet, focus view (`1604688`)
   - HO GAYA: Saare components se Tailwind rang hata ke CSS vars, plus guard test `themeTokens.test.ts` (`957212e`)
-  - CHAL RAHA HAI: gsap ko main bundle se nikaalna (lazy `src/motion/stageMotion.ts`)
+  - HO GAYA: gsap main bundle se bahar (lazy `src/motion/stageMotion.ts`), main 518 → 446 kB (gzip 165 → 136 kB)
   - BAAKI: Spotify import page ka poora v2, onboarding/khaali screens, Devanagari display font, kamzor phone ke liye halka stage, independent review, phir user approval
 
 ---

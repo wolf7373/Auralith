@@ -6,10 +6,10 @@ import { useLibraryStore } from '../stores/libraryStore'
 import { usePlayerStore } from '../stores/playerStore'
 import { useQueueStore } from '../stores/queueStore'
 import { useUIStore } from '../stores/uiStore'
-import { pulse } from '../motion/director'
+import { pulse } from '../motion/stageMotion'
 import type { Playlist, TrackSnapshot } from '../stores/libraryTypes'
 
-vi.mock('../motion/director', async (load) => ({ ...(await load<typeof import('../motion/director')>()), pulse: vi.fn() }))
+vi.mock('../motion/stageMotion', async (load) => ({ ...(await load<typeof import('../motion/stageMotion')>()), pulse: vi.fn() }))
 
 const snap = (id: string, title: string): TrackSnapshot => ({ id, title, artist: 'Arijit Singh', duration: 240, youtubeVideoId: id, source: 'youtube', createdAt: 0, updatedAt: 0 })
 const songs = [snap('a', 'Kesariya'), snap('b', 'Tum Hi Ho'), snap('c', 'Channa Mereya')]

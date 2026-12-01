@@ -4,7 +4,7 @@ import { useUIStore, type ActiveTab } from '../stores/uiStore'
 import { stage, useStageFlags, type Mood } from '../stage/stageState'
 import { extractAura } from '../utils/auraPalette'
 import { getTrackArtwork } from '../utils/trackArtwork'
-import { flipMonolith, setAura, setMood, setPlaying } from './director'
+import { flipMonolith, setAura, setMood, setPlaying } from './stageMotion'
 
 export function moodFor(tab: ActiveTab, npOpen: boolean): Mood {
   if (npOpen || tab === 'now-playing') return 'nowplaying'

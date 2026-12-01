@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { SearchInput, Search } from '../ui'
 import { SearchSuggestionsDropdown } from './SearchSuggestionsDropdown'
-import { pulse } from '../../motion/director'
+import { pulse } from '../../motion/stageMotion'
 
 interface SearchInputBarProps {
   query: string

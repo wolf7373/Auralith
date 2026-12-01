@@ -3,7 +3,7 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform, type P
 import type { Track } from '../../types'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { stage, useStageFlags } from '../../stage/stageState'
-import { dragMonolith, primeFlip, setMonolith } from '../../motion/director'
+import { dragMonolith, primeFlip, setMonolith } from '../../motion/stageMotion'
 import { useArrowKeySkip } from '../../hooks/useArrowKeySkip'
 import { TrackArtwork } from './TrackArtwork'
 
