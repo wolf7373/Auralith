@@ -1,0 +1,26 @@
+import type { Track } from '../../types'
+
+/** Stable hue (0-359) from a string, so the same file always gets the same cover; ids that differ by one character still land far apart on the wheel. */
+function hash(s: string) {
+  let h = 0
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0
+  return (Math.abs(h) * 137) % 360
+}
+
+/**
+ * Cover for a local file that has no artwork: an aura gradient turned to a hue of its own, with the title's first
+ * letter set big. Only a picture, nothing claimed about the file.
+ */
+export function LocalCover({ track }: { track: Pick<Track, 'id' | 'title'> }) {
+  const hue = hash(track.id)
+  const letter = Array.from(track.title.trim())[0]?.toUpperCase() ?? '♪'
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-0 flex items-end p-3 bg-[linear-gradient(140deg,var(--aura-1),var(--aura-3)_55%,var(--bg-base))]"
+      style={{ filter: `hue-rotate(${hue}deg) saturate(0.9)` }}
+    >
+      <span className="font-display font-extrabold text-[3.2rem] leading-none text-[var(--text-primary)] opacity-90 mix-blend-overlay">{letter}</span>
+    </span>
+  )
+}

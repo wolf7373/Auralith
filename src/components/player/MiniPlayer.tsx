@@ -10,7 +10,7 @@ interface MiniPlayerProps {
   isDrawerOpen?: boolean
 }
 
-/** Mobile floating mini player (Stitch): amber progress line, art, title, like, amber play, next. */
+/** Mobile floating mini player (UI v2): a glass pill over the aura, glowing progress line, cover, title, like, Chalk play, next. */
 export function MiniPlayer({ onOpenNowPlaying, isDrawerOpen }: MiniPlayerProps) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
   const isPlaying = usePlayerStore((s) => s.isPlaying)
@@ -43,20 +43,20 @@ export function MiniPlayer({ onOpenNowPlaying, isDrawerOpen }: MiniPlayerProps) 
     <div className="md:hidden px-3 pb-2 pt-1">
       <div
         onClick={onOpenNowPlaying}
-        className="relative h-16 rounded-2xl bg-[var(--bg-glass-strong)] backdrop-blur-xl shadow-[var(--shadow-card)] pl-2 pr-1.5 flex items-center justify-between gap-2 cursor-pointer select-none overflow-hidden z-30"
+        className="relative h-16 rounded-[22px] bg-[var(--bg-glass-strong)] backdrop-blur-xl border border-[var(--border-subtle)] shadow-[0_18px_40px_-18px_var(--aura-1)] pl-2 pr-1.5 flex items-center justify-between gap-2 cursor-pointer select-none overflow-hidden z-30"
         aria-label="Mobile Mini Player"
       >
-        {/* Top amber progress line */}
-        <div className="absolute top-0 left-0 right-0 h-[3px] bg-[var(--bg-highest)]">
+        {/* Glowing progress line along the bottom edge */}
+        <div className="absolute bottom-0 left-4 right-4 h-[2px] rounded-full bg-[var(--border-subtle)]">
           <div
-            className="h-full bg-[var(--color-primary)] transition-all duration-150"
+            className="h-full rounded-full bg-gradient-to-r from-[var(--aura-2)] to-[var(--aura-1)] shadow-[0_0_8px_var(--aura-1)] transition-[width] duration-150"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
 
         {/* Track Info */}
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="w-11 h-11 rounded-md bg-[var(--bg-elevated)] flex-shrink-0 overflow-hidden flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex-shrink-0 overflow-hidden flex items-center justify-center">
             <TrackArtwork key={currentTrack.id} track={currentTrack} alt={currentTrack.title} iconSize="sm" />
           </div>
           <div className="min-w-0 flex-1">
@@ -72,7 +72,7 @@ export function MiniPlayer({ onOpenNowPlaying, isDrawerOpen }: MiniPlayerProps) 
             <button
               type="button"
               onClick={handleTogglePlay}
-              className="w-11 h-11 rounded-full bg-[var(--color-primary)] flex items-center justify-center text-[var(--on-accent)] shadow-[var(--shadow-amber)] hover:brightness-110 transition"
+              className="w-11 h-11 rounded-full bg-[var(--text-primary)] flex items-center justify-center text-[var(--on-accent)] shadow-[0_0_22px_-4px_var(--aura-1)] hover:brightness-110 transition"
               aria-label={isPlaying ? 'MiniPlayer Pause' : 'MiniPlayer Play'}
             >
               {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}

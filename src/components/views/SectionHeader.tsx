@@ -16,7 +16,7 @@ export function SectionHeader({ title, hindi, subtitle, icon, chip, action }: Se
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           {icon}
-          <h2 className="text-title text-[var(--text-primary)]">{title}</h2>
+          <h2 className="font-display font-bold text-[1.15rem] md:text-[1.3rem] tracking-[-0.01em] text-[var(--text-primary)]">{title}</h2>
           {hindi && (
             <span lang="hi" className="text-sm font-medium text-[var(--color-primary-soft)]/80">
               {hindi}

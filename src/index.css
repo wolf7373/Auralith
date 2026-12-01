@@ -47,6 +47,8 @@
   --bg-glass-strong: rgba(5, 5, 7, 0.82);
   --border-subtle: rgba(241, 239, 234, 0.09);
   --border-hover: rgba(241, 239, 234, 0.22);
+  /* Light that follows the pointer over a tilted cover card. */
+  --card-glare: rgba(241, 239, 234, 0.24);
   --text-primary: #F1EFEA;
   --text-secondary: #B7B9C1;
   --text-muted: #8E919B;

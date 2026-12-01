@@ -7,20 +7,21 @@ function getTimeGreeting(): string {
   return 'Good evening'
 }
 
+/** The greeting set big in Unbounded, with नमस्ते as a small subtitle under it. */
 export function HomeGreeting() {
   const hasTrack = usePlayerStore((s) => Boolean(s.currentTrack))
 
   return (
-    <header className="flex items-end justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-display md:text-display-lg text-[var(--text-primary)]">{getTimeGreeting()}</h1>
-        <p className="mt-1 text-sm md:text-base text-[var(--text-secondary)]">
-          {hasTrack ? 'Pick up where you left off.' : 'Search a song or open a file to start.'}
-        </p>
-      </div>
-      <span lang="hi" className="shrink-0 pb-1 text-title md:text-headline text-[var(--color-primary)]">
-        नमस्ते
-      </span>
+    <header className="min-w-0">
+      <h1 className="font-display font-extrabold tracking-[-0.03em] leading-[1.02] text-[2.5rem] md:text-[3.5rem] text-[var(--text-primary)]">
+        {getTimeGreeting()}
+      </h1>
+      <p className="mt-2 flex flex-wrap items-baseline gap-x-2.5 text-sm md:text-base text-[var(--text-secondary)]">
+        <span lang="hi" className="font-semibold text-[var(--color-primary-soft)]">
+          नमस्ते
+        </span>
+        <span>{hasTrack ? 'Pick up where you left off.' : 'Search a song or open a file to start.'}</span>
+      </p>
     </header>
   )
 }
