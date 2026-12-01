@@ -23,16 +23,16 @@ export function QueueHeader({
   const repeatMode = useQueueStore((s) => s.repeatMode)
 
   return (
-    <div className="space-y-2.5 pb-2 border-b border-[var(--border-subtle)] flex-shrink-0">
+    <div className="space-y-3 pb-1 flex-shrink-0">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">Queue</h3>
+          <h3 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Queue</h3>
           {(shuffle || repeatMode !== 'off') && (
             <div className="flex items-center gap-1.5">
               {shuffle && (
                 <span
                   data-testid="chip-shuffle"
-                  className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] border border-[var(--color-primary)]/20"
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--color-primary-tint)] text-[var(--text-primary)] border border-[var(--aura-1)]/40"
                 >
                   Shuffle on
                 </span>
@@ -40,7 +40,7 @@ export function QueueHeader({
               {repeatMode === 'all' && (
                 <span
                   data-testid="chip-repeat-all"
-                  className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] border border-[var(--color-primary)]/20"
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--color-primary-tint)] text-[var(--text-primary)] border border-[var(--aura-1)]/40"
                 >
                   Repeat all
                 </span>
@@ -48,7 +48,7 @@ export function QueueHeader({
               {repeatMode === 'one' && (
                 <span
                   data-testid="chip-repeat-one"
-                  className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] border border-[var(--color-primary)]/20"
+                  className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[var(--color-primary-tint)] text-[var(--text-primary)] border border-[var(--aura-1)]/40"
                 >
                   Repeat one
                 </span>
@@ -63,20 +63,20 @@ export function QueueHeader({
             type="button"
             onClick={onClearQueue}
             disabled={queueLength === 0}
-            className="text-xs px-2.5 py-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors ml-1"
+            className="text-xs font-semibold h-8 px-3 rounded-full glass text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors ml-1"
           >
             Clear
           </button>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 p-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-medium">
+      <div className="flex items-center gap-1 p-1 rounded-full glass text-xs font-medium">
         <button
           type="button"
           onClick={() => onSelectTab('upnext')}
-          className={`flex-1 py-1.5 rounded-md transition-colors cursor-pointer text-center ${
+          className={`flex-1 h-8 rounded-full transition-colors cursor-pointer text-center ${
             activeTab === 'upnext'
-              ? 'bg-[var(--accent-glow)] text-[var(--text-primary)] font-semibold'
+              ? 'bg-[var(--bg-glass-strong)] text-[var(--text-primary)] font-semibold shadow-[inset_0_0_0_1px_var(--aura-1)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
@@ -85,9 +85,9 @@ export function QueueHeader({
         <button
           type="button"
           onClick={() => onSelectTab('history')}
-          className={`flex-1 py-1.5 rounded-md transition-colors cursor-pointer text-center ${
+          className={`flex-1 h-8 rounded-full transition-colors cursor-pointer text-center ${
             activeTab === 'history'
-              ? 'bg-[var(--accent-glow)] text-[var(--text-primary)] font-semibold'
+              ? 'bg-[var(--bg-glass-strong)] text-[var(--text-primary)] font-semibold shadow-[inset_0_0_0_1px_var(--aura-1)]'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >

@@ -54,11 +54,11 @@ export function Queue({ onSelectTrack }: QueueProps) {
           <>
             {currentTrack && (
               <div className="space-y-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-primary)]">
+                <span className="font-display text-[11px] font-bold tracking-[0.04em] text-[var(--aura-1)]">
                   NOW PLAYING
                 </span>
-                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-[var(--accent-glow-subtle)] border border-[var(--color-primary)]/30">
-                  <div className="w-10 h-10 rounded-lg overflow-hidden bg-[var(--bg-elevated)] flex-shrink-0 flex items-center justify-center border border-[var(--border-subtle)]">
+                <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[var(--color-primary-tint)] border border-[var(--aura-1)]/50 shadow-[0_16px_40px_-26px_var(--aura-1)]">
+                  <div className="w-11 h-11 rounded-xl overflow-hidden bg-[var(--bg-elevated)] flex-shrink-0 flex items-center justify-center border border-[var(--border-subtle)]">
                     <TrackArtwork
                       key={currentTrack.id}
                       track={currentTrack}
@@ -79,11 +79,11 @@ export function Queue({ onSelectTrack }: QueueProps) {
             )}
 
             <div className="space-y-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                NEXT
+              <span className="font-display text-xs font-bold text-[var(--text-primary)]">
+                Next
               </span>
               {upNextTracks.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)] italic py-2">
+                <p className="text-xs text-[var(--text-muted)] py-2">
                   No upcoming tracks in queue
                 </p>
               ) : (
@@ -118,11 +118,11 @@ export function Queue({ onSelectTrack }: QueueProps) {
           </>
         ) : (
           <div className="space-y-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-              HISTORY
+            <span className="font-display text-xs font-bold text-[var(--text-primary)]">
+              Played before
             </span>
             {historyTracks.length === 0 ? (
-              <p className="text-xs text-[var(--text-muted)] italic py-2">
+              <p className="text-xs text-[var(--text-muted)] py-2">
                 No previous tracks played in this session
               </p>
             ) : (

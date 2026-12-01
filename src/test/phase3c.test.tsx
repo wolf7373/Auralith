@@ -185,13 +185,13 @@ describe('Phase 3c Design Integration Tests', () => {
 
       // Check active item has active class
       const targetButton = screen.getByRole('button', { name: new RegExp(targetTab, 'i') })
-      expect(targetButton.className).toContain('text-[var(--color-primary)]')
+      expect(targetButton.className).toContain('bg-[var(--color-primary-tint)]')
 
       // Check other buttons do NOT have active class
       tabs.forEach((otherTab) => {
         if (otherTab !== targetTab) {
           const otherButton = screen.getByRole('button', { name: new RegExp(otherTab, 'i') })
-          expect(otherButton.className).not.toContain('text-[var(--color-primary)]')
+          expect(otherButton.className).not.toContain('bg-[var(--color-primary-tint)]')
         }
       })
     }
