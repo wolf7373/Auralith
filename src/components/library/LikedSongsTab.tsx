@@ -90,7 +90,7 @@ export function LikedSongsTab() {
       ) : (
         <VirtualRows
           items={tracks}
-          keyOf={(t, idx) => `${t.id}-${idx}`}
+          keyOf={(t) => t.id}
           renderRow={(t, idx) => (
             <Track track={t} index={idx} isActive={t.id === currentId} onPlay={() => void playTrack(t)} onAddToQueue={() => addToQueue(t)} />
           )}

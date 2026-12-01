@@ -49,7 +49,7 @@ export function LibraryHeader() {
               <span className={WORD}>{count === 1 ? 'file' : 'files'}</span>
             </span>
             <span className="flex items-baseline gap-1.5">
-              <CountUp value={size.value} decimals={size.decimals} className={NUM} />
+              <CountUp key={size.unit} value={size.value} decimals={size.decimals} className={NUM} />
               <span className={WORD}>{size.unit} on this device</span>
             </span>
           </>

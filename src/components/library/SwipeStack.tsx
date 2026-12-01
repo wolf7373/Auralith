@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MutableRefObject, type ReactNode } from 'react'
 import { motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'framer-motion'
 import type { Track } from '../../types'
 import { TrackArtwork } from '../player/TrackArtwork'
@@ -26,15 +26,21 @@ const THROW = 80
 export function SwipeStack({ cards, empty }: { cards: StackCard[]; empty: ReactNode }) {
   const [shift, setShift] = useState(0)
   const reduce = !!useReducedMotion()
+  const pileRef = useRef<HTMLDivElement>(null)
+  // The old top card turns inert, so if it had focus, the new top card takes it.
+  const refocus = useRef(false)
   if (cards.length === 0) return <div className="relative aspect-square">{empty}</div>
 
   const n = cards.length
-  const turn = (by: number) => setShift((s) => (((s + by) % n) + n) % n)
+  const turn = (by: number) => {
+    refocus.current = !!pileRef.current?.contains(document.activeElement)
+    setShift((s) => (((s + by) % n) + n) % n)
+  }
   return (
-    <div className="relative aspect-square">
+    <div ref={pileRef} className="relative aspect-square">
       {cards.map((card, i) => {
         const depth = (i - (shift % n) + n) % n
-        return <Card key={card.track.id} card={card} depth={depth} count={n} reduce={reduce} onTurn={turn} />
+        return <Card key={card.track.id} card={card} depth={depth} count={n} reduce={reduce} onTurn={turn} refocus={refocus} />
       })}
     </div>
   )
@@ -46,14 +52,22 @@ interface CardProps {
   count: number
   reduce: boolean
   onTurn: (by: number) => void
+  refocus: MutableRefObject<boolean>
 }
 
-function Card({ card, depth, count, reduce, onTurn }: CardProps) {
+function Card({ card, depth, count, reduce, onTurn, refocus }: CardProps) {
   const x = useMotionValue(0)
   const rotateY = useTransform(x, [-140, 140], [-26, 26])
   const dragged = useRef(false)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const top = depth === 0
   const { track, badge, onPlay } = card
+
+  useEffect(() => {
+    if (!top || !refocus.current) return
+    refocus.current = false
+    buttonRef.current?.focus({ preventScroll: true })
+  }, [top, refocus])
 
   const onDragEnd = (_: unknown, info: PanInfo) => {
     if (Math.abs(info.offset.x) > THROW || Math.abs(info.velocity.x) > 600) onTurn(1)
@@ -73,6 +87,7 @@ function Card({ card, depth, count, reduce, onTurn }: CardProps) {
       transition={reduce ? { duration: 0 } : SPRING}
     >
       <motion.button
+        ref={buttonRef}
         type="button"
         drag={top && !reduce && count > 1 ? 'x' : false}
         dragSnapToOrigin
@@ -84,7 +99,8 @@ function Card({ card, depth, count, reduce, onTurn }: CardProps) {
           dragged.current = true
         }}
         onDragEnd={onDragEnd}
-        onClick={() => !dragged.current && onPlay()}
+        // A click right after a drag is the drag letting go; keyboard and screen-reader clicks (detail 0) always play.
+        onClick={(e) => (e.detail === 0 || !dragged.current) && onPlay()}
         onKeyDown={onKey}
         style={{ x, rotateY }}
         whileDrag={{ scale: 1.04, cursor: 'grabbing' }}

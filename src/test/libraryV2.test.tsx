@@ -1,9 +1,10 @@
-import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
+import { render, renderHook, screen, fireEvent, cleanup, waitFor } from '@testing-library/react'
 import { describe, it, expect, afterEach, vi, onTestFinished } from 'vitest'
 import { SwipeStack, type StackCard } from '../components/library/SwipeStack'
 import { PlaylistGallery } from '../components/library/PlaylistGallery'
 import { HistoryList } from '../components/library/HistoryList'
 import { CountUp } from '../components/library/CountUp'
+import { useArrowKeySkip } from '../hooks/useArrowKeySkip'
 import { useLibraryStore } from '../stores/libraryStore'
 import type { Playlist, TrackSnapshot } from '../stores/libraryTypes'
 import type { Track } from '../types'
@@ -42,6 +43,33 @@ describe('Library v2', () => {
     expect(top()).toEqual(['Play Lag Ja Gale'])
     fireEvent.click(screen.getByRole('button'))
     expect(plays).toEqual(['Lag Ja Gale'])
+  })
+
+  it('pile: after an arrow key the new top card has the focus, so the next arrow key works too', () => {
+    const cards: StackCard[] = ['Kesariya', 'Tum Hi Ho', 'Lag Ja Gale'].map((t, i) => ({ track: track(`t${i}`, t), onPlay: () => {} }))
+    render(<SwipeStack cards={cards} empty={<p>empty</p>} />)
+    screen.getByRole('button').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
+    expect(document.activeElement).toHaveAttribute('aria-label', 'Play Tum Hi Ho')
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' })
+    expect(document.activeElement).toHaveAttribute('aria-label', 'Play Lag Ja Gale')
+  })
+
+  it('arrow-key skip leaves sliders, Alt+arrow and keys a pile already used alone', () => {
+    const next = vi.fn()
+    renderHook(() => useArrowKeySkip(() => {}, next))
+    const slider = document.createElement('div')
+    slider.setAttribute('role', 'slider')
+    document.body.append(slider)
+    fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    fireEvent.keyDown(document.body, { key: 'ArrowRight', altKey: true })
+    const used = new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+    used.preventDefault()
+    document.body.dispatchEvent(used)
+    expect(next).not.toHaveBeenCalled()
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(next).toHaveBeenCalledTimes(1)
+    slider.remove()
   })
 
   it('pile: with nothing in it, the empty card shows instead', () => {

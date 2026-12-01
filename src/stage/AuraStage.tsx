@@ -1,9 +1,8 @@
 import { useEffect, useRef } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { useUIStore } from '../stores/uiStore'
 import { useStageSync } from '../motion/useStageSync'
 import { useStageFlags } from './stageState'
-
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
 type IdleWindow = Window & {
   requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
@@ -20,10 +19,12 @@ export function AuraStage() {
   const tier = useUIStore((s) => s.performanceTier)
   const live = useStageFlags((s) => s.live)
   const setLive = useStageFlags((s) => s.setLive)
+  // Follows the OS setting live, so switching reduced motion on stops the stage without a reload.
+  const reduce = !!useReducedMotion()
 
   useEffect(() => {
     const host = hostRef.current
-    if (!host || tier === 'low' || reducedMotion() || !('WebGLRenderingContext' in window)) return
+    if (!host || tier === 'low' || reduce || !('WebGLRenderingContext' in window)) return
     const w = window as IdleWindow
     let stop: (() => void) | null = null
     let cancelled = false
@@ -49,7 +50,7 @@ export function AuraStage() {
       stop?.()
       setLive(false)
     }
-  }, [tier, setLive])
+  }, [tier, reduce, setLive])
 
   return (
     <div className="fixed inset-0 -z-10 pointer-events-none overflow-hidden" aria-hidden="true">

@@ -7,9 +7,9 @@ interface VirtualRowsProps<T> {
   renderRow: (item: T, index: number) => ReactNode
   /** Row to bring into view when it changes (the playing song), unless the list was scrolled in the last 4 s. */
   followIndex?: number
-  /** Row height in px without the gap. The glass result cards are a fixed 74 px (56 px cover, padding, border). */
+  /** Row height in px at the default 16 px text size, without the gap. The glass result cards are 74 px (56 px cover, padding, border). */
   rowHeight?: number
-  /** Height per item when rows differ (e.g. day headings between history rows). Overrides rowHeight. */
+  /** Height per item when rows differ (e.g. day headings between history rows), at 16 px text size. Overrides rowHeight. */
   sizeOf?: (item: T, index: number) => number
   gap?: number
 }
@@ -20,14 +20,15 @@ interface VirtualRowsProps<T> {
  */
 export function VirtualRows<T>(props: VirtualRowsProps<T>) {
   const ref = useRef<HTMLDivElement>(null)
-  const [scroller, setScroller] = useState<HTMLElement | null>(null)
+  // undefined until looked up (nothing drawn, so a long list never mounts in full first), null when there is no `main`.
+  const [scroller, setScroller] = useState<HTMLElement | null | undefined>(undefined)
   useLayoutEffect(() => setScroller(ref.current?.closest<HTMLElement>('main') ?? null), [])
   const { items, keyOf, renderRow, gap = 8 } = props
   return (
     <div ref={ref}>
       {scroller ? (
         <Virtual {...props} scroller={scroller} />
-      ) : (
+      ) : scroller === undefined ? null : (
         <div className="flex flex-col" style={{ gap }}>
           {items.map((item, i) => (
             <div key={keyOf(item, i)}>{renderRow(item, i)}</div>
@@ -42,6 +43,8 @@ function Virtual<T>({ items, keyOf, renderRow, followIndex = -1, rowHeight = 74,
   const listRef = useRef<HTMLDivElement>(null)
   const [margin, setMargin] = useState(0)
   const scrolledAt = useRef(0)
+  // Rows are sized in rem, so a bigger browser text size makes them taller: scale the px heights to match.
+  const [scale] = useState(() => (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16)
 
   // Where the list starts inside the scroller. Content above it (header, file preview, banners) can grow or shrink,
   // so it is measured again whenever the page content changes size.
@@ -58,7 +61,7 @@ function Virtual<T>({ items, keyOf, renderRow, followIndex = -1, rowHeight = 74,
     return () => ro.disconnect()
   }, [scroller, items.length])
 
-  const size = (i: number) => (sizeOf ? sizeOf(items[i] as T, i) : rowHeight)
+  const size = (i: number) => Math.round((sizeOf ? sizeOf(items[i] as T, i) : rowHeight) * scale)
   const v = useVirtualizer({
     count: items.length,
     getScrollElement: () => scroller,

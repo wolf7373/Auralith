@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion'
 import { Clock, X } from '../ui'
 import { SectionHeader } from './SectionHeader'
@@ -12,15 +13,29 @@ interface SearchHistoryChipsProps {
 /** "Recent searches" as glass pills: tap one to search again, x drops one (it shrinks away), "Clear history" drops all. */
 export function SearchHistoryChips({ history, onSelectQuery, onRemoveQuery, onClearHistory }: SearchHistoryChipsProps) {
   const reduce = useReducedMotion()
+  const sectionRef = useRef<HTMLElement>(null)
   if (history.length === 0) return null
 
+  // The removed pill turns inert, so focus would drop to the page: hand it to the next pill (or the one before).
+  const remove = (query: string) => {
+    const i = history.indexOf(query)
+    const next = history[i + 1] ?? history[i - 1]
+    const hadFocus = !!sectionRef.current?.contains(document.activeElement)
+    onRemoveQuery(query)
+    if (!hadFocus || next === undefined) return
+    requestAnimationFrame(() => {
+      const buttons = sectionRef.current?.querySelectorAll<HTMLButtonElement>('button[aria-label^="Remove "]') ?? []
+      Array.from(buttons).find((b) => b.getAttribute('aria-label') === `Remove "${next}"`)?.focus()
+    })
+  }
+
   return (
-    <section aria-label="Recent searches" className="space-y-3">
+    <section ref={sectionRef} aria-label="Recent searches" className="space-y-3">
       <SectionHeader title="Recent searches" hindi="हाल की खोजें" action={{ label: 'Clear history', onClick: onClearHistory }} />
       <div className="flex flex-wrap gap-2">
         <AnimatePresence initial={false}>
           {history.map((query) => (
-            <HistoryPill key={query} query={query} reduce={!!reduce} onSelect={onSelectQuery} onRemove={onRemoveQuery} />
+            <HistoryPill key={query} query={query} reduce={!!reduce} onSelect={onSelectQuery} onRemove={remove} />
           ))}
         </AnimatePresence>
       </div>

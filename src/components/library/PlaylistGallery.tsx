@@ -25,6 +25,7 @@ export function PlaylistGallery({ playlists, onCreate, onSeeAll }: { playlists: 
   const reduce = useReducedMotion()
   const shown = playlists.slice(0, MAX)
   const cards = shown.length + 1 + (playlists.length > MAX ? 1 : 0)
+  const ids = shown.map((p) => p.id).join()
 
   // Start with the second card in the middle, so the first one shows on the left and the wall reads as a curve.
   useEffect(() => {
@@ -64,7 +65,7 @@ export function PlaylistGallery({ playlists, onCreate, onSeeAll }: { playlists: 
       ro.disconnect()
       cancelAnimationFrame(raf)
     }
-  }, [reduce, cards])
+  }, [reduce, cards, ids])
 
   const step = (dir: 1 | -1) => {
     const first = rowRef.current?.children[0] as HTMLElement | undefined

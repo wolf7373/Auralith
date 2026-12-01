@@ -41,13 +41,14 @@ export function createMonolith(auraTexture: Texture) {
   let loadingFor = ''
   let lastSide = 1
   let current: Texture | null = null
+  let disposed = false
 
   const swapIn = (key: string) => {
     if (loadingFor === key) return
     loadingFor = key
     const { cover: url, title, artist } = stage.monolith
     void loadCover(url, title, artist).then(({ texture, crop }) => {
-      if (loadingFor !== key) return texture.dispose()
+      if (disposed || loadingFor !== key) return texture.dispose()
       current?.dispose()
       current = texture
       coverMat.uniforms.uCover!.value = texture
@@ -95,6 +96,7 @@ export function createMonolith(auraTexture: Texture) {
   }
 
   const dispose = () => {
+    disposed = true
     current?.dispose()
     glass.geometry.dispose()
     cover.geometry.dispose()
