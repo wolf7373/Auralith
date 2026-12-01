@@ -68,7 +68,7 @@ export function DropdownMenu({ id, items, menuRef, onPick, onTabOut }: DropdownM
             onPick()
             item.onClick?.()
           }}
-          className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm text-[var(--text-primary)] hover:bg-white/10 focus-visible:bg-white/10 outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
+          className="w-full min-h-[40px] flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-glass-strong)] focus-visible:bg-[var(--bg-glass-strong)] outline-none cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors"
         >
           {item.icon && <span className="flex-shrink-0 flex items-center">{item.icon}</span>}
           <span className="flex-1 min-w-0">{item.label}</span>

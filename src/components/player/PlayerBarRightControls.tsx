@@ -55,7 +55,7 @@ export function PlayerBarRightControls({
           className={`w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
             isQueueOpen
               ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] border border-[var(--color-primary)]/40 shadow-sm'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass-strong)]'
           }`}
           aria-label="Toggle Queue"
           title="Queue"
@@ -70,7 +70,7 @@ export function PlayerBarRightControls({
           className={`w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
             isVideoMode
               ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] border border-[var(--color-primary)]/40 shadow-sm'
-              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass-strong)]'
           }`}
           aria-label={isVideoMode ? 'Hide Video' : 'Show Video'}
           title={isVideoMode ? 'Hide Video' : 'Show Video'}
@@ -82,7 +82,7 @@ export function PlayerBarRightControls({
         <button
           type="button"
           onClick={toggleFullscreen}
-          className="w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-xl hover:bg-white/5 transition-colors cursor-pointer"
+          className="w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-xl hover:bg-[var(--bg-glass-strong)] transition-colors cursor-pointer"
           aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
         >

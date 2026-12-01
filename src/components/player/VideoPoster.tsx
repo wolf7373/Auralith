@@ -93,7 +93,7 @@ export function VideoPoster({ active }: VideoPosterProps) {
       {isEmbedBlocked && (
         <span
           data-testid="poster-embed-blocked"
-          className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-rose-500/90 text-white text-xs font-semibold shadow-xl whitespace-nowrap"
+          className="absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[var(--color-danger)] text-[var(--on-accent)] text-xs font-semibold shadow-xl whitespace-nowrap"
         >
           {EMBED_BLOCKED_TEXT}
         </span>

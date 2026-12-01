@@ -16,7 +16,7 @@ export function SampleTracksList({ onPlay, onAddToQueue }: SampleTracksListProps
     <section className="space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-[var(--text-secondary)]">Sample Tracks</h3>
-        <span className="text-[11px] font-mono text-[var(--text-muted)] bg-white/5 px-2 py-0.5 rounded">
+        <span className="text-[11px] font-mono text-[var(--text-muted)] bg-[var(--bg-glass)] px-2 py-0.5 rounded-full">
           SAMPLE (temporary, Phase 4 mein hat jayega)
         </span>
       </div>

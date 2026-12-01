@@ -43,7 +43,7 @@ export function NoOfficialVideoChip({ active }: NoOfficialVideoChipProps) {
       <span
         data-testid="official-video-cut-chip"
         role="status"
-        className="absolute bottom-2 left-1/2 -translate-x-1/2 w-max max-w-[92%] flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-black/70 text-white/90 text-[11px] leading-snug text-center font-medium shadow-lg pointer-events-none select-none"
+        className="absolute bottom-2 left-1/2 -translate-x-1/2 w-max max-w-[92%] flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[var(--bg-glass-strong)] backdrop-blur-md border border-[var(--border-subtle)] text-[var(--text-primary)] text-[11px] leading-snug text-center font-medium shadow-lg pointer-events-none select-none"
         style={{ zIndex: 'var(--z-video-chip)' }}
       >
         {playingCutText(cutDuration)}
@@ -64,7 +64,7 @@ export function NoOfficialVideoChip({ active }: NoOfficialVideoChipProps) {
     <span
       data-testid="no-official-video-chip"
       role="status"
-      className="absolute bottom-2 left-1/2 -translate-x-1/2 w-max max-w-[92%] flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-black/70 text-white/90 text-[11px] leading-snug text-center font-medium shadow-lg pointer-events-none select-none"
+      className="absolute bottom-2 left-1/2 -translate-x-1/2 w-max max-w-[92%] flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[var(--bg-glass-strong)] backdrop-blur-md border border-[var(--border-subtle)] text-[var(--text-primary)] text-[11px] leading-snug text-center font-medium shadow-lg pointer-events-none select-none"
       style={{ zIndex: 'var(--z-video-chip)' }}
     >
       {cutDuration ? videoCutText(cutDuration) : NO_OFFICIAL_VIDEO_TEXT}

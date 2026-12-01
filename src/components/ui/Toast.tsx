@@ -25,9 +25,9 @@ export function ToastContainer() {
           {t.type === 'error' ? (
             <AlertCircle className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" />
           ) : t.type === 'success' ? (
-            <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+            <Check className="w-3.5 h-3.5 text-[var(--success)] flex-shrink-0" />
           ) : t.type === 'warning' ? (
-            <AlertCircle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+            <AlertCircle className="w-3.5 h-3.5 text-[var(--warning)] flex-shrink-0" />
           ) : (
             <Music className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" />
           )}

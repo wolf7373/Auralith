@@ -86,7 +86,7 @@ export function QuickPlaySection({ onPlayTrack, playerError }: QuickPlaySectionP
       <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">Quick Play</h2>
-          <span className="text-[11px] font-mono text-amber-400/90 bg-amber-400/10 px-2 py-0.5 rounded">
+          <span className="text-[11px] font-mono text-[var(--warning)] bg-[var(--warning)]/10 px-2 py-0.5 rounded-full">
             TEMPORARY, Phase 4 mein hat jayega
           </span>
         </div>
@@ -121,7 +121,7 @@ export function QuickPlaySection({ onPlayTrack, playerError }: QuickPlaySectionP
             </button>
           </PressScale>
         </div>
-        {activeError && <p className="text-xs text-rose-400">{activeError}</p>}
+        {activeError && <p className="text-xs text-[var(--color-danger)]">{activeError}</p>}
       </section>
 
       <SampleTracksList
