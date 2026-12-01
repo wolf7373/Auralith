@@ -11,6 +11,7 @@ export type PlaybackEventType =
   | 'skip'
   | 'autoplay_blocked'
   | 'offline'
+  | 'radio'
 
 export interface PlaybackLogEvent {
   timestamp: number

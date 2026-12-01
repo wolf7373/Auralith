@@ -17,6 +17,8 @@ interface SettingsState {
   hasDismissedSwipeHint: boolean
   /** Phase 6b: seconds of crossfade between local songs; 0 = off (default). YouTube never crossfades. */
   crossfadeSeconds: number
+  /** Radio: when the queue is about to run out, similar songs are added to it (default ON). */
+  radioEnabled: boolean
 
   setQueueRemainingOnSearchClick: (enabled: boolean) => void
   setAutoSwitchAudioOnMismatch: (enabled: boolean) => void
@@ -28,6 +30,7 @@ interface SettingsState {
   setScriptOverride: (script: string, pref: 'original' | 'roman') => void
   setDismissedSwipeHint: (dismissed: boolean) => void
   setCrossfadeSeconds: (seconds: number) => void
+  setRadioEnabled: (enabled: boolean) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -43,6 +46,7 @@ export const useSettingsStore = create<SettingsState>()(
       scriptOverrides: {},
       hasDismissedSwipeHint: false,
       crossfadeSeconds: 0,
+      radioEnabled: true,
 
       setQueueRemainingOnSearchClick: (queueRemainingOnSearchClick) =>
         set({ queueRemainingOnSearchClick }),
@@ -61,6 +65,7 @@ export const useSettingsStore = create<SettingsState>()(
         })),
       setDismissedSwipeHint: (hasDismissedSwipeHint) => set({ hasDismissedSwipeHint }),
       setCrossfadeSeconds: (seconds) => set({ crossfadeSeconds: Math.max(0, Math.min(12, Math.round(seconds))) }),
+      setRadioEnabled: (radioEnabled) => set({ radioEnabled }),
     }),
     {
       name: 'again-gain-settings',

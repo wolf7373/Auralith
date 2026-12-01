@@ -50,5 +50,7 @@ export {
   Share2,
   Timer,
   MonitorPlay,
+  RefreshCw,
+  Sparkles,
 } from 'lucide-react'
 

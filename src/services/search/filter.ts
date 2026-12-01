@@ -71,7 +71,7 @@ export function isMusicCandidate(candidate: RawTrackCandidate): boolean {
   return isStrictMusicCandidate(candidate)
 }
 
-function toSearchResult(raw: RawTrackCandidate): SearchResult {
+export function toSearchResult(raw: RawTrackCandidate): SearchResult {
   const videoId = raw.videoId!.trim()
   const title = (raw.title || '').trim() || 'Untitled Track'
   const rawAuthor = isDateString(raw.author) ? '' : (raw.author || '').trim()
