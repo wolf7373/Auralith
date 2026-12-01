@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Play, Shuffle, Plus, Edit2, Trash2, PressScale } from '../ui'
+import { Play, Shuffle, ListPlus, Edit2, Trash2 } from '../ui'
 import type { Playlist } from '../../stores/libraryTypes'
+import { PlaylistCover } from './PlaylistCard'
 
 function formatTotalDuration(seconds: number): string {
   if (seconds <= 0) return '0 min'
@@ -9,6 +10,13 @@ function formatTotalDuration(seconds: number): string {
   if (hrs > 0) return `${hrs} hr ${mins} min`
   return `${mins} min`
 }
+
+/** Long names get a smaller size so they stay within two lines. */
+const nameSize = (name: string) =>
+  name.length > 20 ? 'text-[1.6rem] md:text-[2.1rem]' : name.length > 12 ? 'text-[2rem] md:text-[2.6rem]' : 'text-[2.5rem] md:text-[3.5rem]'
+
+const GLASS_BTN =
+  'h-12 rounded-full glass flex items-center justify-center gap-2 text-sm font-semibold text-[var(--text-primary)] hover:border-[var(--border-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors'
 
 interface PlaylistHeaderProps {
   playlist: Playlist
@@ -20,17 +28,12 @@ interface PlaylistHeaderProps {
   onDelete: () => void
 }
 
-export function PlaylistHeader({
-  playlist,
-  totalDuration,
-  onPlayAll,
-  onShuffle,
-  onAddAllToQueue,
-  onRename,
-  onDelete,
-}: PlaylistHeaderProps) {
+/** Playlist hero: the song-collage cover glowing in the aura, the big name (tap the pencil to rename), and the actions. */
+export function PlaylistHeader({ playlist, totalDuration, onPlayAll, onShuffle, onAddAllToQueue, onRename, onDelete }: PlaylistHeaderProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editName, setEditName] = useState(playlist.name)
+  const count = playlist.trackIds.length
+  const empty = count === 0
 
   const handleSaveRename = (e: React.FormEvent) => {
     e.preventDefault()
@@ -41,38 +44,35 @@ export function PlaylistHeader({
   }
 
   return (
-    <div className="p-6 rounded-3xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1.5 flex-1 min-w-0">
-          <span className="text-[11px] font-semibold tracking-wider uppercase text-[var(--color-primary)]">
-            Playlist
-          </span>
+    <header className="flex flex-col md:flex-row md:items-end gap-6 md:gap-8">
+      <div className="w-52 h-52 md:w-60 md:h-60 shrink-0 self-center md:self-auto rounded-[32px] overflow-hidden bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[0_30px_80px_-30px_var(--aura-1)]">
+        <PlaylistCover playlist={playlist} />
+      </div>
+
+      <div className="min-w-0 flex-1 space-y-5">
+        <div className="min-w-0">
           {isEditing ? (
-            <form onSubmit={handleSaveRename} className="flex items-center gap-2 pt-1">
+            <form onSubmit={handleSaveRename} className="flex flex-wrap items-center gap-2">
               <input
                 type="text"
                 autoFocus
+                aria-label="Playlist name"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="px-3 py-1.5 rounded-xl bg-[var(--bg-base)] border border-[var(--color-primary)] text-lg font-bold text-[var(--text-primary)] focus:outline-none"
+                className="min-w-0 flex-1 h-14 px-5 rounded-2xl glass font-display text-xl font-extrabold text-[var(--text-primary)] focus:outline-none focus:border-[var(--aura-1)]"
               />
-              <button
-                type="submit"
-                className="px-3 py-1.5 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold"
-              >
+              <button type="submit" className="h-12 px-5 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] text-sm font-semibold cursor-pointer">
                 Save
               </button>
-              <button
-                type="button"
-                onClick={() => setIsEditing(false)}
-                className="px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
-              >
+              <button type="button" onClick={() => setIsEditing(false)} className="h-12 px-4 text-sm text-[var(--text-secondary)] cursor-pointer">
                 Cancel
               </button>
             </form>
           ) : (
-            <div className="flex items-center gap-2.5 group">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] truncate">
+            <div className="flex items-start gap-2">
+              <h1
+                className={`min-w-0 font-display font-extrabold tracking-[-0.03em] leading-[1.05] text-[var(--text-primary)] line-clamp-2 break-words ${nameSize(playlist.name)}`}
+              >
                 {playlist.name}
               </h1>
               <button
@@ -81,64 +81,51 @@ export function PlaylistHeader({
                   setEditName(playlist.name)
                   setIsEditing(true)
                 }}
-                className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-white/10 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-all"
+                className="shrink-0 mt-1 w-10 h-10 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass)] cursor-pointer transition-colors"
+                aria-label="Rename playlist"
                 title="Rename playlist"
               >
-                <Edit2 className="w-3.5 h-3.5" />
+                <Edit2 className="w-4 h-4" />
               </button>
             </div>
           )}
-          <p className="text-xs text-[var(--text-secondary)]">
-            {playlist.trackIds.length} {playlist.trackIds.length === 1 ? 'track' : 'tracks'} • {formatTotalDuration(totalDuration)}
-            {playlist.description && ` • ${playlist.description}`}
+          <p lang="hi" className="mt-1.5 text-sm md:text-base font-semibold text-[var(--color-primary-soft)]">
+            प्लेलिस्ट
+          </p>
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+            {count} {count === 1 ? 'song' : 'songs'}, {formatTotalDuration(totalDuration)}
+            {playlist.description && `. ${playlist.description}`}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <PressScale>
-            <button
-              type="button"
-              onClick={onPlayAll}
-              disabled={playlist.trackIds.length === 0}
-              className="px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-2 shadow-md hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>Play</span>
-            </button>
-          </PressScale>
-
+        <div className="flex items-center gap-3 flex-wrap">
           <button
             type="button"
-            onClick={onShuffle}
-            disabled={playlist.trackIds.length === 0}
-            className="p-2 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-white/20 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            title="Shuffle playlist"
+            onClick={onPlayAll}
+            disabled={empty}
+            className="h-14 px-7 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] text-base font-semibold flex items-center gap-2.5 shadow-[0_0_30px_-6px_var(--aura-1)] hover:scale-[1.03] active:scale-95 transition-transform disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
-            <Shuffle className="w-4 h-4" />
+            <Play className="w-5 h-5 fill-current" />
+            <span>Play</span>
           </button>
-
-          <button
-            type="button"
-            onClick={onAddAllToQueue}
-            disabled={playlist.trackIds.length === 0}
-            className="px-3 py-2 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-white/20 flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-            title="Add all to queue"
-          >
-            <Plus className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-            <span className="hidden sm:inline">Add all to queue</span>
+          <button type="button" onClick={onShuffle} disabled={empty} className={`${GLASS_BTN} w-12`} aria-label="Shuffle playlist" title="Shuffle playlist">
+            <Shuffle className="w-5 h-5" />
           </button>
-
+          <button type="button" onClick={onAddAllToQueue} disabled={empty} className={`${GLASS_BTN} px-4`} title="Add all to queue">
+            <ListPlus className="w-5 h-5" />
+            <span className="sr-only sm:not-sr-only">Add all to queue</span>
+          </button>
           <button
             type="button"
             onClick={onDelete}
-            className="p-2 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-rose-400 hover:border-rose-400/30 cursor-pointer ml-auto sm:ml-0"
+            className={`${GLASS_BTN} w-12 ml-auto text-[var(--text-secondary)] hover:text-[var(--color-danger)]`}
+            aria-label="Delete playlist"
             title="Delete playlist"
           >
-            <Trash2 className="w-4 h-4" />
+            <Trash2 className="w-5 h-5" />
           </button>
         </div>
       </div>
-    </div>
+    </header>
   )
 }
-

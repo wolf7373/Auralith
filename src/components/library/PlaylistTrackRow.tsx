@@ -16,6 +16,8 @@ interface PlaylistTrackRowProps {
   track: Track
   index: number
   isMissing?: boolean
+  /** This song is the one playing: aura border, like the Search and Library rows. */
+  active?: boolean
   onPlay: () => void
   onMoveUp?: () => void
   onMoveDown?: () => void
@@ -29,6 +31,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
   track,
   index,
   isMissing = false,
+  active = false,
   onPlay,
   onMoveUp,
   onMoveDown,
@@ -46,23 +49,25 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onClick={onPlay}
-      className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl border border-transparent hover:border-[var(--border-subtle)] hover:bg-[var(--bg-elevated)] transition-colors cursor-pointer select-none text-xs ${
-        offlineUnplayable ? 'opacity-60' : ''
-      }`}
+      className={`group flex items-center gap-3 px-3 py-2 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer select-none text-sm ${
+        active
+          ? 'bg-[var(--color-primary-tint)] border-[var(--aura-1)]/50 shadow-[0_16px_40px_-26px_var(--aura-1)]'
+          : 'bg-[var(--bg-glass)] border-[var(--border-subtle)] hover:bg-[var(--bg-glass-strong)] hover:border-[var(--border-hover)]'
+      } ${offlineUnplayable ? 'opacity-60' : ''}`}
     >
       <span
-        className="text-[var(--text-muted)] opacity-40 group-hover:opacity-100 cursor-grab active:cursor-grabbing p-0.5"
+        className="hidden sm:block text-[var(--text-muted)] opacity-40 group-hover:opacity-100 cursor-grab active:cursor-grabbing p-0.5"
         title="Drag to reorder"
         onClick={(e) => e.stopPropagation()}
       >
         <GripVertical className="w-3.5 h-3.5" />
       </span>
 
-      <span className="w-5 text-center text-xs tabular-nums text-[var(--text-secondary)]">
+      <span className={`w-6 text-center font-display text-sm font-bold tabular-nums ${active ? 'text-[var(--aura-1)]' : 'text-[var(--text-muted)]'}`}>
         {index + 1}
       </span>
 
-      <div className="w-9 h-9 rounded-lg overflow-hidden bg-[var(--bg-base)] border border-[var(--border-subtle)] flex-shrink-0 flex items-center justify-center">
+      <div className="w-12 h-12 rounded-xl overflow-hidden bg-[var(--bg-elevated)] flex-shrink-0 flex items-center justify-center">
         <TrackArtwork key={track.id} track={track} alt={track.title} iconSize="sm" />
       </div>
 
@@ -70,20 +75,20 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
         <div className="flex items-center gap-2">
           <p className="font-medium text-[var(--text-primary)] truncate">{track.title}</p>
           {isMissing && (
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30 flex-shrink-0">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--color-danger)]/20 text-[var(--color-danger)] border border-[var(--color-danger)]/30 flex-shrink-0">
               File missing
             </span>
           )}
           {offlineUnplayable && (
             <span
               data-testid="badge-needs-internet"
-              className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex-shrink-0"
+              className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--warning)]/20 text-[var(--warning)] border border-[var(--warning)]/30 flex-shrink-0"
             >
               Needs internet
             </span>
           )}
         </div>
-        <p className="text-[11px] text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
+        <p className="text-xs text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
       </div>
 
       <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline-block pr-2">
@@ -98,7 +103,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
               e.stopPropagation()
               onMoveUp()
             }}
-            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass)]"
             title="Move up"
           >
             <ChevronUp className="w-3.5 h-3.5" />
@@ -111,7 +116,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
               e.stopPropagation()
               onMoveDown()
             }}
-            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass)]"
             title="Move down"
           >
             <ChevronDown className="w-3.5 h-3.5" />
@@ -124,7 +129,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
               e.stopPropagation()
               onRemove()
             }}
-            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-400/10"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--bg-glass)]"
             title="Remove from playlist"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -132,7 +137,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
         )}
         <button
           type="button"
-          className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-[var(--text-secondary)] hover:text-white"
+          className="w-8 h-8 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] flex items-center justify-center"
           aria-label={`Play ${track.title}`}
         >
           <Play className="w-3 h-3 fill-current ml-0.5" />

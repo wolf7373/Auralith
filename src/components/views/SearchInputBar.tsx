@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { SearchInput, Search } from '../ui'
 import { SearchSuggestionsDropdown } from './SearchSuggestionsDropdown'
+import { pulse } from '../../motion/director'
 
 interface SearchInputBarProps {
   query: string
@@ -92,6 +93,8 @@ export function SearchInputBar({
   const handleChange = (val: string) => {
     isTypingRef.current = true
     onChangeQuery(val)
+    // Each key pulls the stage's light specks toward the search field, then they drift back.
+    if (val) pulse(0.8)
   }
 
   const triggerSearch = (target?: string) => {

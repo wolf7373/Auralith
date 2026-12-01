@@ -7,7 +7,7 @@ import { Music, Play, Plus } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
 
 /** Cover from the playlist's own songs: a 2x2 grid when it has 4 or more, else the first song's art. */
-function PlaylistCover({ playlist }: { playlist: Playlist }) {
+export function PlaylistCover({ playlist }: { playlist: Playlist }) {
   const tracks = (playlist.tracks ?? []).filter((t) => !t.deletedAt).slice(0, 4).map(snapshotToTrack)
   const first = tracks[0]
   if (!first) {
