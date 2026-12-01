@@ -14,7 +14,8 @@ interface FilterChipsProps<T extends string> {
   /** Accessible name of the group, e.g. "Search in". */
   label: string
   options: FilterChipOption<T>[]
-  value: T
+  /** null: no chip selected (e.g. Home moods before one is picked). */
+  value: T | null
   onChange: (id: T) => void
 }
 

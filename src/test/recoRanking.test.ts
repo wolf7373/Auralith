@@ -113,6 +113,16 @@ describe('artist and title keys', () => {
     expect(artistKey('ArijitSinghVEVO')).toBe('arijitsingh')
   })
 
+  it("a re-upload on another channel matches the singer's own upload when the singer is known", () => {
+    const official = titleKey('Ed Sheeran - Supermarket Flowers [Official Audio]', 'Ed Sheeran')
+    expect(official).toBe('supermarket flowers')
+    const reupload = 'Ed Sheeran - Supermarket Flowers | Top Songs | Lyrics'
+    expect(titleKey(reupload, 'Top Songs')).toBe('ed sheeran supermarket flowers') // nobody known: kept whole
+    expect(titleKey(reupload, 'Top Songs', new Set(['ed sheeran']))).toBe(official)
+    // Both sides known (a duet title): kept whole.
+    expect(titleKey('Pritam - Arijit Singh', 'Lyrics Hub', new Set(['pritam', 'arijit singh']))).toBe('pritam arijit singh')
+  })
+
   it('knows every id one upload goes by (video ids, yt- ids, quick-play ids)', () => {
     const v = vid(7)
     expect(trackIdForms({ id: `yt-${v}-1733000000000` })).toEqual([`yt-${v}-1733000000000`, v, `yt-${v}`])
@@ -146,6 +156,18 @@ describe('filter (stage 2)', () => {
     // A history song without a stored length is kept; "Learn to Fly" is a song, not a lesson.
     const more = filterCandidates([cand(t(11, 'K', 'Old Song', 0), 'history'), cand(t(12, 'Foo Fighters', 'Learn to Fly'))], ctx())
     expect(more).toHaveLength(2)
+  })
+
+  it('drops a lyrics-channel re-upload of a song whose singer has an upload in the same batch', () => {
+    const kept = filterCandidates(
+      [
+        cand(t(1, 'Ed Sheeran', 'Ed Sheeran - Supermarket Flowers [Official Audio]')),
+        cand(t(2, 'Top Songs', 'Ed Sheeran - Supermarket Flowers | Top Songs | Lyrics')),
+        cand(t(3, 'Top Songs', 'Calvin Harris - Summer | Top Songs | Lyrics')),
+      ],
+      ctx()
+    )
+    expect(kept.map((c) => c.track.youtubeVideoId)).toEqual([vid(1), vid(3)])
   })
 
   it('keeps songs whose names only look like compilations; drops lessons and mixes', () => {

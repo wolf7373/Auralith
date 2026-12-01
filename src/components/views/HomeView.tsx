@@ -4,6 +4,7 @@ import { HomeResumeCard } from './HomeResumeCard'
 import { HomeQuickImports } from './HomeQuickImports'
 import { PlayAgainRow } from './PlayAgainRow'
 import { HomeForYou } from './HomeForYou'
+import { HomeMoods } from './HomeMoods'
 import { HomeLikedSongs } from './HomeLikedSongs'
 
 export function HomeView() {
@@ -17,6 +18,7 @@ export function HomeView() {
         <HomeQuickImports />
       </div>
       <HomeForYou />
+      <HomeMoods />
       <PlayAgainRow />
       <HomeLikedSongs />
     </div>

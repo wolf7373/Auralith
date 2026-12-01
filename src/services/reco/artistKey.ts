@@ -28,8 +28,12 @@ export function isLabelChannel(rawArtist?: string | null): boolean {
   return LABEL_CHANNELS.some((label) => raw === label || raw.startsWith(`${label} `))
 }
 
-/** Same song, different upload: "Kesariya (Official Video) | Brahmastra" and "Kesariya - Lyrical | …" share a key. */
-export function titleKey(title?: string | null, artist?: string | null): string {
+/**
+ * Same song, different upload: "Kesariya (Official Video) | Brahmastra" and "Kesariya - Lyrical | …" share a key.
+ * `knownArtists` (artistKey values): a re-upload by another channel ("Ed Sheeran - Supermarket Flowers" on a lyrics
+ * channel) drops the side that names a known artist, so it matches the singer's own upload.
+ */
+export function titleKey(title?: string | null, artist?: string | null, knownArtists?: ReadonlySet<string>): string {
   const clean = (s: string) =>
     s
       .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
@@ -43,9 +47,13 @@ export function titleKey(title?: string | null, artist?: string | null): string 
   // "Arijit Singh - Kesariya" (or "Kesariya - Arijit Singh") on Arijit Singh's channel is the song "Kesariya".
   const aKey = artist && !isLabelChannel(artist) ? artistKey(artist) : ''
   const parts = main.split(/\s[-–—]\s/)
-  if (aKey && parts.length === 2) {
-    if (artistKey(parts[0]) === aKey) main = parts[1]!
-    else if (artistKey(parts[1]) === aKey) main = parts[0]!
+  if (parts.length === 2) {
+    const [left, right] = [artistKey(parts[0]), artistKey(parts[1])]
+    const named = (k: string) => k !== '' && (k === aKey || knownArtists?.has(k) === true)
+    if (aKey && left === aKey) main = parts[1]!
+    else if (aKey && right === aKey) main = parts[0]!
+    else if (named(left) && !named(right)) main = parts[1]!
+    else if (named(right) && !named(left)) main = parts[0]!
   }
   return clean(main) || clean(lower)
 }

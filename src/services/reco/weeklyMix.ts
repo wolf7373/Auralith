@@ -84,6 +84,7 @@ export function interleaveMix(lists: Track[][], size = MIX_SIZE): Track[] {
   const ids = new Set<string>()
   const titles = new Set<string>()
   const perArtist = new Map<string, number>()
+  const knownArtists = new Set(lists.flat().map((t) => (isLabelChannel(t.artist) ? '' : artistKey(t.artist))).filter(Boolean))
   const longest = Math.max(0, ...lists.map((l) => l.length))
   for (let i = 0; i < longest && out.length < size; i++) {
     for (const list of lists) {
@@ -91,7 +92,7 @@ export function interleaveMix(lists: Track[][], size = MIX_SIZE): Track[] {
       if (!t || out.length >= size) continue
       const forms = trackIdForms(t)
       if (forms.some((id) => ids.has(id))) continue
-      const tKey = titleKey(t.title, t.artist)
+      const tKey = titleKey(t.title, t.artist, knownArtists)
       if (tKey && titles.has(tKey)) continue
       const aKey = isLabelChannel(t.artist) ? '' : artistKey(t.artist)
       if (aKey && (perArtist.get(aKey) ?? 0) >= MAX_PER_ARTIST) continue

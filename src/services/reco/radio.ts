@@ -23,6 +23,8 @@ export interface RadioOptions {
   excludeAllHistory?: boolean
   /** No artist cooldown (a mix is not played right after the recent songs, so their artists may come back). */
   ignoreRecentArtists?: boolean
+  /** Songs in the queue may come back (a mood mix replaces the queue instead of adding to it). */
+  ignoreQueue?: boolean
   now?: Date
 }
 
@@ -45,13 +47,14 @@ export function buildRankContext(seed: Track | null, opts: RadioOptions): RankCo
   const events = loadListenEvents()
   const cutoff = now.getTime() - RECENT_WINDOW_MS
   const heard = (opts.excludeAllHistory ? history : history.filter((h) => h.playedAt >= cutoff)).map((h) => h.track)
-  const known: Array<Track | TrackSnapshot> = [...queue, ...heard, ...(seed ? [seed] : [])]
+  const known: Array<Track | TrackSnapshot> = [...(opts.ignoreQueue ? [] : queue), ...heard, ...(seed ? [seed] : [])]
 
   const excludeIds = new Set<string>(known.flatMap(trackIdForms))
   rejectedTrackIds(events).forEach((id) => excludeIds.add(id))
   for (const id of opts.extraExcludeIds ?? []) excludeIds.add(id)
 
-  const excludeTitleKeys = new Set(known.map((t) => titleKey(t.title, t.artist)).filter(Boolean))
+  const knownArtists = new Set(known.map((t) => streakKeyOf(t.artist)).filter(Boolean))
+  const excludeTitleKeys = new Set(known.map((t) => titleKey(t.title, t.artist, knownArtists)).filter(Boolean))
 
   const recentArtistKeys = opts.ignoreRecentArtists
     ? []

@@ -50,6 +50,9 @@ export function streakKeyOf(artist: string): string {
 }
 
 export function filterCandidates(candidates: Candidate[], ctx: RankContext): Candidate[] {
+  // Singers this user plays and the channels in this batch: in "<singer> - <song>" re-uploads that side is not the song.
+  const knownArtists = new Set([...ctx.stats.keys(), ...ctx.likedArtistCounts.keys(), ...candidates.map((c) => streakKeyOf(c.track.artist))])
+  knownArtists.delete('')
   const seenIds = new Set<string>()
   const seenTitles = new Set<string>()
   const out: Candidate[] = []
@@ -60,7 +63,7 @@ export function filterCandidates(candidates: Candidate[], ctx: RankContext): Can
     if (COMPILATION.test(track.title) || NOT_A_SONG.test(track.title)) continue
     // No length from YouTube usually means a live stream; songs from history may just lack it.
     if (track.duration <= 0 ? c.source !== 'history' : track.duration < MIN_SECONDS || track.duration > MAX_SECONDS) continue
-    const tKey = titleKey(track.title, track.artist)
+    const tKey = titleKey(track.title, track.artist, knownArtists)
     if (tKey && (ctx.excludeTitleKeys.has(tKey) || seenTitles.has(tKey))) continue
     ids.forEach((id) => seenIds.add(id))
     if (tKey) seenTitles.add(tKey)
