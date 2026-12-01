@@ -59,7 +59,7 @@ describe('Phase 3 Component Tests', () => {
     fireEvent.click(libraryBtn)
 
     expect(useUIStore.getState().activeTab).toBe('library')
-    expect(await screen.findByText('Your Music Vault', {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /^Your library/ }, { timeout: 5000 })).toBeInTheDocument()
   })
 
   // 3. Player bar play/pause store action chalata hai

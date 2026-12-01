@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 
 export type ActiveTab = 'home' | 'search' | 'library' | 'visualizer' | 'settings' | 'now-playing' | 'playlist'
-export type LibraryTab = 'playlists' | 'liked' | 'local' | 'history'
+export type LibraryTab = 'all' | 'playlists' | 'liked' | 'local' | 'history'
 export type PerformanceTier = 'low' | 'medium' | 'high'
 
 const getDefaultPerformanceTier = (): PerformanceTier => {
@@ -34,7 +34,7 @@ interface UIState {
 export const useUIStore = create<UIState>((set) => ({
   activeTab: 'home',
   activePlaylistId: null,
-  libraryTab: 'playlists',
+  libraryTab: 'all',
   isLyricsOpen: false,
   isQueueOpen: false,
   visualizerMode: 'turntable',

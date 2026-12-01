@@ -1,14 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { Plus, FileAudio, PressScale, Toast } from '../ui'
+import { Plus, FileAudio, Toast } from '../ui'
 import { VaultStorageMeter } from './VaultStorageMeter'
-import { VaultTrackRow } from './VaultTrackRow'
+import { LocalFileRow } from './LocalFileRow'
 import { AddToPlaylistModal } from './AddToPlaylistModal'
-import {
-  saveVaultAudio,
-  deleteVaultAudio,
-  listVaultMetadata,
-  type VaultAudioMetadata,
-} from '../../services/vault/vaultDb'
+import { SectionHeader } from '../views/SectionHeader'
+import { saveVaultAudio, deleteVaultAudio, listVaultMetadata, type VaultAudioMetadata } from '../../services/vault/vaultDb'
 import { parseAudioFileName, extractAudioDuration } from '../../services/vault/audioMetadata'
 import { useLibraryStore } from '../../stores/libraryStore'
 import { usePlayerStore } from '../../stores/playerStore'
@@ -24,6 +20,7 @@ export function LocalVaultSection() {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const setLocalVaultMeta = useLibraryStore((s) => s.setLocalVaultMeta)
+  const currentId = usePlayerStore((s) => s.currentTrack?.id)
   const playTrack = usePlayerStore((s) => s.playTrack)
   const addToQueue = useQueueStore((s) => s.addToQueue)
 
@@ -72,21 +69,30 @@ export function LocalVaultSection() {
   }
 
   return (
-    <div className="space-y-4">
+    <section aria-label="Local audio files" className="space-y-4">
+      <SectionHeader
+        title="Local audio files"
+        hindi="स्थानीय संगीत"
+        chip={items.length > 0 ? `${items.length} ${items.length === 1 ? 'file' : 'files'}` : undefined}
+      />
       <VaultStorageMeter refreshTrigger={refreshTrigger} />
 
-      {/* Drag & Drop Upload Zone */}
+      {/* Drag & drop or pick files */}
       <div
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={(e) => { e.preventDefault(); setIsDragging(false); void handleProcessFiles(e.dataTransfer.files) }}
-        className={`p-6 rounded-2xl border-2 border-dashed text-center transition-colors ${
-          isDragging ? 'border-[var(--color-primary)] bg-[var(--accent-glow-subtle)]' : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)]'
+        className={`p-5 rounded-3xl border-2 border-dashed flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left transition-colors ${
+          isDragging ? 'border-[var(--color-primary)] bg-[var(--color-primary-tint)]' : 'border-[var(--bg-highest)] bg-[var(--bg-lowest)]'
         }`}
       >
-        <FileAudio className="w-8 h-8 mx-auto text-[var(--color-primary)] opacity-80 mb-2" />
-        <h3 className="text-xs font-semibold text-[var(--text-primary)]">Drag & drop your audio files here</h3>
-        <p className="text-[11px] text-[var(--text-muted)] mt-0.5">MP3, WAV, M4A, FLAC supported</p>
+        <span className="w-12 h-12 shrink-0 rounded-2xl bg-[var(--bg-highest)] text-[var(--accent-secondary)] flex items-center justify-center">
+          <FileAudio className="w-5 h-5" />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-semibold text-[var(--text-primary)]">Add songs from this device</span>
+          <span className="block text-xs text-[var(--text-secondary)]">Drop files here or pick them. MP3, FLAC, WAV and M4A play without internet.</span>
+        </span>
         <input
           ref={fileInputRef}
           type="file"
@@ -95,31 +101,25 @@ export function LocalVaultSection() {
           onChange={(e) => e.target.files && void handleProcessFiles(e.target.files)}
           className="hidden"
         />
-        <PressScale>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="mt-3 px-4 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add audio files</span>
-          </button>
-        </PressScale>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          className="shrink-0 min-h-[44px] px-5 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] text-sm font-semibold inline-flex items-center gap-2 shadow-[var(--shadow-amber)] hover:brightness-110 active:scale-95 transition cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          Add audio files
+        </button>
       </div>
 
-      {/* Vault Files List */}
-      <div className="space-y-1">
+      <div className="space-y-2">
         {items.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-center text-xs text-[var(--text-muted)] italic">
-            No files in your vault. Add files above for instant offline playback!
-          </div>
+          <p className="p-6 rounded-3xl bg-[var(--bg-low)] text-center text-sm text-[var(--text-secondary)]">No files yet. Added files show up here.</p>
         ) : (
-          items.map((meta, idx) => (
-            <VaultTrackRow
+          items.map((meta) => (
+            <LocalFileRow
               key={meta.id}
               meta={meta}
-              track={vaultMetaToTrack(meta)}
-              index={idx}
+              isActive={`local:${meta.id}` === currentId}
               onPlay={() => void playTrack(vaultMetaToTrack(meta))}
               onAddToQueue={() => addToQueue(vaultMetaToTrack(meta))}
               onAddToPlaylist={() => setPlaylistTrack(vaultMetaToTrack(meta))}
@@ -130,6 +130,6 @@ export function LocalVaultSection() {
       </div>
 
       <AddToPlaylistModal open={!!playlistTrack} track={playlistTrack} onClose={() => setPlaylistTrack(null)} />
-    </div>
+    </section>
   )
 }

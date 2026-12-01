@@ -30,7 +30,7 @@ export function parseHash(hash: string): ParsedRoute {
   const query = params.get('q') || ''
   const tabParam = params.get('tab') as LibraryTab | null
   const libraryTab =
-    tabParam && ['playlists', 'liked', 'local', 'history'].includes(tabParam)
+    tabParam && ['all', 'playlists', 'liked', 'local', 'history'].includes(tabParam)
       ? tabParam
       : undefined
   const focus = params.get('focus') || undefined

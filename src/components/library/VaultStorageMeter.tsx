@@ -1,17 +1,7 @@
 import { useState, useEffect } from 'react'
-import { HardDrive, ShieldCheck, PressScale } from '../ui'
-import {
-  getStorageUsage,
-  getVaultTotalSize,
-  requestPersistentStorage,
-} from '../../services/vault/vaultDb'
-
-function formatBytes(bytes: number): string {
-  if (bytes <= 0) return '0 MB'
-  const mb = bytes / (1024 * 1024)
-  if (mb < 1024) return `${mb.toFixed(1)} MB`
-  return `${(mb / 1024).toFixed(2)} GB`
-}
+import { HardDrive, ShieldCheck } from '../ui'
+import { getStorageUsage, getVaultTotalSize, requestPersistentStorage } from '../../services/vault/vaultDb'
+import { formatBytes } from '../../utils/librarySummary'
 
 interface VaultStorageMeterProps {
   refreshTrigger: number
@@ -47,46 +37,39 @@ export function VaultStorageMeter({ refreshTrigger }: VaultStorageMeterProps) {
   }
 
   return (
-    <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-2.5">
-      <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2 text-[var(--text-primary)] font-semibold">
-          <HardDrive className="w-4 h-4 text-[var(--color-primary)]" />
-          <span>Device Vault Storage</span>
+    <div className="p-4 md:p-5 rounded-3xl bg-[var(--bg-low)] space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-10 h-10 shrink-0 rounded-xl bg-[var(--bg-highest)] text-[var(--color-primary)] flex items-center justify-center">
+            <HardDrive className="w-5 h-5" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-[var(--text-primary)]">Storage on this device</span>
+            <span className="block text-xs text-[var(--text-secondary)] tabular-nums truncate">Your files: {formatBytes(vaultBytes)}</span>
+          </span>
         </div>
-        <div className="flex items-center gap-2">
-          {usageInfo.isPersisted ? (
-            <span className="flex items-center gap-1 text-[11px] text-[var(--success)] font-medium">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Persisted</span>
-            </span>
-          ) : (
-            <PressScale>
-              <button
-                type="button"
-                onClick={handleRequestPersist}
-                className="text-[11px] px-2 py-0.5 rounded-lg bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-                title="Prevent browser from evicting your saved music when low on disk space"
-              >
-                Persist storage
-              </button>
-            </PressScale>
-          )}
-        </div>
+        {usageInfo.isPersisted ? (
+          <span className="shrink-0 flex items-center gap-1 text-xs font-medium text-[var(--success)]">
+            <ShieldCheck className="w-4 h-4" />
+            Protected
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={handleRequestPersist}
+            className="shrink-0 min-h-[40px] px-3.5 rounded-full bg-[var(--bg-surface)] text-xs font-semibold text-[var(--color-primary-soft)] hover:bg-[var(--bg-elevated)] cursor-pointer transition-colors"
+            title="Ask the browser not to clear your saved music when the device is low on space"
+          >
+            Protect files
+          </button>
+        )}
       </div>
-
-      <div className="space-y-1">
-        <div className="w-full h-2 rounded-full bg-[var(--bg-base)] overflow-hidden border border-[var(--border-subtle)]">
-          <div
-            className="h-full bg-[var(--color-primary)] transition-all duration-300"
-            style={{ width: `${Math.max(2, usageInfo.percent)}%` }}
-          />
-        </div>
-        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-          <span>Vault files: <strong>{formatBytes(vaultBytes)}</strong></span>
-          <span>Used {formatBytes(usageInfo.usage)} of {formatBytes(usageInfo.quota)}</span>
-        </div>
+      <div className="w-full h-2 rounded-full bg-[var(--bg-highest)] overflow-hidden" role="presentation">
+        <div className="h-full rounded-full bg-[var(--color-primary)] transition-all duration-300" style={{ width: `${Math.max(2, usageInfo.percent)}%` }} />
       </div>
+      <p className="text-xs text-[var(--text-muted)] tabular-nums">
+        This browser uses {formatBytes(usageInfo.usage)} of {formatBytes(usageInfo.quota)}
+      </p>
     </div>
   )
 }
-
