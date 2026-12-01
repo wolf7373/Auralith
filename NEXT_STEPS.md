@@ -17,7 +17,9 @@ Naya session pehle `CLAUDE.md` (rules) aur `PROJECT_CONTEXT.md` (history, §13 =
   - HO GAYA: Lyrics v2 look: dock, phone sheet, focus view (`1604688`)
   - HO GAYA: Saare components se Tailwind rang hata ke CSS vars, plus guard test `themeTokens.test.ts` (`957212e`)
   - HO GAYA: gsap main bundle se bahar (lazy `src/motion/stageMotion.ts`), main 518 → 446 kB (gzip 165 → 136 kB)
-  - BAAKI: Spotify import page ka poora v2, onboarding/khaali screens, Devanagari display font, kamzor phone ke liye halka stage, independent review, phir user approval
+  - HO GAYA: Halka stage: 4 GB ya kam RAM wale phone par kam specks (240) aur pixel ratio 1; frames dheeme hon to stage khud pixel ratio ghatata hai (`src/stage/frameBudget.ts`)
+  - BAAKI: Spotify import page ka poora v2, onboarding/khaali screens, Devanagari display font, independent review, phir user approval
+  - Naye agent ke liye prompt: `HANDOFF_PROMPT.md`
 
 ---
 

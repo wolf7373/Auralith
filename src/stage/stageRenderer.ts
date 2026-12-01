@@ -3,6 +3,7 @@ import { auraFragment, compositeFragment, fullscreenVertex } from './auraShader'
 import { createSpecks } from './specks'
 import { createMonolith } from './monolith'
 import { pokeStage, stage } from './stageState'
+import { createFrameBudget, isLiteDevice } from './frameBudget'
 
 const FRAME_MS = 1000 / 30
 const SLEEP_AFTER_MS = 10_000
@@ -16,8 +17,10 @@ export interface StageOptions {
 
 /** Starts the one WebGL canvas behind the app. Returns a stop function that frees everything. */
 export function startStage(host: HTMLElement, { tier, onLost }: StageOptions): () => void {
+  const lite = tier === 'medium' && isLiteDevice()
   const renderer = new WebGLRenderer({ antialias: tier === 'high', alpha: false, powerPreference: 'low-power' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, tier === 'high' ? 1.5 : 1.25))
+  const budget = createFrameBudget(Math.min(window.devicePixelRatio || 1, tier === 'high' ? 1.5 : lite ? 1 : 1.25))
+  renderer.setPixelRatio(budget.ratio)
   renderer.autoClear = false
   host.appendChild(renderer.domElement)
   renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
@@ -46,7 +49,7 @@ export function startStage(host: HTMLElement, { tier, onLost }: StageOptions): (
   const bg = new Mesh(quad, compositeMat)
   bg.frustumCulled = false
   bg.renderOrder = 0
-  const specks = createSpecks(tier === 'high' ? 700 : 360)
+  const specks = createSpecks(tier === 'high' ? 700 : lite ? 240 : 360)
   const monolith = createMonolith(auraRT.texture)
   const scene = new Scene().add(bg, specks.points, monolith.group)
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 50)
@@ -88,6 +91,11 @@ export function startStage(host: HTMLElement, { tier, onLost }: StageOptions): (
     raf = requestAnimationFrame(frame)
     if (now - last < FRAME_MS) return
     last = now
+    const lower = budget.tick(now) // the phone can't keep up: draw fewer pixels
+    if (lower) {
+      renderer.setPixelRatio(lower)
+      resize()
+    }
     const t = (now - start) / 1000
     pointer.x += (stage.pointer.x - pointer.x) * 0.06
     pointer.y += (stage.pointer.y - pointer.y) * 0.06
