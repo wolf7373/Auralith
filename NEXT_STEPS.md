@@ -10,6 +10,14 @@ Naya session pehle `CLAUDE.md` (rules) aur `PROJECT_CONTEXT.md` (history, §13 =
 - `main`: live app (`auralith-snowy.vercel.app`).
 - `recommendations`: Radio, weekly mix, mood chips on Home (`src/services/reco/*`). WIP, approve nahi hua.
 - `redesign`: UI v2 "Aura Monolith". Foundation, Now Playing, Home, Search, Library ban chuke hain, review fixes bhi. WIP, approve nahi hua.
+- **Pass 2 progress (2026-12-01, har step ki detail `PROJECT_CONTEXT.md` §13 mein):**
+  - HO GAYA: Playlist page v2 + search typing par specks ka pull (`d1e102b`)
+  - HO GAYA: Settings v2 (`d37de5a`)
+  - HO GAYA: Desktop sidebar, right panel (dock) aur Queue v2 (`2f74d44`)
+  - HO GAYA: Lyrics v2 look: dock, phone sheet, focus view (`1604688`)
+  - HO GAYA: Saare components se Tailwind rang hata ke CSS vars, plus guard test `themeTokens.test.ts` (`957212e`)
+  - CHAL RAHA HAI: gsap ko main bundle se nikaalna (lazy `src/motion/stageMotion.ts`)
+  - BAAKI: Spotify import page ka poora v2, onboarding/khaali screens, Devanagari display font, kamzor phone ke liye halka stage, independent review, phir user approval
 
 ---
 
@@ -31,7 +39,7 @@ Abhi sirf 5 screens nayi hain. Baaki purane style mein hain:
 - Recommendations ke tiles ko aura glow do: mix ke pehle gaane ka cover → `fast-average-color` → tile ke border/glow mein.
 
 ### 2.3 UI v2 ki chhoti cheezein (code)
-- `pulse()` (`src/motion/director.ts:77`) kahin use nahi hota. Like button ya track change par "dhadkan" ke liye lagao, warna hata do.
+- ~~`pulse()` unused~~: HO GAYA, search typing par chalta hai (`d1e102b`).
 - Main bundle 500 kB se upar hai. **Kaise:** `director.ts` ko `import()` se lazy load karo (stage ki tarah, first paint ke baad). gsap uske saath alag chunk mein chala jaayega.
 - `ogl` package ab kahin use nahi hota (`src` mein koi import nahi). Hatana ho to pehle poochna, phir `npm uninstall ogl`.
 - Hindi titles abhi Poppins Bold mein dikhte hain (Unbounded mein Devanagari nahi). Ek Devanagari display font Google Fonts CSS se, `font-family` fallback list mein Unbounded ke baad. Koi npm package nahi.
