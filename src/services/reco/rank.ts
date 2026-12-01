@@ -6,7 +6,7 @@
  * No neural network: one person's plays are far too few to train one.
  */
 import type { Track } from '../../types'
-import { artistKey, isLabelChannel, titleKey, titleTokens, trackIdForms } from './artistKey'
+import { artistKey, isLabelChannel, titleKeys, titleTokens, trackIdForms } from './artistKey'
 import type { ArtistStats } from './listenSignals'
 import { daypartBias, type Daypart } from './daypart'
 
@@ -28,6 +28,10 @@ export interface RankContext {
   recentArtistKeys: string[]
   stats: Map<string, ArtistStats>
   likedArtistCounts: Map<string, number>
+  /** artistKey()s of singers this user knows (queue, history, stats, likes): "<singer> - <song>" re-uploads. */
+  knownArtistKeys?: ReadonlySet<string>
+  /** The songs behind excludeTitleKeys, keyed again with the singers a new batch adds (its channels). */
+  knownSongs?: ReadonlyArray<{ title: string; artist: string }>
   daypart: Daypart
 }
 
@@ -50,9 +54,12 @@ export function streakKeyOf(artist: string): string {
 }
 
 export function filterCandidates(candidates: Candidate[], ctx: RankContext): Candidate[] {
-  // Singers this user plays and the channels in this batch: in "<singer> - <song>" re-uploads that side is not the song.
-  const knownArtists = new Set([...ctx.stats.keys(), ...ctx.likedArtistCounts.keys(), ...candidates.map((c) => streakKeyOf(c.track.artist))])
+  // Singers this user knows and the channels in this batch: in "<singer> - <song>" re-uploads that side is not the song.
+  const knownArtists = new Set([...(ctx.knownArtistKeys ?? []), ...ctx.stats.keys(), ...ctx.likedArtistCounts.keys(),
+    ...candidates.map((c) => streakKeyOf(c.track.artist))])
   knownArtists.delete('')
+  const excluded = new Set(ctx.excludeTitleKeys)
+  for (const s of ctx.knownSongs ?? []) titleKeys(s.title, s.artist, knownArtists).forEach((k) => excluded.add(k))
   const seenIds = new Set<string>()
   const seenTitles = new Set<string>()
   const out: Candidate[] = []
@@ -63,10 +70,10 @@ export function filterCandidates(candidates: Candidate[], ctx: RankContext): Can
     if (COMPILATION.test(track.title) || NOT_A_SONG.test(track.title)) continue
     // No length from YouTube usually means a live stream; songs from history may just lack it.
     if (track.duration <= 0 ? c.source !== 'history' : track.duration < MIN_SECONDS || track.duration > MAX_SECONDS) continue
-    const tKey = titleKey(track.title, track.artist, knownArtists)
-    if (tKey && (ctx.excludeTitleKeys.has(tKey) || seenTitles.has(tKey))) continue
+    const tKeys = titleKeys(track.title, track.artist, knownArtists)
+    if (tKeys.some((k) => excluded.has(k) || seenTitles.has(k))) continue
     ids.forEach((id) => seenIds.add(id))
-    if (tKey) seenTitles.add(tKey)
+    tKeys.forEach((k) => seenTitles.add(k))
     out.push(c)
   }
   return out

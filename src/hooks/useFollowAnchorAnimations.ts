@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 const ANCHOR_IDS = ['video-nowplaying-anchor', 'video-dock-anchor'] as const
 const FOLLOW_MS = 1000
 const START_EVENTS = ['animationstart', 'transitionrun'] as const
+const END_EVENTS = ['animationend', 'transitionend'] as const
 
 /**
  * The mobile now-playing drawer slides up with a CSS animation: the video anchor moves without a DOM mutation,
@@ -12,7 +13,8 @@ const START_EVENTS = ['animationstart', 'transitionrun'] as const
  * this sends a non-bubbling "scroll" event every frame: useRepositionVideo's capture-phase scroll listener
  * re-reads the anchor's rect, and bubble-phase window scroll listeners (search paging) do not see it.
  * Only animations on an element that holds an anchor count: with no anchor on the page (BUG-036) a hover
- * transition anywhere used to start the loop.
+ * transition anywhere used to start the loop. An anchor that mounts after its panel started moving (Video switched
+ * on mid-slide) gets one re-read when that animation ends.
  */
 export function useFollowAnchorAnimations(active: boolean): void {
   useEffect(() => {
@@ -23,20 +25,25 @@ export function useFollowAnchorAnimations(active: boolean): void {
       document.documentElement.dispatchEvent(new Event('scroll'))
       raf = performance.now() < until ? requestAnimationFrame(tick) : 0
     }
-    const onStart = (e: Event) => {
-      const target = e.target
-      if (!(target instanceof Node)) return
-      const movesAnchor = ANCHOR_IDS.some((id) => {
+    const movesAnchor = (target: EventTarget | null) =>
+      target instanceof Node &&
+      ANCHOR_IDS.some((id) => {
         const anchor = document.getElementById(id)
         return anchor !== null && target.contains(anchor)
       })
-      if (!movesAnchor) return
+    const onStart = (e: Event) => {
+      if (!movesAnchor(e.target)) return
       until = performance.now() + FOLLOW_MS
       if (!raf) raf = requestAnimationFrame(tick)
     }
+    const onEnd = (e: Event) => {
+      if (!raf && movesAnchor(e.target)) document.documentElement.dispatchEvent(new Event('scroll'))
+    }
     START_EVENTS.forEach((type) => document.addEventListener(type, onStart, true))
+    END_EVENTS.forEach((type) => document.addEventListener(type, onEnd, true))
     return () => {
       START_EVENTS.forEach((type) => document.removeEventListener(type, onStart, true))
+      END_EVENTS.forEach((type) => document.removeEventListener(type, onEnd, true))
       cancelAnimationFrame(raf)
     }
   }, [active])

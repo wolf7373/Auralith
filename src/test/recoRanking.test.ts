@@ -121,6 +121,10 @@ describe('artist and title keys', () => {
     expect(titleKey(reupload, 'Top Songs', new Set(['ed sheeran']))).toBe(official)
     // Both sides known (a duet title): kept whole.
     expect(titleKey('Pritam - Arijit Singh', 'Lyrics Hub', new Set(['pritam', 'arijit singh']))).toBe('pritam arijit singh')
+    // A generic other side is not the song name.
+    const known = new Set(['arijit singh', 'atif aslam'])
+    expect(titleKey('Arijit Singh - Unplugged', 'Mix Hub', known)).not.toBe(titleKey('Atif Aslam - Unplugged', 'Mix Hub', known))
+    expect(titleKey('Badshah - Interview', 'Badshah')).toBe('badshah interview')
   })
 
   it('knows every id one upload goes by (video ids, yt- ids, quick-play ids)', () => {
@@ -168,6 +172,25 @@ describe('filter (stage 2)', () => {
       ctx()
     )
     expect(kept.map((c) => c.track.youtubeVideoId)).toEqual([vid(1), vid(3)])
+  })
+
+  it('a re-upload heard earlier stays out even when this batch knows the singer and the history did not', () => {
+    useLibraryStore.setState({
+      history: [{ track: snap(t(1, 'LyricsHub', 'Ed Sheeran - Supermarket Flowers | Lyrics')), playedAt: Date.now() }],
+      likedTracks: [],
+    })
+    const c = buildRankContext(null, { count: 5, ignoreRecentArtists: true })
+    const kept = filterCandidates(
+      [
+        cand(t(2, 'Ed Sheeran', 'Supermarket Flowers [Official Audio]')),
+        cand(t(3, '7clouds', 'Ed Sheeran - Supermarket Flowers (Lyrics)')),
+        cand(t(4, 'Ed Sheeran', 'Perfect')),
+      ],
+      c
+    )
+    // The official upload is the same song too (its key meets the heard re-upload's "known singer" key).
+    expect(kept.map((x) => x.track.youtubeVideoId)).toEqual([vid(4)])
+    useLibraryStore.setState({ history: [], likedTracks: [] })
   })
 
   it('keeps songs whose names only look like compilations; drops lessons and mixes', () => {

@@ -33,6 +33,7 @@ function load(id: MoodId): Promise<Track[]> {
 /** Tests: forget built mixes. */
 export function clearMoodMixCache(): void {
   cache.clear()
+  building.clear()
 }
 
 const IDLE: MoodState = { mood: null, status: 'idle', tracks: [] }

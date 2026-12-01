@@ -114,6 +114,7 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 - **Kaise Repeat Kare:** desktop par gaana chalao, `addEventListener('scroll', e => console.log(e.target), true)`, koi bhi button hover karo: `HTML` target wale events aate hain.
 - **Fix (2026-12-01):** loop sirf tab chalta hai jab animate hone wala element `#video-nowplaying-anchor` ya `#video-dock-anchor` ko contain kare (desktop dock bhi follow hota hai). Protected `useRepositionVideo.ts` nahi badla.
 - **Evidence:** unit tests (`followAnchorAnimations.test.tsx`: koi anchor nahi → hover par 0 scroll; dock anchor → ~1 s follow phir band; purana drawer slide-up test PASS). CDP preview (`scratch/moods_bug036_checks.mjs`, `tmp/moods/`): desktop 6 hovers, 14 animation/transition starts, **0** synthetic scrolls; mobile 390x844 drawer: teeno animationstart par anchor pehle se DOM mein tha (1 ne use hold kiya), anchor 1053 → 276px, video ek frame peeche follow karta hai (useRepositionVideo agle rAF par likhta hai), final gap 0px.
+- **Review fix (same day):** agar anchor slide shuru hone ke baad mount ho (slide ke beech Video on), to slide khatam hone par ek re-read (`animationend`/`transitionend`); unit test pehle fail, fix ke saath pass.
 - **UNVERIFIED:** real phone par drawer khulte waqt video box (user check).
 
 ---

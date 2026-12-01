@@ -6,7 +6,7 @@ import type { HistoryItem, TrackSnapshot } from '../../stores/libraryTypes'
 import { snapshotToTrack } from '../../stores/libraryTypes'
 import { useLibraryStore } from '../../stores/libraryStore'
 import { useQueueStore } from '../../stores/queueStore'
-import { artistKey, isLabelChannel, titleKey, trackIdForms } from './artistKey'
+import { artistKey, isLabelChannel, titleKeys, trackIdForms } from './artistKey'
 import { artistStats, loadListenEvents, rejectedTrackIds } from './listenSignals'
 import { getDaypart } from './daypart'
 import { gatherCandidates } from './candidates'
@@ -53,9 +53,6 @@ export function buildRankContext(seed: Track | null, opts: RadioOptions): RankCo
   rejectedTrackIds(events).forEach((id) => excludeIds.add(id))
   for (const id of opts.extraExcludeIds ?? []) excludeIds.add(id)
 
-  const knownArtists = new Set(known.map((t) => streakKeyOf(t.artist)).filter(Boolean))
-  const excludeTitleKeys = new Set(known.map((t) => titleKey(t.title, t.artist, knownArtists)).filter(Boolean))
-
   const recentArtistKeys = opts.ignoreRecentArtists
     ? []
     : songsBefore(seed, history, queue, currentIndex).map((t) => streakKeyOf(t.artist))
@@ -67,13 +64,14 @@ export function buildRankContext(seed: Track | null, opts: RadioOptions): RankCo
     likedArtistCounts.set(key, (likedArtistCounts.get(key) ?? 0) + 1)
   }
 
+  const stats = artistStats(events)
+  const knownArtistKeys = new Set([...known.map((t) => streakKeyOf(t.artist)), ...stats.keys(), ...likedArtistCounts.keys()])
+  knownArtistKeys.delete('')
+  const excludeTitleKeys = new Set(known.flatMap((t) => titleKeys(t.title, t.artist, knownArtistKeys)))
+
+  const knownSongs = known.map((t) => ({ title: t.title, artist: t.artist }))
   return {
-    excludeIds,
-    excludeTitleKeys,
-    recentArtistKeys,
-    stats: artistStats(events),
-    likedArtistCounts,
-    daypart: getDaypart(now),
+    excludeIds, excludeTitleKeys, recentArtistKeys, stats, likedArtistCounts, knownArtistKeys, knownSongs, daypart: getDaypart(now),
   }
 }
 

@@ -6,7 +6,7 @@ import type { Track } from '../../types'
 import type { HistoryItem, TrackSnapshot } from '../../stores/libraryTypes'
 import { snapshotToTrack, toTrackSnapshot } from '../../stores/libraryTypes'
 import { useLibraryStore } from '../../stores/libraryStore'
-import { artistKey, isLabelChannel, titleKey, trackIdForms } from './artistKey'
+import { artistKey, isLabelChannel, titleKeys, trackIdForms } from './artistKey'
 import { artistStats, loadListenEvents, type ListenEvent } from './listenSignals'
 
 export const WEEKLY_MIX_STORAGE_KEY = 'again-gain-weekly-mix-v1'
@@ -92,12 +92,12 @@ export function interleaveMix(lists: Track[][], size = MIX_SIZE): Track[] {
       if (!t || out.length >= size) continue
       const forms = trackIdForms(t)
       if (forms.some((id) => ids.has(id))) continue
-      const tKey = titleKey(t.title, t.artist, knownArtists)
-      if (tKey && titles.has(tKey)) continue
+      const tKeys = titleKeys(t.title, t.artist, knownArtists)
+      if (tKeys.some((k) => titles.has(k))) continue
       const aKey = isLabelChannel(t.artist) ? '' : artistKey(t.artist)
       if (aKey && (perArtist.get(aKey) ?? 0) >= MAX_PER_ARTIST) continue
       forms.forEach((id) => ids.add(id))
-      if (tKey) titles.add(tKey)
+      tKeys.forEach((k) => titles.add(k))
       if (aKey) perArtist.set(aKey, (perArtist.get(aKey) ?? 0) + 1)
       out.push(t)
     }

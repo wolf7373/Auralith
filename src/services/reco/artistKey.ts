@@ -28,6 +28,9 @@ export function isLabelChannel(rawArtist?: string | null): boolean {
   return LABEL_CHANNELS.some((label) => raw === label || raw.startsWith(`${label} `))
 }
 
+/** Never the song on its own: "Arijit Singh - Unplugged" and "Atif Aslam - Unplugged" are different songs. */
+const GENERIC_SIDE = /^(live|unplugged|tribute|medley|interview|cover|mashup|remix|jukebox|reaction|karaoke|instrumental|acoustic)$/
+
 /**
  * Same song, different upload: "Kesariya (Official Video) | Brahmastra" and "Kesariya - Lyrical | …" share a key.
  * `knownArtists` (artistKey values): a re-upload by another channel ("Ed Sheeran - Supermarket Flowers" on a lyrics
@@ -50,12 +53,22 @@ export function titleKey(title?: string | null, artist?: string | null, knownArt
   if (parts.length === 2) {
     const [left, right] = [artistKey(parts[0]), artistKey(parts[1])]
     const named = (k: string) => k !== '' && (k === aKey || knownArtists?.has(k) === true)
-    if (aKey && left === aKey) main = parts[1]!
-    else if (aKey && right === aKey) main = parts[0]!
-    else if (named(left) && !named(right)) main = parts[1]!
-    else if (named(right) && !named(left)) main = parts[0]!
+    const song = (side: string) => (GENERIC_SIDE.test(clean(side)) ? main : side)
+    if (aKey && left === aKey) main = song(parts[1]!)
+    else if (aKey && right === aKey) main = song(parts[0]!)
+    else if (named(left) && !named(right)) main = song(parts[1]!)
+    else if (named(right) && !named(left)) main = song(parts[0]!)
   }
   return clean(main) || clean(lower)
+}
+
+/**
+ * The keys to compare for "same song": with and without `knownArtists`. Two lists keyed with different known
+ * artists (the queue's vs. a new batch's) still meet on one of them.
+ */
+export function titleKeys(title: string | null | undefined, artist: string | null | undefined, knownArtists: ReadonlySet<string>): string[] {
+  const keys = [titleKey(title, artist), titleKey(title, artist, knownArtists)]
+  return keys.filter((k, i) => k !== '' && keys.indexOf(k) === i)
 }
 
 /**

@@ -89,5 +89,29 @@ describe('video follows the drawer slide-up (round 8, 390x844)', () => {
       expect(settled).toBeGreaterThan(after)
       expect(seen.mock.calls.length).toBe(settled) // stops after a second
     })
+
+    it('an anchor that mounts after the slide started is re-read when the slide ends', async () => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+      const container = document.createElement('div')
+      container.id = 'yt-player-container'
+      const drawer = document.createElement('div')
+      document.body.append(container, drawer)
+      renderHook(() => {
+        useRepositionVideo(undefined, true)
+        useFollowAnchorAnimations(true)
+      })
+      drawer.dispatchEvent(new Event('animationstart', { bubbles: true })) // no anchor yet: nothing to follow
+      const anchor = document.createElement('div')
+      anchor.id = 'video-nowplaying-anchor'
+      let top = 700 // Video switched on mid-slide
+      vi.spyOn(anchor, 'getBoundingClientRect').mockImplementation(() => rectAt(top))
+      drawer.appendChild(anchor)
+      await vi.advanceTimersByTimeAsync(32)
+      expect(container.style.top).toBe('700px')
+      top = 360 // the slide finished
+      drawer.dispatchEvent(new Event('animationend', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(32)
+      expect(container.style.top).toBe('360px')
+    })
   })
 })
