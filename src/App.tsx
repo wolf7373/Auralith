@@ -9,7 +9,7 @@ import { MobileHeader } from './components/navigation/MobileHeader'
 import { OfflineBanner } from './components/layout/OfflineBanner'
 import { AppLifecycle } from './components/layout/AppLifecycle'
 import { PlaybackErrorBanner } from './components/player/PlaybackErrorBanner'
-import { AmbientBackground } from './components/layout/AmbientBackground'
+import { AuraStage } from './stage/AuraStage'
 import { MainContentView } from './components/views/MainContentView'
 import { VideoPositionController } from './components/player/VideoPositionController'
 import { useMobileVideoPreference } from './hooks/useMobileVideoPreference'
@@ -36,14 +36,14 @@ export function App() {
 
   return (
     <AppConfigProvider>
-      <div className="flex flex-col h-dvh w-screen overflow-hidden bg-[var(--bg-base)] text-[var(--text-primary)] font-sans antialiased relative">
+      <div className="flex flex-col h-dvh w-screen overflow-hidden bg-transparent text-[var(--text-primary)] font-sans antialiased relative">
         <OfflineBanner />
         <PlaybackErrorBanner />
         <VideoPositionController isVideoMode={isVideoMode} />
-        <AmbientBackground />
+        <AuraStage />
         <MobileHeader />
 
-        <div className="flex flex-1 min-h-0 overflow-hidden">
+        <div className="np-hide flex flex-1 min-h-0 overflow-hidden">
           <div className="hidden md:flex flex-shrink-0 min-h-0"><Sidebar /></div>
           <main className="flex-1 min-h-0 overflow-y-auto bg-transparent relative focus:outline-none" tabIndex={-1} aria-label="Main View">
             <MainContentView isVideoMode={isVideoMode} onToggleVideoMode={toggleVideoMode} />
@@ -56,7 +56,7 @@ export function App() {
         </div>
 
         {currentTrack && !isNowPlayingRoute && (
-          <div className="flex-shrink-0 transition-all duration-300 ease-out transform translate-y-0 opacity-100">
+          <div className="np-hide flex-shrink-0">
             <PlayerBar isVideoMode={isVideoMode} onToggleVideoMode={toggleVideoMode} onOpenNowPlaying={handleOpenNowPlaying} />
             <MiniPlayer onOpenNowPlaying={handleOpenNowPlaying} isDrawerOpen={isDrawerOpen} />
           </div>

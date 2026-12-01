@@ -7,7 +7,10 @@ export type PerformanceTier = 'low' | 'medium' | 'high'
 const getDefaultPerformanceTier = (): PerformanceTier => {
   if (typeof window === 'undefined') return 'high'
   const isMobile = window.matchMedia('(max-width: 768px)').matches
-  const tier: PerformanceTier = isMobile ? 'low' : 'high'
+  // Phones get 'medium' (the 3D stage runs lighter). Only weak devices (<= 2 GB RAM or < 4 cores) get 'low' (no WebGL).
+  const nav = navigator as Navigator & { deviceMemory?: number }
+  const isWeak = (nav.deviceMemory ?? 8) <= 2 || (nav.hardwareConcurrency ?? 8) < 4
+  const tier: PerformanceTier = isWeak ? 'low' : isMobile ? 'medium' : 'high'
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.tier = tier
   }

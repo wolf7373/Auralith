@@ -5,7 +5,7 @@ import { APP_NAME } from '../../config/app'
 export function MobileHeader() {
   return (
     <header
-      className="md:hidden h-14 max-h-[56px] bg-[var(--bg-base)]/80 backdrop-blur-xl px-5 flex items-center justify-between z-30 select-none flex-shrink-0 pt-[env(safe-area-inset-top,0px)]"
+      className="np-hide md:hidden h-14 max-h-[56px] bg-[var(--bg-base)]/80 backdrop-blur-xl px-5 flex items-center justify-between z-30 select-none flex-shrink-0 pt-[env(safe-area-inset-top,0px)]"
       aria-label="Mobile App Header"
     >
       <div className="flex items-center gap-2.5 min-w-0">

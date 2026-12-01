@@ -299,3 +299,53 @@ Also give line counts for the components you touched, and confirm 0 leftover tes
 | "approved" | The user's own manual check passed; only then tag |
 | "continue Phase N" | Work on your own until you need the phone, an install or an approval |
 | "laptop wala kaam" | Everything Claude can do without the phone |
+
+---
+
+## 13. UI v2 "Aura Monolith" (branch `redesign`, started 2026-12-01)
+
+**Why:** the user rejected the v1 redesign. Their words: "ui acha ni lga ... alag alag libraries use kriyo ek nhi". They want a completely new direction: 3D, motion graphics, the best library for each job, nothing sloppy.
+
+**Spec:** `tmp/redesign-v2/ui-prompt.md` in the main folder (gitignored). The user checked an outside review of it, and its fixes are folded in below.
+
+**Where the work happens:**
+- Worktree `C:\Users\visha\Documents\Auralith\.claude\worktrees\redesign` on branch `redesign`.
+- The main folder stays on `recommendations` for the other session. Never switch its branch.
+- `.claude/worktrees/` is hidden through `.git/info/exclude`.
+
+**Decisions (user, 2026-12-01):**
+- Add `gsap` 3.15.1 as the motion controller. The user asked "gsap with motion controller", then "start kar de banana". The license is Standard "no charge", and the SplitText, Flip, Draggable and Inertia plugins are included.
+- No `@gsap/react`. A small `gsap.context()` hook does the same job.
+- Animated background on every screen: the user's words are "background main bhi kuch".
+
+**Architecture:**
+
+| Area | Plan |
+|---|---|
+| Canvas | **One** three.js canvas behind the whole app (the "stage"): aura fluid + 3 depth layers of light specks + the glass monolith on Now Playing. No second WebGL canvas. `ogl` is no longer needed for the background. |
+| First paint | A CSS gradient made from `--aura-*`. three.js loads lazily after idle, then the canvas fades in. |
+| When the canvas stops | Tab hidden, 10 s on pause, or reduce-motion on. Low tier or failed WebGL gets the CSS gradient only. Cap: 30 fps, pixel ratio up to 1.5. |
+| Glass | A custom shader: fresnel, refraction of the cover, and the aura function evaluated in the same shader. No `MeshPhysicalMaterial` transmission, which costs an extra render pass on phones. |
+| Aura colours | fast-average-color on 3 regions of the cover, made vivid (HSL lightness 58-72%). They go to `--aura-1/2/3`, which are `@property` registered so the CSS fades over 600 ms, and to the stage state, which GSAP tweens. |
+| Motion director | `src/motion/director.ts`, GSAP timelines. It runs track change, screen mood, and play/pause "breath". Every new track change kills the previous timeline first (rapid Next). Framer Motion keeps gestures and layout. Rule: one element, one library. |
+| No re-renders | Shader values live in a plain mutable object read by the render loop. They are not React state. |
+| No audio reaction | Nothing in the visuals reads audio. They react to app state only (track, play/pause, progress, screen, typing). This protects lock-screen playback. |
+| Video mode | The monolith turns edge-on and fades out. The flat video frame (`#video-nowplaying-anchor`) takes its place. `useRepositionVideo` is not touched. |
+| Library | The 3D gallery is CSS 3D DOM (tappable, keyboard), top 8 playlists + an "All playlists" list. The Stack shows the top 5 + "See all". |
+| Fonts | Unbounded (titles, Latin only) + Poppins (UI and Devanagari). Hindi titles fall back to Poppins Bold. Titles: 2 lines max, size shrinks with length. |
+| Thumbnail CORS | `i.ytimg.com` sends `Access-Control-Allow-Origin: *` even without an Origin header (curl 2026-12-01), so the cache trap from the review does not apply. The colour and texture loader still falls back to the default aura on any error. |
+| Contrast | Glass panels keep a dense dark scrim, so secondary text stays at least 4.5:1 over a bright aura. |
+| Gyroscope | Phone-tilt parallax is optional. Pointer parallax is the main one. |
+
+**Order:**
+1. Foundation (tokens, fonts, aura colours, stage, director).
+2. Now Playing.
+3. Home.
+4. Search.
+5. Library.
+
+After each one: checks, before/after shots, WIP commit "(not approved)", push.
+
+### Progress log
+- 2026-12-01: worktree created and `gsap` added. Plan written (this section).
+- 2026-12-01: **Foundation done** (WIP commit). New: `src/stage/` (stageState, auraShader, specks, monolithShader, coverTexture, monolith, stageRenderer, AuraStage) and `src/motion/` (director with GSAP, useStageSync). `AmbientBackground` deleted; NowPlayingView lost its own gradient (the stage is behind every screen now). App root is transparent; header, nav, main row and player bar carry `np-hide` (they fade when the mobile Now Playing sheet opens). Phones get tier `medium` (only <= 2 GB RAM or < 4 cores get `low`). Checks: tsc 0, lint 0, tests 38 files / 404 green (new `auraStage.test.ts`: palette, rapid-Next flip, moods, CSS vars, pause breath), build OK. Bundle: main 514 kB (164 kB gzip, now has gsap); three is a lazy chunk (532 kB / 132 kB gzip) + stageRenderer 15 kB / 6 kB gzip, loaded after first paint. CDP check (`scratch/v2_stage_check.mjs`, SwiftShader): canvas starts on desktop (tier high, 1366x800) and mobile (tier medium, 487x1055), aura colour read from the cover, no console errors, draws stop ~10 s after pause (0 draw calls between 18 s and 20 s). Shots: `tmp/redesign-v2/stage-foundation/`. UNVERIFIED: real phone GPU cost/heat, lock-screen playback with the stage (the loop stops when hidden, but only the phone can prove it).
