@@ -52,10 +52,10 @@ export function SettingsLibraryBackupSection() {
   }
 
   return (
-    <div className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+    <div className="p-5 md:p-6 rounded-[28px] glass space-y-3">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-sm font-semibold text-[var(--text-primary)]">Library Backup & Restore</h3>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Library Backup & Restore</h2>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             Export or import your playlists, liked tracks, and listening history as JSON.
           </p>
@@ -63,7 +63,7 @@ export function SettingsLibraryBackupSection() {
         <ShieldCheck className="w-5 h-5 text-[var(--color-primary)] flex-shrink-0" />
       </div>
 
-      <div className="p-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] leading-relaxed">
+      <div className="p-3 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] leading-relaxed">
         <strong>Note:</strong> Audio file blobs remain stored locally in your device&apos;s IndexedDB vault and are not included in the export file.
       </div>
 
@@ -72,7 +72,7 @@ export function SettingsLibraryBackupSection() {
           <button
             type="button"
             onClick={handleExport}
-            className="px-3.5 py-2 rounded-xl bg-[var(--color-primary)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-sm hover:brightness-110"
+            className="px-3.5 py-2 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] shadow-[0_0_22px_-6px_var(--aura-1)] text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-sm hover:brightness-110"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export library (JSON)</span>
@@ -91,7 +91,7 @@ export function SettingsLibraryBackupSection() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="px-3.5 py-2 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-2 cursor-pointer hover:border-[var(--color-primary)]/40 transition-colors"
+            className="px-3.5 py-2 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-2 cursor-pointer hover:border-[var(--border-hover)] transition-colors"
           >
             <Upload className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
             <span>Import library</span>

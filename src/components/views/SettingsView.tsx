@@ -11,9 +11,9 @@ import { SettingsSyncSection } from './SettingsSyncSection'
 import { APP_NAME } from '../../config/app'
 
 const TIERS: { id: PerformanceTier; label: string; desc: string }[] = [
-  { id: 'low', label: 'Low', desc: 'Static aurora, animations disabled' },
-  { id: 'medium', label: 'Medium', desc: 'Reduced motion, no disc spin' },
-  { id: 'high', label: 'High', desc: 'Full glow & smooth 60fps motion' },
+  { id: 'low', label: 'Low', desc: 'Still aura, no 3D stage' },
+  { id: 'medium', label: 'Medium', desc: '3D stage, lighter on the battery' },
+  { id: 'high', label: 'High', desc: 'Full 3D stage, sharpest edges' },
 ]
 
 export function SettingsView() {
@@ -23,16 +23,18 @@ export function SettingsView() {
   const setQueueRemaining = useSettingsStore((s) => s.setQueueRemainingOnSearchClick)
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-6 select-none">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">Settings</h1>
-        <p className="text-xs text-[var(--text-secondary)] mt-1">Preferences &amp; System Configuration</p>
-      </div>
+    <div className="p-4 md:p-8 max-w-2xl mx-auto space-y-5 select-none">
+      <header className="pb-3">
+        <h1 className="font-display font-extrabold tracking-[-0.03em] leading-[1.02] text-[2.5rem] md:text-[3.5rem] text-[var(--text-primary)]">Settings</h1>
+        <p lang="hi" className="mt-1.5 text-sm md:text-base font-semibold text-[var(--color-primary-soft)]">
+          सेटिंग्स
+        </p>
+      </header>
 
       {/* Appearance & Performance */}
-      <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+      <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Appearance &amp; Performance</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Appearance &amp; Performance</h2>
           <p className="text-xs text-[var(--text-secondary)]">Adjust visuals according to your device capabilities</p>
         </div>
         <div className="grid grid-cols-3 gap-2 pt-1">
@@ -43,15 +45,16 @@ export function SettingsView() {
                 key={tier.id}
                 type="button"
                 onClick={() => setPerformanceTier(tier.id)}
-                className={`p-3 rounded-xl border text-left transition-colors cursor-pointer ${
+                aria-pressed={isSelected}
+                className={`p-3 rounded-2xl border text-left transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[var(--accent-glow-subtle)] border-[var(--color-primary)] text-[var(--text-primary)]'
-                    : 'bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--color-primary)]/40'
+                    ? 'bg-[var(--color-primary-tint)] border-[var(--aura-1)] text-[var(--text-primary)]'
+                    : 'bg-[var(--bg-glass)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold">{tier.label}</span>
-                  {isSelected && <span className="w-2 h-2 rounded-full bg-[var(--color-primary)]" />}
+                  {isSelected && <span className="w-2 h-2 rounded-full bg-[var(--aura-1)] shadow-[0_0_8px_var(--aura-1)]" />}
                 </div>
                 <p className="text-[10px] text-[var(--text-muted)] mt-1 line-clamp-2 leading-tight">{tier.desc}</p>
               </button>
@@ -61,12 +64,12 @@ export function SettingsView() {
       </section>
 
       {/* Search & Discovery Settings */}
-      <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+      <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Search &amp; Discovery</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Search &amp; Discovery</h2>
           <p className="text-xs text-[var(--text-secondary)]">Configure queue population behavior on search</p>
         </div>
-        <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
+        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)]">
           <div className="pr-4">
             <p className="text-xs font-semibold text-[var(--text-primary)]">Search click: queue the rest of the results</p>
             <p className="text-[11px] text-[var(--text-muted)] mt-0.5">When playing a track from search results, add remaining results to Up next</p>
@@ -78,10 +81,10 @@ export function SettingsView() {
             aria-label="Search click queue rest of results toggle"
             onClick={() => setQueueRemaining(!queueRemaining)}
             className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 cursor-pointer flex-shrink-0 ${
-              queueRemaining ? 'bg-[var(--color-primary)]' : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)]'
+              queueRemaining ? 'bg-[var(--aura-1)] shadow-[0_0_18px_-4px_var(--aura-1)]' : 'bg-[var(--bg-glass-strong)] border border-[var(--border-hover)]'
             }`}
           >
-            <span className={`w-5 h-5 rounded-full bg-white transition-transform ${queueRemaining ? 'translate-x-5' : 'translate-x-0'}`} />
+            <span className={`w-5 h-5 rounded-full bg-[var(--text-primary)] shadow-sm transition-transform ${queueRemaining ? 'translate-x-5' : 'translate-x-0'}`} />
           </button>
         </div>
       </section>
@@ -111,12 +114,12 @@ export function SettingsView() {
       <SettingsLibraryBackupSection />
 
       {/* About */}
-      <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between">
+      <section className="p-5 md:p-6 rounded-[28px] glass flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">About {APP_NAME}</h2>
-          <p className="text-xs text-[var(--text-secondary)]">Modern Hybrid Music Experience</p>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">About {APP_NAME}</h2>
+          <p className="text-xs text-[var(--text-secondary)]">YouTube, synced lyrics and your own files, in one player</p>
         </div>
-        <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--accent-primary)]">
+        <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-[var(--accent-primary)]">
           v0.1.0
         </span>
       </section>

@@ -21,12 +21,12 @@ export function SettingsSleepTimerSection() {
   const formattedTime = `${mins}:${secs.toString().padStart(2, '0')}`
 
   return (
-    <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+    <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
             <Moon className="w-4 h-4 text-[var(--color-primary)]" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">Sleep Timer</h2>
+            <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Sleep Timer</h2>
           </div>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             Automatically fade out and stop playback after duration
@@ -49,8 +49,8 @@ export function SettingsSleepTimerSection() {
               onClick={() => setTimer(item.id)}
               className={`py-2 px-2.5 rounded-xl border text-xs font-medium text-center transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[var(--accent-glow-subtle)] border-[var(--color-primary)] text-[var(--color-primary)] font-semibold shadow-sm'
-                  : 'bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--color-primary)]/40'
+                  ? 'bg-[var(--color-primary-tint)] border-[var(--aura-1)] text-[var(--color-primary)] font-semibold shadow-sm'
+                  : 'bg-[var(--bg-glass)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]'
               }`}
             >
               {item.label}

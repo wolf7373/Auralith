@@ -10,7 +10,7 @@ const JOIN_MESSAGES: Record<string, string> = {
 }
 
 const btn =
-  'px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-base)] text-[var(--text-primary)] hover:border-[var(--color-primary)] cursor-pointer disabled:opacity-50'
+  'px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-semibold border border-[var(--border-subtle)] bg-[var(--bg-glass)] text-[var(--text-primary)] hover:border-[var(--color-primary)] cursor-pointer disabled:opacity-50'
 
 function useMinutesLeft(expiresAt: number | null): number {
   const [now, setNow] = useState(() => Date.now())
@@ -62,10 +62,10 @@ export function SettingsSyncSection() {
     })
 
   return (
-    <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3" aria-label="Devices sync">
+    <section className="p-5 md:p-6 rounded-[28px] glass space-y-3" aria-label="Devices sync">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Devices sync</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Devices sync</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Phone aur PC par same playlists aur liked songs. Local files ka audio sync nahi hota, sirf naam.
           </p>
@@ -85,7 +85,7 @@ export function SettingsSyncSection() {
       )}
 
       {code && minutesLeft > 0 && (
-        <div className="p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
+        <div className="p-3.5 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)]">
           <p className="text-[11px] text-[var(--text-muted)]">Doosre device par ye code daalo ({minutesLeft} min baaki):</p>
           <p data-testid="pairing-code" className="text-2xl font-mono font-bold tracking-widest text-[var(--text-primary)] mt-1">
             {code}
@@ -117,7 +117,7 @@ export function SettingsSyncSection() {
           aria-label="Pairing code"
           maxLength={9}
           autoCapitalize="characters"
-          className="flex-1 min-h-[44px] px-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] text-sm font-mono uppercase text-[var(--text-primary)]"
+          className="flex-1 min-h-[44px] px-3 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-sm font-mono uppercase text-[var(--text-primary)]"
         />
         <button type="button" className={btn} disabled={busy || input.trim().length < 8} onClick={join}>
           Code se jodo

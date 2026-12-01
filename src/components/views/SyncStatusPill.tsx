@@ -25,7 +25,7 @@ export function SyncStatusPill() {
       data-testid="sync-status"
       role="status"
       title={error ?? undefined}
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-[var(--text-secondary)]"
     >
       <span className={`w-2 h-2 rounded-full ${DOT[status]}`} />
       {label}
