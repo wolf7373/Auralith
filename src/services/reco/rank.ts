@@ -1,12 +1,12 @@
 /**
  * Stages 2-4 of the Radio, run on the device:
- *   filter  → no repeats, no compilations / lessons / live streams, no third song in a row by one artist
+ *   filter  → no repeats (any upload of a song already heard or queued), no compilations / lessons / live streams
  *   score   → w1·P(stream) − w2·P(skip) + w3·P(save), estimated from this user's own plays per artist
- *   re-rank → MMR (λ = 0.7): 70% "fits your taste", 30% "not like the songs already picked"
+ *   re-rank → MMR (λ = 0.7): 70% "fits your taste", 30% "not like the songs already picked"; no third song in a row by one artist
  * No neural network: one person's plays are far too few to train one.
  */
 import type { Track } from '../../types'
-import { artistKey, isLabelChannel, titleKey, titleTokens } from './artistKey'
+import { artistKey, isLabelChannel, titleKey, titleTokens, trackIdForms } from './artistKey'
 import type { ArtistStats } from './listenSignals'
 import { daypartBias, type Daypart } from './daypart'
 
@@ -20,11 +20,11 @@ export interface Candidate {
 }
 
 export interface RankContext {
-  /** Track ids that must not come back (queue, recently heard, skipped twice). */
+  /** Track id forms (see trackIdForms) that must not come back: queue, recently heard, skipped twice. */
   excludeIds: Set<string>
   /** Title keys of the same songs (another upload of a song in the queue is still a repeat). */
   excludeTitleKeys: Set<string>
-  /** Artist keys of the last played songs, oldest first. */
+  /** streakKeyOf() for the songs right before the new ones (heard, current, still queued), oldest first. */
   recentArtistKeys: string[]
   stats: Map<string, ArtistStats>
   likedArtistCounts: Map<string, number>
@@ -33,36 +33,35 @@ export interface RankContext {
 
 export const WEIGHTS = { stream: 1, skip: 2.5, save: 0.8 }
 const SOURCE_PRIOR: Record<CandidateSource, number> = { related: 0.6, artist: 0.4, history: 0.3 }
-const COMPILATION =
-  /\b(jukebox|non-?stop|mashup|best of|top \d+|\d+\s*songs|playlist|full album|back to back|collection|\d+\s*hours?|mix|setlist)\b/i
+/**
+ * Long compilations are already dropped by length, so only words that are not also song titles are listed here
+ * ("Best Of You", "Back To Back", "Nonstop", "Jukebox Hero" are songs). "Little Mix" is a band.
+ */
+const COMPILATION = /\b(mashup|top \d+|\d+\s*songs|playlist|full album|setlist)\b|(?<!little )\bmix\b/i
 /** YouTube's related list also has lessons, documentaries and streams; search's own noise filter has already run. */
 const NOT_A_SONG =
-  /\b(lesson|tutorial|explained|documentary|behind the scenes|making of|full concert|live\s*stream|24\s*\/\s*7|karaoke|originally performed|in the style of)\b|\blearn\b.*\b(through|with)\b/i
+  /\b(lessons?|tutorials?|how to play|chords|explained|documentary|behind the scenes|making of|full concert|live\s*stream|24\s*\/\s*7|karaoke|originally performed|in the style of)\b|\blearn\b.*\b(through|with)\b/i
 const MIN_SECONDS = 75
 const MAX_SECONDS = 540
 
-function idsOf(track: Track): string[] {
-  const vid = track.youtubeVideoId
-  return vid ? [track.id, `yt-${vid}`, vid] : [track.id]
+/** Artist key for the "no third song in a row" rule; a label channel (T-Series, …) is not one artist, so ''. */
+export function streakKeyOf(artist: string): string {
+  return isLabelChannel(artist) ? '' : artistKey(artist)
 }
 
 export function filterCandidates(candidates: Candidate[], ctx: RankContext): Candidate[] {
   const seenIds = new Set<string>()
   const seenTitles = new Set<string>()
-  // Artist cooldown: after two songs in a row by one artist, a third one waits.
-  const [prev, last] = ctx.recentArtistKeys.slice(-2)
-  const streakKey = prev && prev === last ? last : null
   const out: Candidate[] = []
   for (const c of candidates) {
     const { track } = c
-    const ids = idsOf(track)
+    const ids = trackIdForms(track)
     if (ids.some((id) => ctx.excludeIds.has(id) || seenIds.has(id))) continue
     if (COMPILATION.test(track.title) || NOT_A_SONG.test(track.title)) continue
     // No length from YouTube usually means a live stream; songs from history may just lack it.
     if (track.duration <= 0 ? c.source !== 'history' : track.duration < MIN_SECONDS || track.duration > MAX_SECONDS) continue
-    const tKey = titleKey(track.title)
+    const tKey = titleKey(track.title, track.artist)
     if (tKey && (ctx.excludeTitleKeys.has(tKey) || seenTitles.has(tKey))) continue
-    if (streakKey && !isLabelChannel(track.artist) && artistKey(track.artist) === streakKey) continue
     ids.forEach((id) => seenIds.add(id))
     if (tKey) seenTitles.add(tKey)
     out.push(c)
@@ -96,17 +95,30 @@ function similarity(a: Track, b: Track): number {
   return (sameArtist ? 0.6 : 0) + 0.4 * (union > 0 ? inter / union : 0)
 }
 
-/** Maximal Marginal Relevance: picks `count` tracks, trading relevance against likeness to the ones already picked. */
-export function mmrSelect(scored: Array<{ track: Track; score: number }>, count: number, lambda = 0.7): Track[] {
+/**
+ * Maximal Marginal Relevance: picks `count` tracks in play order, trading relevance against likeness to the ones
+ * already picked. Artist cooldown: after two songs in a row by one artist (counting `tailKeys`, the songs that play
+ * right before these), a third one by that artist waits until another artist comes in between.
+ */
+export function mmrSelect(
+  scored: Array<{ track: Track; score: number }>,
+  count: number,
+  lambda = 0.7,
+  tailKeys: string[] = []
+): Track[] {
   if (scored.length === 0) return []
   const min = Math.min(...scored.map((s) => s.score))
   const max = Math.max(...scored.map((s) => s.score))
   const pool = scored.map((s) => ({ track: s.track, rel: max > min ? (s.score - min) / (max - min) : 1 }))
   const picked: Track[] = []
+  const order = [...tailKeys]
   while (picked.length < count && pool.length > 0) {
-    let bestIdx = 0
+    const [prev, last] = order.slice(-2)
+    const streak = prev && prev === last ? last : null
+    let bestIdx = -1
     let bestVal = -Infinity
     pool.forEach((p, i) => {
+      if (streak && streakKeyOf(p.track.artist) === streak) return
       const maxSim = picked.length ? Math.max(...picked.map((t) => similarity(p.track, t))) : 0
       const val = lambda * p.rel - (1 - lambda) * maxSim
       if (val > bestVal) {
@@ -114,12 +126,16 @@ export function mmrSelect(scored: Array<{ track: Track; score: number }>, count:
         bestIdx = i
       }
     })
-    picked.push(pool.splice(bestIdx, 1)[0]!.track)
+    if (bestIdx < 0) break // only the streak artist is left
+    const track = pool.splice(bestIdx, 1)[0]!.track
+    picked.push(track)
+    order.push(streakKeyOf(track.artist))
   }
   return picked
 }
 
 export function rankCandidates(candidates: Candidate[], ctx: RankContext, count: number): Track[] {
   const kept = filterCandidates(candidates, ctx)
-  return mmrSelect(kept.map((c) => ({ track: c.track, score: scoreCandidate(c, ctx) })), count)
+  const scored = kept.map((c) => ({ track: c.track, score: scoreCandidate(c, ctx) }))
+  return mmrSelect(scored, count, 0.7, ctx.recentArtistKeys.slice(-2))
 }

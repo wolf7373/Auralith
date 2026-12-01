@@ -8,8 +8,10 @@ export function SettingsRadioRow() {
   return (
     <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
       <div className="pr-4">
-        <p className="text-xs font-semibold text-[var(--text-primary)]">Radio: queue khatam hone se pehle milte-julte gaane</p>
-        <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+        <p id="settings-radio-label" className="text-xs font-semibold text-[var(--text-primary)]">
+          Radio: queue khatam hone se pehle milte-julte gaane
+        </p>
+        <p id="settings-radio-desc" className="text-[11px] text-[var(--text-muted)] mt-0.5">
           ON par: aakhri 3 gaane bachne par 5 naye gaane queue ke end me judte hain, aapki pasand ke hisaab se. Repeat on ho
           to Radio band rehta hai.
         </p>
@@ -18,7 +20,8 @@ export function SettingsRadioRow() {
         type="button"
         role="switch"
         aria-checked={radioEnabled}
-        aria-label="Radio toggle"
+        aria-labelledby="settings-radio-label"
+        aria-describedby="settings-radio-desc"
         onClick={() => setRadioEnabled(!radioEnabled)}
         className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 cursor-pointer flex-shrink-0 ${
           radioEnabled ? 'bg-[var(--color-primary)]' : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)]'

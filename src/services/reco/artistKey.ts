@@ -16,6 +16,7 @@ export function artistKey(rawArtist?: string | null): string {
   return (rawArtist || '')
     .toLowerCase()
     .replace(/\s*-\s*topic$/i, '')
+    .replace(/vevo$/, ' ') // "ArijitSinghVEVO"
     .replace(/\b(vevo|official|music|channel)\b/g, ' ')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
@@ -28,15 +29,35 @@ export function isLabelChannel(rawArtist?: string | null): boolean {
 }
 
 /** Same song, different upload: "Kesariya (Official Video) | Brahmastra" and "Kesariya - Lyrical | …" share a key. */
-export function titleKey(title?: string | null): string {
+export function titleKey(title?: string | null, artist?: string | null): string {
   const clean = (s: string) =>
     s
       .replace(/[([{][^)\]}]*[)\]}]/g, ' ')
       .replace(/\b(official|video|audio|lyrical|lyrics?|full|song|hd|4k|remastered)\b/g, ' ')
+      // A slowed / lo-fi / 8D upload is the same song for "don't play it again".
+      .replace(/\b(slowed|reverb|sped up|lo-?fi|8d)\b/g, ' ')
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim()
   const lower = (title || '').toLowerCase()
-  return clean(lower.split(/\s[|•]\s/)[0] ?? '') || clean(lower)
+  let main = lower.split(/\s[|•]\s/)[0] ?? ''
+  // "Arijit Singh - Kesariya" (or "Kesariya - Arijit Singh") on Arijit Singh's channel is the song "Kesariya".
+  const aKey = artist && !isLabelChannel(artist) ? artistKey(artist) : ''
+  const parts = main.split(/\s[-–—]\s/)
+  if (aKey && parts.length === 2) {
+    if (artistKey(parts[0]) === aKey) main = parts[1]!
+    else if (artistKey(parts[1]) === aKey) main = parts[0]!
+  }
+  return clean(main) || clean(lower)
+}
+
+/**
+ * Every id one song can go by: its own id, its YouTube video ids, `yt-<video id>`, and the video id inside a
+ * quick-play id (`yt-<video id>-<time>`). Two tracks sharing any of these are the same upload.
+ */
+export function trackIdForms(track: { id: string; youtubeVideoId?: string; audioVideoId?: string }): string[] {
+  const fromId = /^yt[-:]([A-Za-z0-9_-]{11})(?:-\d+)?$/.exec(track.id)?.[1]
+  const vids = new Set([track.youtubeVideoId, track.audioVideoId, fromId].filter((v): v is string => !!v))
+  return [track.id, ...[...vids].flatMap((v) => [v, `yt-${v}`])]
 }
 
 export function titleTokens(title?: string | null): Set<string> {

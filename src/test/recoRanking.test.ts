@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import type { Track } from '../types'
 import type { HistoryItem, TrackSnapshot } from '../stores/libraryTypes'
-import { artistKey, isLabelChannel, titleKey } from '../services/reco/artistKey'
+import { artistKey, isLabelChannel, titleKey, trackIdForms } from '../services/reco/artistKey'
 import {
   SIGNALS_STORAGE_KEY,
   artistStats,
@@ -12,9 +12,21 @@ import {
   type ListenEvent,
 } from '../services/reco/listenSignals'
 import { daypartBias, getDaypart } from '../services/reco/daypart'
-import { filterCandidates, mmrSelect, rankCandidates, scoreCandidate, type Candidate, type RankContext } from '../services/reco/rank'
+import {
+  filterCandidates,
+  mmrSelect,
+  rankCandidates,
+  scoreCandidate,
+  streakKeyOf,
+  type Candidate,
+  type RankContext,
+} from '../services/reco/rank'
 import { fetchRelatedTracks, historyCandidates } from '../services/reco/candidates'
+import { buildRankContext } from '../services/reco/radio'
 import { resetSearchInstances, setSearchInstances } from '../services/search/instances'
+import { recordInstanceFailure } from '../services/search/instanceHealth'
+import { useLibraryStore } from '../stores/libraryStore'
+import { useQueueStore } from '../stores/queueStore'
 import {
   WEEKLY_MIX_STORAGE_KEY,
   interleaveMix,
@@ -88,6 +100,27 @@ describe('artist and title keys', () => {
     expect(titleKey('Kesariya (Official Video) | Brahmastra')).toBe(titleKey('Kesariya - Lyrical | Brahmastra'))
     expect(titleKey('Arijit Singh - Kesariya')).not.toBe('arijit singh')
   })
+
+  it('drops the channel name from "Artist - Song" / "Song - Artist", and slowed / lo-fi tags', () => {
+    const plain = titleKey('Kesariya (Official Video)', 'Pritam - Topic')
+    expect(plain).toBe('kesariya')
+    expect(titleKey('Arijit Singh - Kesariya', 'Arijit Singh')).toBe(plain)
+    expect(titleKey('Kesariya - Arijit Singh', 'Arijit Singh - Topic')).toBe(plain)
+    expect(titleKey('Kesariya Slowed Reverb | Arijit Singh')).toBe(plain)
+    expect(titleKey('Kesariya (Lo-Fi) 8D')).toBe(plain)
+    // A label is not the singer: its "Singer - Song" titles stay whole.
+    expect(titleKey('Pritam - Kesariya', 'T-Series')).toBe('pritam kesariya')
+    expect(artistKey('ArijitSinghVEVO')).toBe('arijitsingh')
+  })
+
+  it('knows every id one upload goes by (video ids, yt- ids, quick-play ids)', () => {
+    const v = vid(7)
+    expect(trackIdForms({ id: `yt-${v}-1733000000000` })).toEqual([`yt-${v}-1733000000000`, v, `yt-${v}`])
+    expect(trackIdForms({ id: 'spotify:abc', youtubeVideoId: v })).toEqual(['spotify:abc', v, `yt-${v}`])
+    expect(trackIdForms({ id: `yt-${v}`, youtubeVideoId: vid(8), audioVideoId: v })).toEqual(
+      [`yt-${v}`, vid(8), `yt-${vid(8)}`, v, `yt-${v}`]
+    )
+  })
 })
 
 describe('filter (stage 2)', () => {
@@ -107,7 +140,7 @@ describe('filter (stage 2)', () => {
         cand(t(6, 'F', 'Fine Song'), 'artist'),
         cand(t(7, 'G', 'Fine Song | Lyrical')),
       ],
-      ctx({ excludeIds: new Set([`yt-${vid(1)}`]), excludeTitleKeys: new Set([titleKey('Queued Song')]) })
+      ctx({ excludeIds: new Set([vid(1)]), excludeTitleKeys: new Set([titleKey('Queued Song')]) })
     )
     expect(kept.map((c) => c.track.title)).toEqual(['Fine Song'])
     // A history song without a stored length is kept; "Learn to Fly" is a song, not a lesson.
@@ -115,12 +148,53 @@ describe('filter (stage 2)', () => {
     expect(more).toHaveLength(2)
   })
 
-  it('artist cooldown: after two songs in a row by one artist a third waits; labels never count', () => {
-    const c = ctx({ recentArtistKeys: ['x', artistKey('Arijit Singh'), artistKey('Arijit Singh')] })
-    const kept = filterCandidates([cand(t(1, 'Arijit Singh')), cand(t(2, 'Shreya Ghoshal')), cand(t(3, 'T-Series'))], c)
-    expect(kept.map((k) => k.track.artist)).toEqual(['Shreya Ghoshal', 'T-Series'])
-    const once = filterCandidates([cand(t(1, 'Arijit Singh'))], ctx({ recentArtistKeys: ['x', artistKey('Arijit Singh')] }))
-    expect(once).toHaveLength(1)
+  it('keeps songs whose names only look like compilations; drops lessons and mixes', () => {
+    const titles = ['Best Of You', 'Back To Back', 'Nonstop', 'Jukebox Hero', 'Little Mix - Shout Out to My Ex', 'Kesariya Remix']
+    const kept = filterCandidates(titles.map((title, i) => cand(t(20 + i, `Band ${i}`, title))), ctx())
+    expect(kept.map((c) => c.track.title)).toEqual(titles)
+    const noise = ['Guitar Lessons for Beginners', 'How To Play Wonderwall', 'Tum Hi Ho Chords', 'Bollywood Party Mix']
+    expect(filterCandidates(noise.map((title, i) => cand(t(40 + i, `Band ${i}`, title))), ctx())).toEqual([])
+  })
+})
+
+describe('artist cooldown (in play order)', () => {
+  const A = 'Arijit Singh'
+  const byScore = (tracks: Track[]) => tracks.map((track, i) => ({ track, score: 10 - i }))
+
+  it('after two songs in a row by one artist (just played or picked) a third waits; labels never count', () => {
+    const pool = byScore([t(1, A, 'One'), t(2, A, 'Two'), t(3, 'Shreya Ghoshal', 'Three'), t(4, 'T-Series', 'Four'),
+      t(5, 'T-Series', 'Five'), t(6, 'T-Series', 'Six')])
+    const out = mmrSelect(pool, 6, 1, [streakKeyOf(A), streakKeyOf(A)])
+    expect(out.map((x) => x.artist)).toEqual(['Shreya Ghoshal', A, A, 'T-Series', 'T-Series', 'T-Series'])
+  })
+
+  it('inside one batch too; stops early when only that artist is left', () => {
+    const pool = byScore([t(1, A, 'One'), t(2, A, 'Two'), t(3, A, 'Three'), t(4, 'B', 'Four')])
+    expect(mmrSelect(pool, 4, 1).map((x) => x.title)).toEqual(['One', 'Two', 'Four', 'Three'])
+    expect(mmrSelect(byScore([t(1, A, 'One'), t(2, A, 'Two'), t(3, A, 'Three')]), 3, 1)).toHaveLength(2)
+  })
+
+  it('Radio context: the streak counts the songs still queued after the current one; ids in every form', () => {
+    const q = [t(1, 'A1'), t(2, 'B1'), t(3, 'C1'), t(4, 'C1')]
+    useQueueStore.setState({ queue: q, currentIndex: 1 })
+    const quick = { ...snap(t(9, 'Old')), id: `yt-${vid(9)}-1733000000000` }
+    useLibraryStore.setState({
+      history: [{ track: quick, playedAt: Date.now() }],
+      likedTracks: [{ ...snap(t(10, 'Gone')), deletedAt: 1 }, snap(t(11, 'Kept'))],
+    })
+    const c = buildRankContext(q[1]!, { count: 5 })
+    expect(c.recentArtistKeys.slice(-3)).toEqual(['b1', 'c1', 'c1'])
+    expect(c.excludeIds.has(vid(9))).toBe(true)
+    expect(c.likedArtistCounts.has('gone')).toBe(false)
+    expect(c.likedArtistCounts.get('kept')).toBe(1)
+    const out = rankCandidates(
+      [cand(t(20, 'C1', 'More C')), cand(t(21, 'D1', 'A D song'), 'related', 3), cand(t(9, 'Old'))],
+      c,
+      2
+    )
+    expect(out.map((x) => x.artist)).toEqual(['D1', 'C1'])
+    useQueueStore.setState({ queue: [], currentIndex: -1 })
+    useLibraryStore.setState({ history: [], likedTracks: [] })
   })
 })
 
@@ -231,6 +305,21 @@ describe('candidates (stage 1)', () => {
     expect(tracks.map((x) => x.youtubeVideoId ?? x.audioVideoId)).toEqual([vid(3)])
   })
 
+  it('skips an instance the search has marked down (health order)', async () => {
+    setSearchInstances([
+      { url: 'https://tripped.example', type: 'invidious' },
+      { url: 'https://ok.example', type: 'invidious' },
+    ])
+    recordInstanceFailure('https://tripped.example')
+    recordInstanceFailure('https://tripped.example')
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response(JSON.stringify({
+      recommendedVideos: [{ videoId: vid(1), title: 'Good Song', author: 'Singer', lengthSeconds: 210 }],
+    }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await fetchRelatedTracks(vid(9))).toHaveLength(1)
+    expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([`https://ok.example/api/v1/videos/${vid(9)}?fields=recommendedVideos`])
+  })
+
   it('returns nothing when no instance answers', async () => {
     setSearchInstances([{ url: 'https://down.example', type: 'invidious' }])
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline') }))
@@ -240,7 +329,7 @@ describe('candidates (stage 1)', () => {
   it('history candidates: songs around the seed, then liked songs by the seed artist', () => {
     const seed = t(5, 'Arijit Singh')
     const history: HistoryItem[] = [t(4, 'X'), seed, t(6, 'Y')].map((tr) => ({ track: snap(tr), playedAt: 0 }))
-    const liked = [snap(t(7, 'Arijit Singh')), snap(t(8, 'Other'))]
+    const liked = [snap(t(7, 'Arijit Singh')), snap(t(8, 'Other')), { ...snap(t(12, 'Arijit Singh')), deletedAt: 1 }]
     expect(historyCandidates(seed, history, liked).map((x) => x.id)).toEqual([t(4, 'X').id, t(6, 'Y').id, t(7, 'A').id])
   })
 })

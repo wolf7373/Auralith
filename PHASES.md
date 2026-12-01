@@ -37,7 +37,7 @@
 | **Phase 8** | 3D Visualizer Studio (Three.js) | APPROVED |
 | **Phase 9** | Mobile PWA & Lifecycle Optimization | READY FOR REVIEW |
 | **Phase 10** | End-to-End QA, Security & Release Readiness | IN PROGRESS (laptop part done) |
-| **Post-v1** | Recommendations Module (I) & Advanced Autoplay | BACKLOG (Phase 10 ke baad) |
+| **Post-v1** | Recommendations Module (I) & Advanced Autoplay | IN PROGRESS on branch `recommendations` (user pulled it forward 2026-12-01); phone test pending |
 
 ---
 
@@ -216,7 +216,9 @@
 
 ### Post-v1 (Phase 10 ke baad) — Recommendations & Advanced Autoplay
 *Scope:* SPEC Module I — Contextual Recommendations (time-of-day greetings, mood chips), continuous autoplay queue extension without duplicate loops. Deferred from v1 scope.
-- [ ] Contextual mixes aur mood chips display hote hain.
-- [ ] Queue khatam hone par similar tracks autoplay queue mein seamlessly append hote hain.
-- [ ] Session play history ke aadhar par autoplay loop duplication avoid karta hai.
+- [ ] Contextual mixes aur mood chips display hote hain. *(2026-12-01: time-of-day greeting + "Radio leans towards …" line + Home "For you this week" weekly mix built; mood chips NOT built yet. Desktop/mobile CDP check PASS; phone UNVERIFIED.)*
+- [ ] Queue khatam hone par similar tracks autoplay queue mein seamlessly append hote hain. *(2026-12-01: Radio, `src/hooks/useRadioAutoplay.ts`: 3 se kam gaane bache to 5 add; Settings switch. CDP check PASS; phone UNVERIFIED.)*
+- [ ] Session play history ke aadhar par autoplay loop duplication avoid karta hai. *(2026-12-01: last 2h ke gaane, queue ke gaane, 2 baar skip kiye gaane bahar; artist cooldown. Unit tests PASS.)*
+- 2026-12-01 review fixes (independent reviewer on f61cd4c): listening signal no longer marks the next song "ended" (player sets the song before its status), counts only real playback (no seeks), skips failed songs, closing the app records only streamed songs; repeats checked across every id of a video (quick-play, official-video swap) and "Artist - Song" titles; artist cooldown counts songs still queued and the new batch itself; late Radio answers re-checked (repeat/Radio off/cleared queue) and appended in one write; no fetch while the restored song is paused; un-liked songs not counted; related lookups follow search instance health; weekly mix waits 10 min after a failure and says when offline. Not fixed: a Radio answer that arrives after the last song already ended does not start playback (fetch starts with 3 songs left, so rare).
+- Not possible here (told the user): Spotify-style audio features (YouTube audio can't be read; Spotify closed audio-features to new apps), beat-matched crossfade / pre-buffer (would need YouTube audio download, forbidden), server-side neural ranking (no server/data). On-device scoring from the user's own streams/skips/likes is used instead.
 

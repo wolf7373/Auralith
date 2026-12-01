@@ -87,7 +87,7 @@ A reliable, cross-device music web application combining full-length YouTube pla
 - **H4. PWA Offline Shell:** PWA manifest aur service worker ke through app home screen par install ho aur offline hone par app shell smoothly load ho.
 
 ### I. Recommendations [Post-v1 (Phase 10 ke baad)]
-*(v1 scope se deferred hai; Phase 10 release ke baad implement kiya jayega)*
+*(v1 scope se deferred tha; user ne 2026-12-01 ko aage kiya: branch `recommendations`. Radio (I2/I3), time-of-day greeting + weekly mix (I1) built; mood chips abhi nahi. Sab on-device: listening signals `again-gain-reco-signals-v1`, weekly mix `again-gain-weekly-mix-v1`. YouTube audio kabhi read/download nahi hota, sirf related-video titles/ids.)*
 - **I1. Contextual Recommendations:** Time-of-day greeting, mood chips aur recently played based mixes display hon.
 - **I2. Continuous Autoplay:** Queue khatam hone par similar artist/genre ka track smoothly queue mein append ho bina current playback ko beech mein roke.
 - **I3. No Loop Duplication:** Autoplay recommendations session history check karein taaki haal hi mein baje hue gaane repeat na hon.

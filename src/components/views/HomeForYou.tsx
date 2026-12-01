@@ -62,10 +62,12 @@ export function HomeForYou() {
         </div>
       )}
 
-      {status === 'error' && (
-        <div className="p-6 rounded-3xl bg-[var(--bg-low)] text-center space-y-3">
+      {(status === 'error' || status === 'offline') && (
+        <div role="status" className="p-6 rounded-3xl bg-[var(--bg-low)] text-center space-y-3">
           <p className="text-sm text-[var(--text-secondary)]">
-            The mix could not be built: the song servers did not answer. Check the connection and try again.
+            {status === 'offline'
+              ? 'You are offline. Your mix is built when the connection is back.'
+              : 'The mix could not be built: the song servers did not answer. Try again in a moment.'}
           </p>
           <button
             type="button"

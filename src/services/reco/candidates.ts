@@ -9,6 +9,7 @@ import type { Track } from '../../types'
 import type { HistoryItem, TrackSnapshot } from '../../stores/libraryTypes'
 import { snapshotToTrack } from '../../stores/libraryTypes'
 import { getSearchInstances } from '../search/instances'
+import { getEligibleInstances } from '../search/instanceHealth'
 import { proxifyUrl } from '../search/proxyUrl'
 import { isStrictMusicCandidate, toSearchResult, type RawTrackCandidate } from '../search/filter'
 import { executeSearch } from '../search/searchService'
@@ -53,9 +54,13 @@ function toRaw(type: 'piped' | 'invidious', data: InvidiousRelated | PipedRelate
     }))
 }
 
-/** YouTube's related videos for `videoId`, first instance that answers with any wins. */
+/**
+ * YouTube's related videos for `videoId`, first instance that answers with any wins. Instances are tried in the
+ * search's health order (healthy and fast first, tripped ones skipped). Only read: this is another endpoint than
+ * search, so its answers don't change the search's health records.
+ */
 export async function fetchRelatedTracks(videoId: string): Promise<Track[]> {
-  for (const inst of getSearchInstances().slice(0, MAX_INSTANCE_TRIES)) {
+  for (const inst of getEligibleInstances(getSearchInstances()).slice(0, MAX_INSTANCE_TRIES)) {
     const base = inst.url.replace(/\/$/, '')
     const url = inst.type === 'invidious'
       ? `${base}/api/v1/videos/${encodeURIComponent(videoId)}?fields=recommendedVideos`
@@ -88,7 +93,7 @@ export function historyCandidates(seed: Track, history: HistoryItem[], liked: Tr
   }
   const key = artistKey(seed.artist)
   if (key && !isLabelChannel(seed.artist)) {
-    liked.filter((t) => artistKey(t.artist) === key).slice(0, 5).forEach((t) => out.push(snapshotToTrack(t)))
+    liked.filter((t) => !t.deletedAt && artistKey(t.artist) === key).slice(0, 5).forEach((t) => out.push(snapshotToTrack(t)))
   }
   return out
 }

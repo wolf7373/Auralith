@@ -28,6 +28,10 @@ interface QueueState {
   setQueue: (tracks: Track[], startIndex?: number) => void
   shufflePlay: (tracks: Track[]) => void
   addToQueue: (track: Track) => void
+  /** Appends several songs in one write (Radio). */
+  addTracksToQueue: (tracks: Track[]) => void
+  /** A queue for a song that plays on its own: that song (current), then `upNext`. Keeps the shuffle setting. */
+  startQueueWith: (current: Track, upNext: Track[]) => void
   playNext: (track: Track) => void
   setUpcomingQueue: (tracks: Track[]) => void
   setCurrentIndex: (index: number) => void
@@ -111,6 +115,27 @@ export const useQueueStore = create<QueueState>()(
               ? [...state.originalQueue, track]
               : state.originalQueue,
         })),
+
+      addTracksToQueue: (tracks) =>
+        set((state) =>
+          tracks.length === 0
+            ? state
+            : {
+                queue: [...state.queue, ...tracks],
+                originalQueue:
+                  state.shuffle && state.originalQueue.length > 0
+                    ? [...state.originalQueue, ...tracks]
+                    : state.originalQueue,
+              }
+        ),
+
+      startQueueWith: (current, upNext) =>
+        set({
+          queue: [current, ...upNext],
+          originalQueue: [],
+          currentIndex: 0,
+          shuffleCyclePlayedIds: [current.id],
+        }),
 
       playNext: (track) =>
         set((state) => {
