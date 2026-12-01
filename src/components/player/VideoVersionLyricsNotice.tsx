@@ -26,7 +26,7 @@ export function VideoVersionLyricsNotice() {
     <div
       data-testid="video-version-lyrics-notice"
       role="status"
-      className="flex-shrink-0 px-3 py-1.5 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-2 text-[11px] text-amber-300"
+      className="flex-shrink-0 px-3 py-1.5 bg-[var(--warning)]/10 border-y border-[var(--warning)]/25 flex items-center justify-between gap-2 text-[11px] text-[var(--warning)]"
     >
       <span className="flex items-center gap-1.5 min-w-0">
         <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
@@ -38,7 +38,7 @@ export function VideoVersionLyricsNotice() {
           const player = usePlayerStore.getState()
           void (isPlayingOfficialCut(player.currentTrack) ? player.playFullSongInsteadOfCut() : player.setAudioOnlyForCurrentTrack())
         }}
-        className="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-[10px] font-semibold cursor-pointer flex-shrink-0"
+        className="px-2.5 py-1 rounded-full bg-[var(--warning)] text-[var(--on-accent)] text-[10px] font-semibold cursor-pointer flex-shrink-0"
       >
         {AUDIO_SYNC_BUTTON_TEXT}
       </button>

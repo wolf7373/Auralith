@@ -34,18 +34,18 @@ export const LyricsLineItem = memo(function LyricsLineItem({
   const isSpotify = variant === 'spotify'
 
   const activeClasses = isSpotify
-    ? 'text-white font-extrabold text-[clamp(26px,3.4vw,38px)] leading-tight opacity-100 scale-100 drop-shadow-sm'
-    : 'bg-[var(--accent-glow-subtle)] text-[var(--text-primary)] text-sm font-semibold scale-[1.02]'
+    ? 'font-display text-[var(--text-primary)] font-extrabold tracking-[-0.02em] text-[clamp(24px,3.2vw,36px)] leading-[1.12] opacity-100 scale-100 [text-shadow:0_0_28px_var(--aura-1)]'
+    : 'bg-[var(--color-primary-tint)] text-[var(--text-primary)] text-[15px] font-bold scale-[1.02] shadow-[inset_0_0_0_1px_var(--aura-1)]'
 
   const inactiveClasses = isSpotify
-    ? 'text-white/45 hover:text-white/80 font-bold text-[clamp(22px,3vw,32px)] leading-tight opacity-45 hover:opacity-80 transition-opacity'
-    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-white/5 text-xs'
+    ? 'font-display text-[var(--text-primary)] font-bold tracking-[-0.02em] text-[clamp(20px,2.8vw,30px)] leading-[1.12] opacity-40 hover:opacity-80 transition-opacity'
+    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass)] text-[13px]'
 
   return (
     <div
       ref={lineRef}
       onClick={() => onSeek(line.time)}
-      className={`py-2 px-3 rounded-2xl transition-all duration-200 cursor-pointer select-none text-left ${
+      className={`py-2 px-3 rounded-2xl transition-all duration-200 cursor-pointer select-none text-left break-words ${
         isActive ? activeClasses : inactiveClasses
       }`}
       role="button"
