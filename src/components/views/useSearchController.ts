@@ -11,8 +11,10 @@ import {
   type SearchResult,
   type SpotifyCollection,
 } from '../../services/search'
+import type { SearchFilter } from './SearchFilterChips'
 
-export function useSearchController() {
+/** With the Local filter on, nothing goes to YouTube: no suggestions, and Enter does not run a search. */
+export function useSearchController(filter: SearchFilter = 'all') {
   const [query, setQuery] = useState('')
   const [submittedQuery, setSubmittedQuery] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -58,6 +60,10 @@ export function useSearchController() {
 
   useEffect(() => {
     const trimmed = query.trim()
+    if (filter === 'local') {
+      setSuggestions([])
+      return
+    }
     if (trimmed.length === 0) {
       lastSubmittedQueryRef.current = null
       setSuggestions([])
@@ -84,11 +90,11 @@ export function useSearchController() {
       clearTimeout(timer)
       ctrl.abort()
     }
-  }, [query])
+  }, [query, filter])
 
   const handleSearch = async (targetQuery?: string) => {
     const q = (targetQuery ?? query).trim()
-    if (!q) return
+    if (!q || filter === 'local') return
     lastSubmittedQueryRef.current = q
     suggestionsAbortRef.current?.abort()
     setSuggestions([])

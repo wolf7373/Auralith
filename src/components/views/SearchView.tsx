@@ -15,6 +15,7 @@ import { useSearchController } from './useSearchController'
 import { useSpotifyImport } from './useSpotifyImport'
 
 export function SearchView() {
+  const [filter, setFilter] = useState<SearchFilter>('all')
   const {
     query,
     setQuery,
@@ -34,7 +35,7 @@ export function SearchView() {
     handleLoadMore,
     handleClearHistory,
     handleRemoveHistory,
-  } = useSearchController()
+  } = useSearchController(filter)
 
   const {
     resolvingTrackId,
@@ -50,7 +51,6 @@ export function SearchView() {
   const { playTrack, currentTrack } = usePlayerStore()
   const { addToQueue, playNext, setQueue } = useQueueStore()
   const localCount = useLibraryStore((s) => s.localTracks.length)
-  const [filter, setFilter] = useState<SearchFilter>('all')
 
   return (
     <div className="pt-6 md:pt-8 pb-12 px-4 md:px-6 max-w-4xl mx-auto space-y-6 select-none">

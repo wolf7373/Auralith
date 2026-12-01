@@ -51,6 +51,21 @@ describe('Search filters and recent searches (redesign)', () => {
     expect(screen.getByText(/No saved file matches "kishore"/)).toBeInTheDocument()
   })
 
+  it('Local never goes to YouTube: no suggestions while typing, and Enter does not run a search', async () => {
+    render(<SearchView />)
+    fireEvent.click(screen.getByRole('button', { name: /^Local/ }))
+    const input = screen.getByPlaceholderText(/Search tracks/i)
+    act(() => {
+      fireEvent.change(input, { target: { value: 'kesariya' } })
+    })
+    await act(() => new Promise((r) => setTimeout(r, 400))) // past the 250 ms suggestion delay
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(fetch).not.toHaveBeenCalled()
+    expect(window.location.hash).not.toContain('kesariya')
+    expect(within(screen.getByRole('region', { name: 'Your files' })).getAllByRole('button', { name: /^Play / })).toHaveLength(1)
+  })
+
   it('All shows a short preview of matching files with "See all" that switches to Local', () => {
     render(<SearchView />)
     expect(screen.queryByRole('region', { name: 'Your files' })).toBeNull()

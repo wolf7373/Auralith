@@ -64,7 +64,14 @@ export function VaultStorageMeter({ refreshTrigger }: VaultStorageMeterProps) {
           </button>
         )}
       </div>
-      <div className="w-full h-2 rounded-full bg-[var(--bg-highest)] overflow-hidden" role="presentation">
+      <div
+        className="w-full h-2 rounded-full bg-[var(--bg-highest)] overflow-hidden"
+        role="progressbar"
+        aria-label="Browser storage used"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(usageInfo.percent)}
+      >
         <div className="h-full rounded-full bg-[var(--color-primary)] transition-all duration-300" style={{ width: `${Math.max(2, usageInfo.percent)}%` }} />
       </div>
       <p className="text-xs text-[var(--text-muted)] tabular-nums">

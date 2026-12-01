@@ -20,7 +20,7 @@ const snap = (id: string, title: string): TrackSnapshot => ({
   updatedAt: 0,
 })
 
-const meta = (id: string, name: string, mime: string, size: number): VaultAudioMetadata => ({
+const meta = (id: string, name: string, mime: string, size: number, addedAt = 0): VaultAudioMetadata => ({
   id,
   name,
   size,
@@ -28,7 +28,7 @@ const meta = (id: string, name: string, mime: string, size: number): VaultAudioM
   duration: 200,
   title: name.split('.')[0] ?? name,
   artist: 'Lata Mangeshkar',
-  addedAt: 0,
+  addedAt,
   dedupeKey: id,
 })
 
@@ -71,12 +71,20 @@ describe('Library redesign', () => {
     expect(screen.getByRole('button', { name: 'Liked songs' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('local preview shows 3 newest files with their format and size, and "See all" opens Local', () => {
+  it('local preview shows the 3 newest files with their format and size, and "See all" opens Local', () => {
+    // The vault lists files oldest first; the preview must show the newest three, newest on top.
+    useLibraryStore.getState().setLocalVaultMeta([
+      meta('1', 'Lag Ja Gale.flac', 'audio/flac', 30 * 1024 * 1024, 1000),
+      meta('2', 'Ghoomar.flac', 'audio/flac', 20 * 1024 * 1024, 2000),
+      meta('3', 'Maahi Ve.mp3', 'audio/mpeg', 10 * 1024 * 1024, 3000),
+      meta('4', 'Zehnaseeb.wav', 'audio/wav', 40 * 1024 * 1024, 4000),
+    ])
     render(<LibraryView />)
     const local = within(screen.getByRole('region', { name: 'Local audio files' }))
-    expect(local.getAllByRole('button', { name: /^Play / })).toHaveLength(3)
+    const rows = local.getAllByRole('button', { name: /^Play / }).map((b) => b.getAttribute('aria-label'))
+    expect(rows).toEqual(['Play Zehnaseeb', 'Play Maahi Ve', 'Play Ghoomar'])
     expect(local.getByText('MP3')).toBeInTheDocument()
-    expect(local.getByText('30.0 MB')).toBeInTheDocument()
+    expect(local.getByText('40.0 MB')).toBeInTheDocument()
     fireEvent.click(local.getByRole('button', { name: 'See all' }))
     expect(useUIStore.getState().libraryTab).toBe('local')
   })
@@ -95,7 +103,7 @@ describe('Library redesign', () => {
     render(<LibraryView />)
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.split(' ')[0])
     expect(headings).toEqual(['Today', 'Yesterday', 'Earlier'])
-    expect(screen.getByText('3 plays')).toBeInTheDocument()
+    expect(screen.getByText('3 songs')).toBeInTheDocument()
   })
 })
 

@@ -84,7 +84,7 @@ export function SleepTimerControl({ className = '', showBadge = true, variant = 
     <Dropdown items={items} avoid="#video-nowplaying-anchor">
       <div>
         <PressScale>
-          <button type="button" className={`${buttonClass} ${className}`} title={title} aria-label="Sleep Timer">
+          <button type="button" className={`${buttonClass} ${className}`} title={title} aria-label={isTimerActive ? title : 'Sleep Timer'}>
             <Moon
               className={`${variant === 'row' ? 'w-5 h-5 text-[var(--color-primary-soft)]' : 'w-4 h-4'} ${isTimerActive ? 'fill-current' : ''}`}
             />

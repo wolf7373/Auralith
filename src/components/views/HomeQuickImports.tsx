@@ -47,7 +47,10 @@ export function HomeQuickImports() {
       <label className="flex h-12 items-center justify-center gap-2.5 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-highest)] text-sm font-medium text-[var(--text-primary)] cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[var(--color-primary)]">
         <FolderOpen className="w-5 h-5 text-[var(--color-primary)]" />
         <span>Open local audio file</span>
-        <input type="file" accept="audio/*" onChange={(e) => void importFile(e.target.files?.[0])} className="sr-only" />
+        <input type="file" accept="audio/*" onChange={(e) => {
+            void importFile(e.target.files?.[0])
+            e.target.value = '' // so picking the same file again still fires
+          }} className="sr-only" />
       </label>
       {error && <p className="text-xs text-[var(--error)]">{error}</p>}
     </section>

@@ -48,7 +48,7 @@ export function LocalFilesPreview({ onShow }: { onShow: (tab: LibraryTab) => voi
         </button>
       ) : (
         <div className="space-y-2">
-          {vault.slice(0, PREVIEW).map((meta) => (
+          {[...vault].sort((a, b) => b.addedAt - a.addedAt).slice(0, PREVIEW).map((meta) => (
             <LocalFileRow
               key={meta.id}
               meta={meta}
