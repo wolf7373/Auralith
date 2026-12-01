@@ -50,4 +50,44 @@ describe('video follows the drawer slide-up (round 8, 390x844)', () => {
     expect(onWindowScroll).not.toHaveBeenCalled()
     window.removeEventListener('scroll', onWindowScroll)
   })
+
+  describe('BUG-036: only animations that move an anchor start the loop', () => {
+    const followScrolls = () => {
+      const seen = vi.fn()
+      document.addEventListener('scroll', (e) => { if (e.target === document.documentElement) seen() }, true)
+      return seen
+    }
+
+    it('with no anchor on the page, a hover transition sends nothing', async () => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+      const seen = followScrolls()
+      renderHook(() => useFollowAnchorAnimations(true))
+      const button = document.createElement('button')
+      document.body.appendChild(button)
+      button.dispatchEvent(new Event('transitionrun', { bubbles: true }))
+      button.dispatchEvent(new Event('animationstart', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(200)
+      expect(seen).not.toHaveBeenCalled()
+    })
+
+    it('the desktop dock anchor is followed while its panel animates', async () => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] })
+      const seen = followScrolls()
+      renderHook(() => useFollowAnchorAnimations(true))
+      const dock = document.createElement('aside')
+      const anchor = document.createElement('div')
+      anchor.id = 'video-dock-anchor'
+      dock.appendChild(anchor)
+      document.body.appendChild(dock)
+      dock.dispatchEvent(new Event('transitionrun', { bubbles: true }))
+      await vi.advanceTimersByTimeAsync(100)
+      expect(seen.mock.calls.length).toBeGreaterThan(2)
+      const after = seen.mock.calls.length
+      await vi.advanceTimersByTimeAsync(1100)
+      const settled = seen.mock.calls.length
+      await vi.advanceTimersByTimeAsync(200)
+      expect(settled).toBeGreaterThan(after)
+      expect(seen.mock.calls.length).toBe(settled) // stops after a second
+    })
+  })
 })

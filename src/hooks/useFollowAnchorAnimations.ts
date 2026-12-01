@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
-const ANCHOR_ID = 'video-nowplaying-anchor'
+/** The anchors useRepositionVideo places the video over (Now Playing / mobile drawer, then the desktop dock). */
+const ANCHOR_IDS = ['video-nowplaying-anchor', 'video-dock-anchor'] as const
 const FOLLOW_MS = 1000
 const START_EVENTS = ['animationstart', 'transitionrun'] as const
 
@@ -10,6 +11,8 @@ const START_EVENTS = ['animationstart', 'transitionrun'] as const
  * for ~0.75s after the drawer opened). While an animation or transition runs on an element holding the anchor,
  * this sends a non-bubbling "scroll" event every frame: useRepositionVideo's capture-phase scroll listener
  * re-reads the anchor's rect, and bubble-phase window scroll listeners (search paging) do not see it.
+ * Only animations on an element that holds an anchor count: with no anchor on the page (BUG-036) a hover
+ * transition anywhere used to start the loop.
  */
 export function useFollowAnchorAnimations(active: boolean): void {
   useEffect(() => {
@@ -21,8 +24,13 @@ export function useFollowAnchorAnimations(active: boolean): void {
       raf = performance.now() < until ? requestAnimationFrame(tick) : 0
     }
     const onStart = (e: Event) => {
-      const anchor = document.getElementById(ANCHOR_ID)
-      if (anchor && !(e.target instanceof Node && e.target.contains(anchor))) return
+      const target = e.target
+      if (!(target instanceof Node)) return
+      const movesAnchor = ANCHOR_IDS.some((id) => {
+        const anchor = document.getElementById(id)
+        return anchor !== null && target.contains(anchor)
+      })
+      if (!movesAnchor) return
       until = performance.now() + FOLLOW_MS
       if (!raf) raf = requestAnimationFrame(tick)
     }

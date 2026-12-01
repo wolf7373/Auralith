@@ -1,8 +1,8 @@
-/// <reference types="vitest/config" />
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
+import { configDefaults } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { isAllowedProxyTarget } from './src/services/search/proxyAllowlist'
@@ -164,6 +164,8 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Agent worktrees live in .claude/worktrees with their own node_modules: their tests are not this checkout's.
+    exclude: [...configDefaults.exclude, '.claude/**'],
     css: false,
     testTimeout: 15000,
   },

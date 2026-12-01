@@ -103,18 +103,20 @@ Har bug milte hi turant yahan log karo. Ek bug = ek entry.
 
 ---
 
+## Phase 10 — Fixed (Awaiting User Re-test)
+
 ### BUG-036 — `useFollowAnchorAnimations` anchor na hone par har animation par 1 s tak per-frame synthetic scroll
 - **Phase / Module:** Phase 10 (BUG-009 testing mein mila) / `src/hooks/useFollowAnchorAnimations.ts`
 - **Severity:** P3
-- **Status:** OPEN
+- **Status:** FIXED (needs re-test, branch `recommendations`)
 - **Kya Hua (Summary):**
   Hook `animationstart`/`transitionrun` par 1 s tak har frame `document.documentElement` par synthetic `scroll` bhejta hai. Check `anchor && !target.contains(anchor)` hai, to jab page par `#video-nowplaying-anchor` hota hi nahi (desktop search/library), kisi bhi animation ya hover transition par ye loop chalta hai. Asar: `useRepositionVideo` har frame rect padhta hai (perf waste). Iski wajah se naya Dropdown chalte gaane mein khulte hi band ho jaata tha; wo Dropdown mein fix hai (BUG-009), hook nahi badla.
 - **Kaise Repeat Kare:** desktop par gaana chalao, `addEventListener('scroll', e => console.log(e.target), true)`, koi bhi button hover karo: `HTML` target wale events aate hain.
-- **Fix (proposal):** anchor na ho to return (`if (!anchor || !(...contains(anchor))) return`). Pehle check karna: mobile drawer khulte waqt anchor animation shuru hone se pehle mount hota hai ya nahi (phase 9 video-follow regression guard, `followAnchorAnimations.test.tsx`).
+- **Fix (2026-12-01):** loop sirf tab chalta hai jab animate hone wala element `#video-nowplaying-anchor` ya `#video-dock-anchor` ko contain kare (desktop dock bhi follow hota hai). Protected `useRepositionVideo.ts` nahi badla.
+- **Evidence:** unit tests (`followAnchorAnimations.test.tsx`: koi anchor nahi → hover par 0 scroll; dock anchor → ~1 s follow phir band; purana drawer slide-up test PASS). CDP preview (`scratch/moods_bug036_checks.mjs`, `tmp/moods/`): desktop 6 hovers, 14 animation/transition starts, **0** synthetic scrolls; mobile 390x844 drawer: teeno animationstart par anchor pehle se DOM mein tha (1 ne use hold kiya), anchor 1053 → 276px, video ek frame peeche follow karta hai (useRepositionVideo agle rAF par likhta hai), final gap 0px.
+- **UNVERIFIED:** real phone par drawer khulte waqt video box (user check).
 
 ---
-
-## Phase 10 — Fixed (Awaiting User Re-test)
 
 ### BUG-009 — Initial JS bundle size exceeds target (~290 kB gzip transferred)
 - **Phase / Module:** Phase 5a.1 / Performance Pass; fix Phase 10
