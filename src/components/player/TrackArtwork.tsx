@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type SyntheticEvent } from 'react'
 import type { Track } from '../../types'
 import { getTrackArtwork, type ArtworkSize } from '../../utils/trackArtwork'
 import { Music } from '../ui'
@@ -32,6 +32,11 @@ export function TrackArtwork({
     setHasError(false)
   }, [trackKey, size, track, thumbnailUrl])
 
+  const handleLoad = (e: SyntheticEvent<HTMLImageElement>) => {
+    // A missing hq720 comes back as YouTube's 120x90 grey placeholder (HTTP 404, but it still decodes): step down.
+    if (imgSrc?.includes('/hq720.jpg') && e.currentTarget.naturalWidth <= 120) handleError()
+  }
+
   const handleError = () => {
     if (imgSrc?.includes('/hq720.jpg')) {
       // Fallback from hq720 to mqdefault (16:9)
@@ -64,6 +69,7 @@ export function TrackArtwork({
       height={40}
       loading="lazy"
       decoding="async"
+      onLoad={handleLoad}
       onError={handleError}
       className={`w-full h-full object-cover scale-[1.02] ${className}`}
     />

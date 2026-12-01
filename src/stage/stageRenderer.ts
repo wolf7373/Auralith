@@ -2,7 +2,7 @@ import { LinearFilter, Mesh, OrthographicCamera, PerspectiveCamera, PlaneGeometr
 import { auraFragment, compositeFragment, fullscreenVertex } from './auraShader'
 import { createSpecks } from './specks'
 import { createMonolith } from './monolith'
-import { stage } from './stageState'
+import { pokeStage, stage } from './stageState'
 
 const FRAME_MS = 1000 / 30
 const SLEEP_AFTER_MS = 10_000
@@ -55,6 +55,7 @@ export function startStage(host: HTMLElement, { tier, onLost }: StageOptions): (
   let w = 0
   let h = 0
   const resize = () => {
+    pokeStage()
     w = host.clientWidth || window.innerWidth
     h = host.clientHeight || window.innerHeight
     renderer.setSize(w, h, false)
@@ -69,8 +70,12 @@ export function startStage(host: HTMLElement, { tier, onLost }: StageOptions): (
   const onPointer = (e: PointerEvent) => {
     stage.pointer.x = (e.clientX / window.innerWidth) * 2 - 1
     stage.pointer.y = (e.clientY / window.innerHeight) * 2 - 1
+    pokeStage()
   }
   window.addEventListener('pointermove', onPointer, { passive: true })
+  // The slab follows its slot: a scroll in the Now Playing sheet (or any scroll) wakes the loop so it keeps up.
+  const onScroll = () => stage.monolith.show > 0 && pokeStage()
+  window.addEventListener('scroll', onScroll, { capture: true, passive: true })
 
   let raf = 0
   let last = 0
@@ -146,6 +151,7 @@ export function startStage(host: HTMLElement, { tier, onLost }: StageOptions): (
     stage.wake = null
     window.removeEventListener('resize', resize)
     window.removeEventListener('pointermove', onPointer)
+    window.removeEventListener('scroll', onScroll, { capture: true })
     document.removeEventListener('visibilitychange', onVisible)
     renderer.domElement.removeEventListener('webglcontextlost', onLostCtx)
     specks.dispose()

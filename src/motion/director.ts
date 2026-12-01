@@ -27,8 +27,16 @@ export function setAura(aura: Aura) {
   return tl
 }
 
+let primed: 1 | -1 = 1
+
+/** A swipe sets the way the next flip turns (it keeps going the way the finger went). */
+export function primeFlip(direction: 1 | -1) {
+  primed = direction
+}
+
 /** Track change: the glass slab turns half a turn; the cover is swapped while it is edge-on. Rapid Next keeps adding turns. */
-export function flipMonolith(direction: 1 | -1 = 1) {
+export function flipMonolith(direction: 1 | -1 = primed) {
+  primed = 1
   flipTween?.kill()
   pokeStage()
   stage.monolith.flipTarget += Math.PI * direction

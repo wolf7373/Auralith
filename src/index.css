@@ -391,3 +391,17 @@ html[data-np-open] .np-hide {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Mobile Now Playing (immersive sheet): the stage shows through; the lower half darkens so the title and controls read. */
+@media (max-width: 767.98px) {
+  .np-immersive-scrim {
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 40%,
+      color-mix(in srgb, var(--bg-base) 60%, transparent) 56%,
+      color-mix(in srgb, var(--bg-base) 86%, transparent) 76%,
+      color-mix(in srgb, var(--bg-base) 94%, transparent) 100%
+    );
+  }
+}

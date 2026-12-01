@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { motion, useReducedMotion, type PanInfo } from 'framer-motion'
 import type { Track } from '../../types'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { usePlayerStore } from '../../stores/playerStore'
 import { TrackArtwork } from '../player/TrackArtwork'
 import { SwipePeekArt } from './SwipePeekArt'
+import { useArrowKeySkip } from '../../hooks/useArrowKeySkip'
 
 interface SwipeableMediaCardProps {
   currentTrack: Track | null
@@ -39,20 +40,7 @@ export function SwipeableMediaCard({
   const isEmbedBlocked = usePlayerStore((s) => s.isEmbedBlocked || Boolean(s.errorMessage && /101|150|embed/i.test(s.errorMessage)))
   const dragStartTimeRef = useRef(0)
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) return
-      if (e.key === 'ArrowLeft') {
-        e.preventDefault()
-        onPrevious()
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault()
-        onNext()
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [onNext, onPrevious])
+  useArrowKeySkip(onPrevious, onNext)
 
   const handleDragEnd = (_: unknown, info: PanInfo) => {
     const { x: offsetX, y: offsetY } = info.offset
