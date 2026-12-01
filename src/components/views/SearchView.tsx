@@ -53,14 +53,16 @@ export function SearchView() {
   const localCount = useLibraryStore((s) => s.localTracks.length)
 
   return (
-    <div className="pt-6 md:pt-8 pb-12 px-4 md:px-6 max-w-4xl mx-auto space-y-6 select-none">
-      <div className="space-y-4">
-        <h1 className="text-headline text-[var(--text-primary)] flex items-baseline gap-2">
-          Search
-          <span lang="hi" className="text-base font-medium text-[var(--color-primary-soft)]/80">
+    <div className="pt-6 md:pt-10 pb-12 px-4 md:px-8 max-w-4xl mx-auto space-y-7 select-none">
+      <div className="space-y-5">
+        <header>
+          <h1 className="font-display font-extrabold tracking-[-0.03em] leading-[1.02] text-[2.5rem] md:text-[3.5rem] text-[var(--text-primary)]">
+            Search
+          </h1>
+          <p lang="hi" className="mt-1.5 text-sm md:text-base font-semibold text-[var(--color-primary-soft)]">
             खोज
-          </span>
-        </h1>
+          </p>
+        </header>
         <SearchInputBar
           query={query}
           isLoading={isLoading}
@@ -97,7 +99,7 @@ export function SearchView() {
           <SearchErrorBanner error={error} onRetry={() => handleSearch()} />
 
           {!isLoading && !error && submittedQuery !== null && results.length === 0 && !spotifyCollection && (
-            <p className="p-6 rounded-2xl bg-[var(--bg-low)] text-center text-sm text-[var(--text-secondary)]">
+            <p className="p-6 rounded-[24px] glass text-center text-sm text-[var(--text-secondary)]">
               No songs found for &quot;{submittedQuery}&quot;. Try another spelling or paste a YouTube link.
             </p>
           )}

@@ -114,9 +114,9 @@ export function SearchInputBar({
             disabled={isLoading || !query.trim()}
             aria-label="Search"
             title="Search"
-            className="w-10 h-10 flex-shrink-0 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] shadow-[var(--shadow-amber)] hover:brightness-110 disabled:opacity-40 disabled:shadow-none flex items-center justify-center cursor-pointer transition"
+            className="w-12 h-12 md:w-14 md:h-14 flex-shrink-0 rounded-[18px] md:rounded-[22px] bg-[var(--text-primary)] text-[var(--on-accent)] shadow-[0_0_26px_-6px_var(--aura-1)] hover:brightness-110 disabled:opacity-30 disabled:shadow-none flex items-center justify-center cursor-pointer transition"
           >
-            <Search className="w-5 h-5" />
+            <Search className="w-5 h-5 md:w-6 md:h-6" />
           </button>
         }
       />
