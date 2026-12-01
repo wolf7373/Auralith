@@ -3,6 +3,7 @@ import type { Track as TrackType } from '../../types'
 import type { SearchResult } from '../../services/search'
 import { usePlayerStore } from '../../stores/playerStore'
 import { Track } from './Track'
+import { SectionHeader } from './SectionHeader'
 
 interface SearchResultsListProps {
   results: SearchResult[]
@@ -52,15 +53,13 @@ export function SearchResultsList({
   if (results.length === 0) return null
 
   return (
-    <div className="space-y-3 pt-2">
-      <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] px-1">
-        <span>Found {results.length} tracks</span>
-        {provider && provider !== 'none' && (
-          <span className="font-mono text-[11px] text-[var(--text-muted)] bg-white/5 px-2 py-0.5 rounded">
-            via {provider}
-          </span>
-        )}
-      </div>
+    <section aria-label="Song results" className="space-y-3">
+      <SectionHeader
+        title="Songs"
+        hindi="गाने"
+        chip={`${results.length} ${results.length === 1 ? 'result' : 'results'}`}
+        subtitle={provider && provider !== 'none' ? `From YouTube, via ${provider.split(' (')[0]}` : undefined}
+      />
 
       <div className="space-y-2">
         {results.map((track, i) => {
@@ -74,7 +73,7 @@ export function SearchResultsList({
             <div
               key={`${track.id}-${i}`}
               ref={isActive ? activeTrackRef : null}
-              style={{ contentVisibility: 'auto', containIntrinsicSize: '56px' }}
+              style={{ contentVisibility: 'auto', containIntrinsicSize: '72px' }}
             >
               <Track
                 track={resolvedTrack}
@@ -90,7 +89,7 @@ export function SearchResultsList({
       </div>
 
       {loadMoreError && (
-        <div className="pt-2 text-center text-xs text-[var(--color-danger)] flex items-center justify-center gap-2">
+        <div className="pt-2 text-center text-sm text-[var(--error)] flex items-center justify-center gap-2">
           <span>{loadMoreError}</span>
           {onLoadMore && (
             <button
@@ -110,7 +109,7 @@ export function SearchResultsList({
             type="button"
             onClick={onLoadMore}
             disabled={isLoadingMore}
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--color-primary)] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
+            className="min-h-[44px] px-5 rounded-full text-sm font-semibold bg-[var(--bg-surface)] text-[var(--color-primary-soft)] hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
           >
             {isLoadingMore ? (
               <>
@@ -125,10 +124,10 @@ export function SearchResultsList({
       )}
 
       {!hasMore && results.length > 0 && (
-        <div className="pt-2 pb-4 text-center text-[11px] text-[var(--text-muted)]">
+        <div className="pt-2 pb-4 text-center text-xs text-[var(--text-muted)]">
           {results.length >= 100 ? 'Maximum 100 tracks reached' : 'No more results'}
         </div>
       )}
-    </div>
+    </section>
   )
 }

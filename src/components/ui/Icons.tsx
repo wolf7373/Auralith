@@ -49,5 +49,6 @@ export {
   AudioLines,
   Share2,
   Timer,
+  MonitorPlay,
 } from 'lucide-react'
 

@@ -1,47 +1,45 @@
-import { Clock } from '../ui'
+import { X } from '../ui'
+import { SectionHeader } from './SectionHeader'
 
 interface SearchHistoryChipsProps {
   history: string[]
   onSelectQuery: (query: string) => void
+  onRemoveQuery: (query: string) => void
   onClearHistory: () => void
 }
 
-export function SearchHistoryChips({
-  history,
-  onSelectQuery,
-  onClearHistory,
-}: SearchHistoryChipsProps) {
+/** Stitch "Recent searches": tap a chip to search again, x drops one, "Clear history" drops all. */
+export function SearchHistoryChips({ history, onSelectQuery, onRemoveQuery, onClearHistory }: SearchHistoryChipsProps) {
   if (history.length === 0) return null
 
   return (
-    <div className="space-y-2 pt-2">
-      <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-        <span className="flex items-center gap-1.5 font-medium">
-          <Clock className="w-3.5 h-3.5 text-[var(--color-primary)]" />
-          Recent Searches
-        </span>
-        <button
-          type="button"
-          onClick={onClearHistory}
-          className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
-        >
-          Clear
-        </button>
-      </div>
+    <section aria-label="Recent searches" className="space-y-3">
+      <SectionHeader title="Recent searches" hindi="हाल की खोजें" action={{ label: 'Clear history', onClick: onClearHistory }} />
       <div className="flex flex-wrap gap-2">
         {history.map((query) => (
-          <button
+          <div
             key={query}
-            type="button"
-            onClick={() => onSelectQuery(query)}
-            className="px-3 py-1.5 rounded-xl bg-[var(--bg-elevated)] hover:bg-[var(--accent-glow-subtle)] border border-[var(--border-subtle)] hover:border-[var(--color-primary)]/40 text-xs text-[var(--text-primary)] transition-all cursor-pointer flex items-center gap-1 max-w-[220px]"
-            title={query}
+            className="flex items-center max-w-full rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] transition-colors"
           >
-            <span className="truncate">{query}</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => onSelectQuery(query)}
+              title={query}
+              className="min-h-[40px] pl-4 pr-1 text-sm font-medium text-[var(--text-primary)] truncate max-w-[220px] cursor-pointer"
+            >
+              {query}
+            </button>
+            <button
+              type="button"
+              onClick={() => onRemoveQuery(query)}
+              aria-label={`Remove "${query}"`}
+              className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--error)] cursor-pointer transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         ))}
       </div>
-    </div>
+    </section>
   )
 }
-

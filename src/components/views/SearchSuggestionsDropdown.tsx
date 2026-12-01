@@ -19,7 +19,7 @@ export function SearchSuggestionsDropdown({
     <div
       role="listbox"
       aria-label="Search suggestions"
-      className="absolute top-full left-0 right-0 mt-1.5 py-1.5 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-xl shadow-2xl z-[var(--z-popover,50)] max-h-60 overflow-y-auto"
+      className="absolute top-full left-0 right-0 mt-2 py-2 bg-[var(--bg-elevated)] border border-[var(--border-subtle)] rounded-2xl shadow-[var(--shadow-card)] z-[var(--z-popover,50)] max-h-60 overflow-y-auto"
     >
       {suggestions.map((item, idx) => {
         const isSelected = idx === selectedIndex
@@ -33,13 +33,13 @@ export function SearchSuggestionsDropdown({
               e.preventDefault()
               onSelect(item)
             }}
-            className={`px-3.5 py-2 text-xs flex items-center gap-2.5 cursor-pointer transition-colors ${
+            className={`px-4 min-h-[44px] text-sm flex items-center gap-3 cursor-pointer transition-colors ${
               isSelected
-                ? 'bg-white/10 text-[var(--text-primary)] font-medium'
-                : 'text-[var(--text-secondary)] hover:bg-white/5 hover:text-[var(--text-primary)]'
+                ? 'bg-[var(--bg-highest)] text-[var(--text-primary)] font-medium'
+                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-highest)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Search className="w-3.5 h-3.5 text-[var(--text-muted)] flex-shrink-0" />
+            <Search className="w-4 h-4 text-[var(--text-muted)] flex-shrink-0" />
             <span className="truncate">{item}</span>
           </div>
         )

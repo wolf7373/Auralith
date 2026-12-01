@@ -32,6 +32,18 @@ export function addSearchHistory(query: string): string[] {
   }
 }
 
+/** Drops one recent search (case-insensitive) and returns the list that is left. */
+export function removeSearchHistory(query: string): string[] {
+  const target = query.trim().toLowerCase()
+  try {
+    const updated = getSearchHistory().filter((q) => q.toLowerCase() !== target)
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(updated))
+    return updated
+  } catch {
+    return getSearchHistory()
+  }
+}
+
 export function clearSearchHistory(): void {
   try {
     localStorage.removeItem(HISTORY_KEY)

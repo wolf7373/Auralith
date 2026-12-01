@@ -52,7 +52,7 @@ describe('Phase 3 Component Tests', () => {
     fireEvent.click(searchBtn)
 
     expect(useUIStore.getState().activeTab).toBe('search')
-    expect(await screen.findByText('Search & Discovery', {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /^Search/ }, { timeout: 5000 })).toBeInTheDocument()
 
     // Click on Library in mobile nav
     const libraryBtn = mobileNav.querySelector('button:nth-child(3)') as HTMLButtonElement

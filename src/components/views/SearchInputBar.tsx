@@ -102,24 +102,24 @@ export function SearchInputBar({
 
   return (
     <div ref={containerRef} className="relative space-y-2.5" onKeyDown={handleKeyDown}>
-      <div className="flex gap-2">
-        <div className="flex-1">
-          <SearchInput
-            value={query}
-            onChange={handleChange}
-            placeholder="Search tracks, artists, or paste YouTube/Spotify link..."
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => triggerSearch(query)}
-          disabled={isLoading || !query.trim()}
-          className="px-5 rounded-lg bg-[var(--color-primary)] hover:opacity-90 disabled:opacity-40 text-[var(--on-accent)] text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px] transition-opacity"
-        >
-          <Search className="w-4 h-4" />
-          <span>Search</span>
-        </button>
-      </div>
+      <SearchInput
+        value={query}
+        onChange={handleChange}
+        size="lg"
+        placeholder="Search tracks, artists, or paste a link"
+        trailing={
+          <button
+            type="button"
+            onClick={() => triggerSearch(query)}
+            disabled={isLoading || !query.trim()}
+            aria-label="Search"
+            title="Search"
+            className="w-10 h-10 flex-shrink-0 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] shadow-[var(--shadow-amber)] hover:brightness-110 disabled:opacity-40 disabled:shadow-none flex items-center justify-center cursor-pointer transition"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+        }
+      />
 
       <SearchSuggestionsDropdown
         suggestions={suggestions}

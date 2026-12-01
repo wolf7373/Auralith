@@ -1,16 +1,13 @@
 import { memo, useState } from 'react'
 import type { Track as TrackType } from '../../types'
 import { cleanArtistName } from '../../utils/cleanArtist'
-import { Play, HoverLift, PressScale, Dropdown, MoreVertical, Plus, Heart, ListPlus } from '../ui'
+import { formatClock, trackBadge } from '../../utils/trackBadge'
+import { Play, Dropdown, MoreVertical, Plus, ListPlus } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
+import { LikeButton } from '../player/LikeButton'
 import { useLibraryStore } from '../../stores/libraryStore'
 import { isOnline } from '../../services/network/onlineStatus'
 import { AddToPlaylistModal } from '../library/AddToPlaylistModal'
-
-function formatDuration(seconds?: number): string {
-  if (!seconds || seconds <= 0) return '--:--'
-  return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`
-}
 
 interface TrackProps {
   track: TrackType
@@ -22,25 +19,16 @@ interface TrackProps {
   onPlayNext?: (track: TrackType) => void
 }
 
-export const Track = memo(function Track({
-  track,
-  index,
-  isActive = false,
-  onPlay,
-  onAddToQueue,
-  onPlayNext,
-}: TrackProps) {
+/**
+ * Stitch result card: art with the real source badge (YT, or the saved file's format), title, artist and length,
+ * heart and a menu. A tap anywhere on the card plays; the art + text area is also the keyboard "Play" button.
+ */
+export const Track = memo(function Track({ track, isActive = false, onPlay, onAddToQueue, onPlayNext }: TrackProps) {
   const [isPlaylistModalOpen, setIsPlaylistModalOpen] = useState(false)
-  const isLiked = useLibraryStore((s) => s.likedTrackIds.includes(track.id))
-  const toggleLike = useLibraryStore((s) => s.toggleLike)
+  // A string, so the card only re-renders when its own badge changes.
+  const badge = useLibraryStore((s) => trackBadge(track, s.localVaultMeta))
 
   const menuItems = [
-    {
-      key: 'like-toggle',
-      icon: <Heart className={`w-3.5 h-3.5 ${isLiked ? 'fill-current text-[var(--color-primary)]' : ''}`} />,
-      label: isLiked ? 'Unlike' : 'Like',
-      onClick: () => toggleLike(track),
-    },
     {
       key: 'add-playlist',
       icon: <ListPlus className="w-3.5 h-3.5 text-[var(--color-primary)]" />,
@@ -51,67 +39,76 @@ export const Track = memo(function Track({
     ...(onAddToQueue ? [{ key: 'add-queue', icon: <Plus className="w-3.5 h-3.5 text-[var(--color-primary)]" />, label: 'Add to queue', onClick: () => onAddToQueue(track) }] : []),
   ]
 
-  const durStr = formatDuration(track.duration)
   const offlineUnplayable = !isOnline() && track.sourceType !== 'local'
+  const isYouTube = badge === 'YT'
 
   return (
-    <HoverLift>
+    <>
       <div
         onClick={() => onPlay(track)}
-        className={`flex items-center gap-4 px-4 py-3 rounded-2xl transition-colors cursor-pointer select-none group ${
+        className={`group flex items-center gap-1 pl-2 pr-1 py-2 rounded-2xl transition-colors cursor-pointer select-none ${
           isActive
-            ? 'bg-[var(--accent-glow-subtle)] border border-[var(--color-primary)]/30'
+            ? 'bg-[var(--color-primary-tint)]'
             : offlineUnplayable
-            ? 'bg-white/[0.02] opacity-60 border border-[var(--border-subtle)]'
-            : 'bg-white/[0.03] hover:bg-white/[0.07] border border-[var(--border-subtle)]'
+              ? 'bg-[var(--bg-low)] opacity-60'
+              : 'bg-[var(--bg-low)] hover:bg-[var(--bg-surface)]'
         }`}
       >
-        <span className="w-6 text-center text-xs tabular-nums text-[var(--text-secondary)]">{index + 1}</span>
-        <div className="w-10 h-10 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex-shrink-0 flex items-center justify-center overflow-hidden shadow-sm">
-          <TrackArtwork key={track.id} track={track} alt={track.title} iconSize="sm" />
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onPlay(track)
+          }}
+          aria-label={`Play ${track.title}`}
+          className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-xl"
+        >
+          <span className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-[var(--bg-elevated)]">
+            <TrackArtwork key={track.id} track={track} alt="" iconSize="sm" />
+            <span
+              className={`absolute bottom-1 right-1 px-1.5 rounded-md text-[10px] font-bold leading-4 ${
+                isYouTube ? 'bg-[var(--color-primary)] text-[var(--on-accent)]' : 'bg-[var(--accent-secondary)] text-[var(--on-accent)]'
+              }`}
+            >
+              {badge}
+            </span>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`block text-sm font-semibold truncate ${isActive ? 'text-[var(--color-primary-soft)]' : 'text-[var(--text-primary)]'}`}>
+              {track.title}
+            </span>
+            <span className="mt-0.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] min-w-0">
+              <span className="truncate">{cleanArtistName(track.artist)}</span>
+              {track.duration > 0 && <span className="shrink-0 tabular-nums text-[var(--text-muted)]">{formatClock(track.duration)}</span>}
+              {offlineUnplayable && (
+                <span
+                  data-testid="badge-needs-internet"
+                  className="shrink-0 px-1.5 rounded text-[10px] font-medium leading-4 bg-[var(--color-primary-tint)] text-[var(--color-primary-soft)]"
+                >
+                  Needs internet
+                </span>
+              )}
+            </span>
+          </span>
+        </button>
+
+        <LikeButton track={track} size="sm" />
+
+        <div onClick={(e) => e.stopPropagation()}>
+          <Dropdown items={menuItems}>
+            <button
+              type="button"
+              className="w-11 h-11 rounded-full flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-highest)] transition-colors cursor-pointer"
+              aria-label={`Options for ${track.title}`}
+            >
+              <MoreVertical className="w-4 h-4" />
+            </button>
+          </Dropdown>
         </div>
-        <div className="flex-1 min-w-0">
-          <p className={`text-sm font-medium truncate ${isActive ? 'text-[var(--color-primary)]' : 'text-[var(--text-primary)]'}`}>
-            {track.title}
-          </p>
-          <div className="flex items-center gap-2 truncate">
-            <p className="text-xs text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
-            {offlineUnplayable && (
-              <span data-testid="badge-needs-internet" className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20 flex-shrink-0">
-                Needs internet
-              </span>
-            )}
-          </div>
-        </div>
-
-        {durStr && <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] hidden sm:inline-block">{durStr}</span>}
-
-        {menuItems.length > 0 && (
-          <div onClick={(e) => e.stopPropagation()}>
-            <Dropdown items={menuItems}>
-              <button
-                type="button"
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-colors cursor-pointer"
-                aria-label={`Options for ${track.title}`}
-              >
-                <MoreVertical className="w-4 h-4" />
-              </button>
-            </Dropdown>
-          </div>
-        )}
-
-        <PressScale>
-          <button
-            type="button"
-            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-neutral-300 hover:text-white"
-            aria-label={`Play ${track.title}`}
-          >
-            <Play className="w-4 h-4 fill-current ml-0.5" />
-          </button>
-        </PressScale>
       </div>
+      {/* Outside the card: clicks in the modal (a portal) still bubble through React and must not play the song. */}
       {isPlaylistModalOpen && <AddToPlaylistModal open={isPlaylistModalOpen} track={track} onClose={() => setIsPlaylistModalOpen(false)} />}
-    </HoverLift>
+    </>
   )
 })
 

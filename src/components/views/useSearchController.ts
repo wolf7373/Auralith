@@ -6,6 +6,7 @@ import {
   getSearchHistory,
   addSearchHistory,
   clearSearchHistory,
+  removeSearchHistory,
   fetchSearchSuggestions,
   type SearchResult,
   type SpotifyCollection,
@@ -185,9 +186,11 @@ export function useSearchController() {
     setHistory([])
   }
 
+  const handleRemoveHistory = (q: string) => setHistory(removeSearchHistory(q))
+
   return {
     query, setQuery, submittedQuery, isLoading, isLoadingMore, loadMoreError, hasMore,
     error, results, provider, correctedQuery, spotifyCollection, history, suggestions,
-    handleSearch, handleLoadMore, handleClearHistory,
+    handleSearch, handleLoadMore, handleClearHistory, handleRemoveHistory,
   }
 }
