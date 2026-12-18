@@ -17,8 +17,8 @@ function Chips() {
       onChange={setV}
       options={[
         { id: 'all', label: 'All' },
-        { id: 'youtube', label: 'YouTube' },
-        { id: 'local', label: 'Local', count: 4 },
+        { id: 'youtube', label: 'Online' },
+        { id: 'local', label: 'My files', count: 4 },
       ]}
     />
   )
@@ -57,11 +57,11 @@ describe('Search v2', () => {
     const pressed = () => screen.getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true')
     expect(pressed().map((b) => b.textContent)).toEqual(['All'])
     expect(container.querySelectorAll('span.absolute.inset-0')).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: /^YouTube/ }))
-    expect(pressed().map((b) => b.textContent)).toEqual(['YouTube'])
-    expect(screen.getByRole('button', { name: /^YouTube/ }).querySelector('span.absolute.inset-0')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Online/ }))
+    expect(pressed().map((b) => b.textContent)).toEqual(['Online'])
+    expect(screen.getByRole('button', { name: /^Online/ }).querySelector('span.absolute.inset-0')).not.toBeNull()
     expect(container.querySelectorAll('span.absolute.inset-0')).toHaveLength(1)
-    expect(screen.getByRole('button', { name: /^Local/ })).toHaveTextContent('Local4')
+    expect(screen.getByRole('button', { name: /^My files/ })).toHaveTextContent('My files4')
   })
 
   it('page title is set big, and the field keeps its search hint', () => {

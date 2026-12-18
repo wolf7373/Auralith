@@ -19,8 +19,8 @@ export function SearchFilterChips({ value, onChange, localCount }: SearchFilterC
       onChange={onChange}
       options={[
         { id: 'all', label: 'All' },
-        { id: 'youtube', label: 'YouTube', icon: MonitorPlay },
-        { id: 'local', label: 'Local', icon: FolderOpen, iconClass: 'text-[var(--accent-secondary)]', count: localCount },
+        { id: 'youtube', label: 'Online', icon: MonitorPlay },
+        { id: 'local', label: 'My files', icon: FolderOpen, iconClass: 'text-[var(--accent-secondary)]', count: localCount },
       ]}
     />
   )
