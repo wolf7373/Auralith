@@ -2,7 +2,7 @@ import { memo, useState } from 'react'
 import type { Track as TrackType } from '../../types'
 import { cleanArtistName } from '../../utils/cleanArtist'
 import { formatClock, trackBadge } from '../../utils/trackBadge'
-import { Play, Dropdown, MoreVertical, Plus, ListPlus } from '../ui'
+import { Play, Dropdown, MoreVertical, Plus, ListPlus, EqualizerIcon } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
 import { getTrackArtwork } from '../../utils/trackArtwork'
 import { LocalCover } from './LocalCover'
@@ -25,7 +25,7 @@ interface TrackProps {
  * Glass result row: art with the real source badge (YT, or the saved file's format), title, artist and length,
  * heart and a menu. A tap anywhere on the card plays; the art + text area is also the keyboard "Play" button.
  */
-export const Track = memo(function Track({ track, isActive = false, onPlay, onAddToQueue, onPlayNext }: TrackProps) {
+export const Track = memo(function Track({ track, isActive = false, isPlaying = false, onPlay, onAddToQueue, onPlayNext }: TrackProps) {
   const [isPlaylistModalOpen, setIsPlaylistModalOpen] = useState(false)
   // A string, so the card only re-renders when its own badge changes.
   const badge = useLibraryStore((s) => trackBadge(track, s.localVaultMeta))
@@ -76,8 +76,9 @@ export const Track = memo(function Track({ track, isActive = false, onPlay, onAd
             </span>
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`block text-sm font-semibold truncate ${isActive ? 'text-[var(--color-primary-soft)]' : 'text-[var(--text-primary)]'}`}>
-              {track.title}
+            <span className={`flex items-center gap-1.5 text-sm font-semibold min-w-0 ${isActive ? 'text-[var(--color-primary-soft)]' : 'text-[var(--text-primary)]'}`}>
+              {isActive && <EqualizerIcon isPlaying={isPlaying} />}
+              <span className="truncate">{track.title}</span>
             </span>
             <span className="mt-0.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] min-w-0">
               <span className="truncate">{cleanArtistName(track.artist)}</span>

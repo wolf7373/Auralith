@@ -20,12 +20,14 @@ export function DockMediaBox({
   const isEmbedBlocked = Boolean(errorMessage && /101|150|embed/i.test(errorMessage))
 
   return (
-    <div className="p-3 flex-shrink-0">
+    <div className="p-2.5 flex-shrink-0">
       <div
         id="video-dock-anchor"
         ref={anchorRef}
         data-testid="dock-anchor"
-        className="w-full aspect-video rounded-2xl overflow-hidden bg-[var(--bg-base)] border border-[var(--border-subtle)] flex items-center justify-center relative shadow-[0_24px_60px_-30px_var(--aura-1)]"
+        className={`rounded-2xl overflow-hidden bg-[var(--bg-base)] border border-[var(--border-subtle)] flex items-center justify-center relative shadow-[0_24px_60px_-30px_var(--aura-1)] ${
+          isVideoMode && isYouTube ? 'w-full aspect-video max-h-[132px] mx-auto' : 'w-full h-32'
+        }`}
       >
         {!isVideoMode || !isYouTube ? (
           <div className="w-full h-full relative overflow-hidden flex items-center justify-center">

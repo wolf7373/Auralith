@@ -140,7 +140,7 @@ describe('Phase 3c Design Integration Tests', () => {
   })
 
   // 4. Queue component renders Up next / History tabs and lists tracks
-  it('renders Queue with Up next and History tabs', () => {
+  it('renders Queue with History toggle in header', () => {
     const nextTrack: Track = {
       id: 'test-track-2',
       title: 'Next Journey',
@@ -158,15 +158,14 @@ describe('Phase 3c Design Integration Tests', () => {
     render(<Queue />)
 
     expect(screen.getByText('Queue')).toBeInTheDocument()
-    expect(screen.getByText('Up next (1)')).toBeInTheDocument()
-    expect(screen.getByText('History (0)')).toBeInTheDocument()
-    expect(screen.getByText('NOW PLAYING')).toBeInTheDocument()
+    const historyToggle = screen.getByRole('button', { name: /Show history \(0\)/i })
+    expect(historyToggle).toBeInTheDocument()
+    expect(screen.queryByText('NOW PLAYING')).toBeNull()
     expect(screen.getByText('Design Flow')).toBeInTheDocument()
     expect(screen.getByText('Next Journey')).toBeInTheDocument()
 
-    // Switch to History tab
-    const historyTab = screen.getByText('History (0)')
-    fireEvent.click(historyTab)
+    // Switch to History view
+    fireEvent.click(historyToggle)
     expect(screen.getByText(/No previous tracks played/i)).toBeInTheDocument()
   })
 
@@ -570,8 +569,6 @@ describe('Phase 3c Design Integration Tests', () => {
     const queueRoot = screen.getByTestId('queue-container')
 
     // Initial state: Queue has 0 upcoming tracks
-    const upNextTab = within(queueRoot).getByRole('button', { name: /Up next/i })
-    expect(upNextTab.textContent).toBe('Up next (0)')
     expect(within(queueRoot).getByText('No upcoming tracks in queue')).toBeInTheDocument()
 
     // 1. Click Sample Track 1 (+ Queue) -> Gotye
@@ -580,7 +577,6 @@ describe('Phase 3c Design Integration Tests', () => {
       fireEvent.click(sampleQueueButtons[1]!)
     })
     expect(useQueueStore.getState().queue.length).toBe(1)
-    expect(upNextTab.textContent).toBe('Up next (1)')
     expect(within(queueRoot).queryByText('No upcoming tracks in queue')).toBeNull()
     expect(within(queueRoot).getByText('Somebody That I Used To Know')).toBeInTheDocument()
 
@@ -589,7 +585,6 @@ describe('Phase 3c Design Integration Tests', () => {
       fireEvent.click(sampleQueueButtons[2]!)
     })
     expect(useQueueStore.getState().queue.length).toBe(2)
-    expect(upNextTab.textContent).toBe('Up next (2)')
     expect(within(queueRoot).getByText('Never Gonna Give You Up')).toBeInTheDocument()
 
     // 3. Click Sample Track 3 (+ Queue) -> Resonance
@@ -597,7 +592,6 @@ describe('Phase 3c Design Integration Tests', () => {
       fireEvent.click(sampleQueueButtons[3]!)
     })
     expect(useQueueStore.getState().queue.length).toBe(3)
-    expect(upNextTab.textContent).toBe('Up next (3)')
     expect(within(queueRoot).getByText('Resonance')).toBeInTheDocument()
 
     // 4. Add via Quick Play input box (+ Queue) -> 4th track
@@ -611,7 +605,6 @@ describe('Phase 3c Design Integration Tests', () => {
       await new Promise((resolve) => setTimeout(resolve, 50))
     })
     expect(useQueueStore.getState().queue.length).toBe(4)
-    expect(upNextTab.textContent).toBe('Up next (4)')
 
     // 5. Test updateTrackMeta: update 4th track's title without removing it
     const queuedTracks = useQueueStore.getState().queue
@@ -626,7 +619,6 @@ describe('Phase 3c Design Integration Tests', () => {
     // Assert track count is preserved, track was not removed, and updated title is rendered in Queue
     expect(useQueueStore.getState().queue.length).toBe(4)
     expect(useQueueStore.getState().queue[3]?.title).toBe('Updated Stream Title')
-    expect(upNextTab.textContent).toBe('Up next (4)')
     expect(within(queueRoot).getByText('Updated Stream Title')).toBeInTheDocument()
   })
 })

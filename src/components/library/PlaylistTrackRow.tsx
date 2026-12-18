@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Play, GripVertical, ChevronUp, ChevronDown, Trash2 } from '../ui'
+import { Play, GripVertical, ChevronUp, ChevronDown, Trash2, EqualizerIcon } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
 import { cleanArtistName } from '../../utils/cleanArtist'
 import { isOnline } from '../../services/network/onlineStatus'
@@ -7,9 +7,7 @@ import type { Track } from '../../types'
 
 function formatDuration(seconds?: number): string {
   if (!seconds || seconds <= 0) return '--:--'
-  const m = Math.floor(seconds / 60)
-  const s = Math.floor(seconds % 60)
-  return `${m}:${s.toString().padStart(2, '0')}`
+  return `${Math.floor(seconds / 60)}:${Math.floor(seconds % 60).toString().padStart(2, '0')}`
 }
 
 interface PlaylistTrackRowProps {
@@ -18,6 +16,7 @@ interface PlaylistTrackRowProps {
   isMissing?: boolean
   /** This song is the one playing: aura border, like the Search and Library rows. */
   active?: boolean
+  isPlaying?: boolean
   onPlay: () => void
   onMoveUp?: () => void
   onMoveDown?: () => void
@@ -32,6 +31,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
   index,
   isMissing = false,
   active = false,
+  isPlaying = false,
   onPlay,
   onMoveUp,
   onMoveDown,
@@ -63,8 +63,8 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
         <GripVertical className="w-3.5 h-3.5" />
       </span>
 
-      <span className={`w-6 text-center font-display text-sm font-bold tabular-nums ${active ? 'text-[var(--aura-1)]' : 'text-[var(--text-muted)]'}`}>
-        {index + 1}
+      <span className={`w-6 flex items-center justify-center font-display text-sm font-bold tabular-nums ${active ? 'text-[var(--aura-1)]' : 'text-[var(--text-muted)]'}`}>
+        {active ? <EqualizerIcon isPlaying={isPlaying} /> : index + 1}
       </span>
 
       <div className="w-12 h-12 rounded-xl overflow-hidden bg-[var(--bg-elevated)] flex-shrink-0 flex items-center justify-center">
