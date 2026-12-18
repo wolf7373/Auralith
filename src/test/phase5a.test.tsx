@@ -942,7 +942,35 @@ Second caption [music] line
       const containImg = screen.getByAltText('Cover')
       expect(containImg.className).toContain('object-contain')
       expect(containImg.className).toContain('rounded-xl')
+      expect(containImg.className).toContain('aspect-square')
+      expect(containImg.className).toContain('h-full')
       expect(containImg.className).not.toContain('object-cover')
+    })
+
+    it('QueueTrackItem More menu shows "Like" or "Unlike" based on liked state', async () => {
+      const { QueueTrackItem } = await import('../components/player/QueueTrackItem')
+      const { useLibraryStore } = await import('../stores/libraryStore')
+      const track = {
+        id: 'q-like-1',
+        title: 'Likeable Song',
+        artist: 'Artist',
+        duration: 120,
+        sourceType: 'youtube' as const,
+        youtubeVideoId: 'dQw4w9WgXcQ',
+        createdAt: 1,
+      }
+      useLibraryStore.setState({ likedTracks: [], likedTrackIds: [] })
+      render(<QueueTrackItem track={track} onPlay={() => {}} onRemove={() => {}} />)
+
+      fireEvent.click(screen.getByRole('button', { name: 'More queue actions' }))
+      const likeItem = screen.getByRole('menuitem', { name: 'Like' })
+      expect(likeItem).toBeInTheDocument()
+      fireEvent.click(likeItem)
+      expect(screen.queryByRole('menu')).toBeNull()
+      expect(useLibraryStore.getState().isLiked(track.id)).toBe(true)
+
+      fireEvent.click(screen.getByRole('button', { name: 'More queue actions' }))
+      expect(screen.getByRole('menuitem', { name: 'Unlike' })).toBeInTheDocument()
     })
   })
 })
