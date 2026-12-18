@@ -7,13 +7,16 @@ export function getCachedThumb(trackId: string): string | null {
     const raw = localStorage.getItem(THUMB_CACHE_KEY)
     if (!raw) return null
     const cache = JSON.parse(raw) as Record<string, string>
-    return cache[trackId] || null
+    const rawId = trackId.replace(/^spotify:/, '')
+    const url = cache[trackId] || cache[rawId] || cache[`spotify:${rawId}`] || null
+    return url && !url.includes('mosaic.scdn.co') ? url : null
   } catch {
     return null
   }
 }
 
 export function setCachedThumb(trackId: string, url: string): void {
+  if (!url || url.includes('mosaic.scdn.co')) return
   try {
     const raw = localStorage.getItem(THUMB_CACHE_KEY)
     const cache = raw ? (JSON.parse(raw) as Record<string, string>) : {}

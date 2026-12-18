@@ -23,6 +23,7 @@ export function useSpotifyImport() {
         if (best.thumbnailUrl) {
           setCachedThumb(t.id, best.thumbnailUrl)
           setResolvedThumbs((prev) => ({ ...prev, [t.id]: best.thumbnailUrl! }))
+          useQueueStore.getState().updateTrackThumbnails({ [t.id]: best.thumbnailUrl })
         }
         return {
           id: `spotify:${t.id}`,
@@ -131,7 +132,9 @@ export function useSpotifyImport() {
     }
     if (Object.keys(cached).length > 0) {
       setResolvedThumbs((prev) => ({ ...cached, ...prev }))
+      useQueueStore.getState().updateTrackThumbnails(cached)
     }
+    const batch: Record<string, string> = {}
     let idx = 0
     const worker = async () => {
       while (idx < pending.length) {
@@ -140,11 +143,15 @@ export function useSpotifyImport() {
         const thumb = await fetchTrackThumbnail(item.title, item.artist)
         if (thumb) {
           setCachedThumb(item.id, thumb)
-          setResolvedThumbs((prev) => ({ ...prev, [item.id]: thumb }))
+          batch[item.id] = thumb
         }
       }
     }
     await Promise.all([worker(), worker()])
+    if (Object.keys(batch).length > 0) {
+      setResolvedThumbs((prev) => ({ ...prev, ...batch }))
+      useQueueStore.getState().updateTrackThumbnails(batch)
+    }
   }, [])
 
   return {
