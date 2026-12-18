@@ -3,6 +3,7 @@ import { describe, it, expect, afterEach, onTestFinished } from 'vitest'
 import { VirtualRows } from '../components/views/VirtualRows'
 import { FilterChips } from '../components/views/FilterChips'
 import { SearchView } from '../components/views/SearchView'
+import { SearchResultsList } from '../components/views/SearchResultsList'
 import { useState } from 'react'
 
 const rows = Array.from({ length: 100 }, (_, i) => `Song ${i}`)
@@ -68,5 +69,29 @@ describe('Search v2', () => {
     render(<SearchView />)
     expect(screen.getByRole('heading', { level: 1, name: 'Search' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText(/Search tracks/i)).toHaveAttribute('enterkeyhint', 'search')
+  })
+
+  it('shows "Online results" instead of provider/YouTube names under SearchResultsList', () => {
+    render(
+      <SearchResultsList
+        results={[
+          {
+            id: 'yt-1',
+            title: 'Test Track',
+            artist: 'Test Artist',
+            duration: 180,
+            sourceType: 'youtube',
+            youtubeVideoId: 'dQw4w9WgXcQ',
+            createdAt: 1,
+          },
+        ]}
+        provider="piped (https://piped.example)"
+        onPlayIndex={() => {}}
+        onAddToQueue={() => {}}
+        onPlayNext={() => {}}
+      />,
+    )
+    expect(screen.getByText('Online results')).toBeInTheDocument()
+    expect(screen.queryByText(/piped|YouTube/i)).toBeNull()
   })
 })

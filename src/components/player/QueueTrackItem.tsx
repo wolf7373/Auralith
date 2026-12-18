@@ -55,7 +55,7 @@ export const QueueTrackItem = memo(function QueueTrackItem({
       onDrop={onDrop}
       onDragEnd={onDragEnd}
       onClick={onPlay}
-      className={`relative group flex items-center gap-2 px-2 py-1.5 rounded-xl border cursor-pointer text-xs transition-colors ${
+      className={`relative group flex items-center gap-2 px-2 py-1.5 rounded-xl border overflow-hidden cursor-pointer text-xs transition-colors ${
         isDragging
           ? 'opacity-40 border-[var(--aura-1)] bg-[var(--color-primary-tint)]'
           : offlineUnplayable

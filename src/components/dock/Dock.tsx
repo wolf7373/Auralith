@@ -97,11 +97,7 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
       </div>
 
       {/* Dock Tab Content */}
-      <div
-        className={`flex-1 min-h-0 border-t border-[var(--border-subtle)] ${
-          dockTab === 'lyrics' ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'
-        }`}
-      >
+      <div className="flex-1 min-h-0 border-t border-[var(--border-subtle)] overflow-hidden flex flex-col">
         {dockTab === 'upnext' ? (
           <Queue />
         ) : (

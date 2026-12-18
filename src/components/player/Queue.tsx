@@ -66,11 +66,11 @@ export function Queue({ onSelectTrack }: QueueProps) {
       <QueueHeader queueLength={queue.length} upNextCount={upNextTracks.length} historyCount={historyTracks.length} activeTab={activeTab} onSelectTab={setActiveTab} onClearQueue={clearQueue} />
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto space-y-3 min-h-0 pr-1">
+      <div className="flex-1 overflow-y-auto space-y-3 min-h-0 pr-2">
         {activeTab === 'upnext' ? (
           <>
             {currentTrack && (
-              <div className="flex items-center gap-2.5 p-2 rounded-xl bg-[var(--color-primary-tint)] border border-[var(--aura-1)]/50">
+              <div className="flex items-center gap-2.5 p-2 rounded-xl overflow-hidden bg-[var(--color-primary-tint)] border border-[var(--aura-1)]/50">
                 <div className="w-9 h-9 rounded-lg overflow-hidden bg-[var(--bg-elevated)] flex-shrink-0 flex items-center justify-center border border-[var(--border-subtle)]">
                   <TrackArtwork key={currentTrack.id} track={currentTrack} alt={currentTrack.title} iconSize="sm" />
                 </div>
