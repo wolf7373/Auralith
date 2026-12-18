@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { AlertCircle, Check, Music } from './Icons'
-import { subscribeToasts, type ToastItem } from './toastService'
+import { subscribeToasts, removeToast, type ToastItem } from './toastService'
 
 export function ToastContainer() {
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -20,18 +20,30 @@ export function ToastContainer() {
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[var(--bg-elevated)]/95 text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-[0_4px_16px_rgba(0,0,0,0.3)] backdrop-blur-md transition-all duration-150 ease-out transform scale-100 opacity-100 animate-in fade-in zoom-in-95"
+          className="pointer-events-auto flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[var(--bg-elevated)]/95 text-[var(--text-primary)] border border-[var(--border-subtle)] shadow-[0_4px_16px_rgba(0,0,0,0.3)] backdrop-blur-md transition-all duration-150 ease-out transform scale-100 opacity-100 animate-in fade-in zoom-in-95"
         >
           {t.type === 'error' ? (
             <AlertCircle className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" />
           ) : t.type === 'success' ? (
-            <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+            <Check className="w-3.5 h-3.5 text-[var(--success)] flex-shrink-0" />
           ) : t.type === 'warning' ? (
-            <AlertCircle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+            <AlertCircle className="w-3.5 h-3.5 text-[var(--warning)] flex-shrink-0" />
           ) : (
             <Music className="w-3.5 h-3.5 text-[var(--color-primary)] flex-shrink-0" />
           )}
           <span className="truncate max-w-[320px]">{t.content}</span>
+          {t.action && (
+            <button
+              type="button"
+              onClick={() => {
+                t.action?.onClick()
+                removeToast(t.id)
+              }}
+              className="ml-1 px-2 py-0.5 rounded-full bg-[var(--color-primary-tint)] text-[var(--color-primary-soft)] font-semibold hover:brightness-110 cursor-pointer"
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

@@ -129,7 +129,7 @@ export async function fetchSpotifyCollection(
         artist: trackArtist,
         duration: durationSecs,
         status: 'pending',
-        thumbnailUrl: coverUrl,
+        thumbnailUrl: collectionType === 'album' ? coverUrl : undefined,
       }
     })
 

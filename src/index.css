@@ -25,37 +25,48 @@
   --text-label--font-weight: 500;
 }
 
-:root {
-  /* Noto Sans Devanagari covers the Hindi subtitles (Plus Jakarta Sans has no Devanagari). */
-  --font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+/* Live aura colours (fallback: Marigold, Peacock, Rani). Registered so CSS can fade them. */
+@property --aura-1 { syntax: '<color>'; inherits: true; initial-value: #FFB020; }
+@property --aura-2 { syntax: '<color>'; inherits: true; initial-value: #12C2B0; }
+@property --aura-3 { syntax: '<color>'; inherits: true; initial-value: #FF3D8B; }
 
-  /* Stitch "Auralith" palette (2026-11-30): smoked obsidian surfaces, amber action, lavender, rose likes. */
-  --bg-base: #10131A;
-  --bg-lowest: #0B0E14;
-  --bg-low: #191C22;
-  --bg-surface: #1D2026;
-  --bg-elevated: #272A31;
-  --bg-highest: #32353C;
-  --bg-bright: #363940;
-  --bg-glass: rgba(29, 32, 38, 0.72);
-  --bg-glass-strong: rgba(11, 14, 20, 0.86);
-  --border-subtle: #32353C;
-  --border-hover: rgba(225, 226, 235, 0.2);
-  --text-primary: #E1E2EB;
-  --text-secondary: #D8C3AD;
-  --text-muted: #A08E7A;
-  --text-inverse: #2A1700;
-  --on-accent: #2A1700;
-  --color-primary: #F59E0B;
-  --color-primary-soft: #FFC174;
-  --color-primary-tint: rgba(245, 158, 11, 0.14);
-  --accent-primary: #8B5CF6;
-  --accent-secondary: #D0BCFF;
-  --accent-hover: #7C4DEA;
-  --accent-glow: rgba(245, 158, 11, 0.22);
-  --accent-glow-subtle: rgba(245, 158, 11, 0.1);
-  --accent-glow-strong: rgba(245, 158, 11, 0.32);
-  --like: #FFBBBE;
+:root {
+  /* UI v2 "Aura Monolith" (2026-12-01). Poppins covers the Devanagari subtitles; Unbounded (Latin only) is the display face. */
+  --font-family: 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Unbounded', 'Poppins', system-ui, sans-serif;
+
+  /* OLED base: Void, Basalt, Slate. Text: Chalk, Ash. */
+  --bg-base: #050507;
+  --bg-lowest: #020203;
+  --bg-low: #0C0D11;
+  --bg-surface: #121318;
+  --bg-elevated: #1C1E26;
+  --bg-highest: #262833;
+  --bg-bright: #30333F;
+  --bg-glass: rgba(14, 15, 20, 0.58);
+  --bg-glass-strong: rgba(5, 5, 7, 0.82);
+  --border-subtle: rgba(241, 239, 234, 0.09);
+  --border-hover: rgba(241, 239, 234, 0.22);
+  /* Light that follows the pointer over a tilted cover card. */
+  --card-glare: rgba(241, 239, 234, 0.24);
+  --text-primary: #F1EFEA;
+  --text-secondary: #B7B9C1;
+  --text-muted: #8E919B;
+  --text-inverse: #050507;
+  --on-accent: #050507;
+
+  /* Live aura: three colours from the current cover (vivid, lightness 58-72%, so Void text on them stays readable).
+     --aura-* are @property colours (above), so every colour that reads them fades over 600 ms on a track change. */
+  --color-primary: var(--aura-1);
+  --color-primary-soft: color-mix(in srgb, var(--aura-1) 62%, #F1EFEA);
+  --color-primary-tint: color-mix(in srgb, var(--aura-1) 16%, transparent);
+  --accent-primary: var(--aura-2);
+  --accent-secondary: color-mix(in srgb, var(--aura-2) 62%, #F1EFEA);
+  --accent-hover: color-mix(in srgb, var(--aura-2) 82%, #050507);
+  --accent-glow: color-mix(in srgb, var(--aura-1) 24%, transparent);
+  --accent-glow-subtle: color-mix(in srgb, var(--aura-1) 10%, transparent);
+  --accent-glow-strong: color-mix(in srgb, var(--aura-1) 36%, transparent);
+  --like: #FF5C93;
   --success: #3DD6C6;
   --error: #FFB4AB;
   --color-danger: #FFB4AB;
@@ -221,7 +232,8 @@ body {
   border-radius: var(--radius-full);
   background: linear-gradient(
     to right,
-    var(--color-primary) var(--range-fill, 0%),
+    var(--aura-2) 0%,
+    var(--aura-1) var(--range-fill, 0%),
     var(--bg-highest) var(--range-fill, 0%)
   );
 }
@@ -236,6 +248,7 @@ body {
   border-radius: 50%;
   background: var(--text-primary);
   border: 2px solid var(--color-primary);
+  box-shadow: 0 0 14px var(--color-primary);
   transition: transform 100ms ease-out;
 }
 
@@ -324,9 +337,9 @@ body {
 
 /* Redesign shadows (Stitch): deep card shadow and the amber glow under primary buttons */
 :root {
-  --shadow-card: 0 8px 32px -4px rgba(2, 6, 23, 0.7);
-  --shadow-amber: 0 0 16px rgba(245, 158, 11, 0.3);
-  --shadow-amber-strong: 0 0 24px rgba(245, 158, 11, 0.45);
+  --shadow-card: 0 10px 40px -8px rgba(0, 0, 0, 0.8);
+  --shadow-amber: 0 0 18px color-mix(in srgb, var(--aura-1) 38%, transparent);
+  --shadow-amber-strong: 0 0 30px color-mix(in srgb, var(--aura-1) 55%, transparent);
 }
 
 .no-scrollbar {
@@ -335,4 +348,63 @@ body {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ---- UI v2 "Aura Monolith" ---- */
+
+/* The aura fades over 600 ms when a new cover's colours arrive. */
+:root {
+  transition: --aura-1 600ms ease-out, --aura-2 600ms ease-out, --aura-3 600ms ease-out;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Glass panel. The scrim is dense so Ash text stays >= 4.5:1 over a bright aura. */
+.glass {
+  background: var(--bg-glass);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--border-subtle);
+}
+
+[data-tier="low"] .glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--bg-glass-strong);
+}
+
+/* Still aura: first paint, low tier, reduce motion, no WebGL. */
+.aura-fallback {
+  background:
+    radial-gradient(60% 45% at 50% 16%, color-mix(in srgb, var(--aura-1) 30%, transparent), transparent 72%),
+    radial-gradient(45% 40% at 10% 20%, color-mix(in srgb, var(--aura-1) 18%, transparent), transparent 72%),
+    radial-gradient(50% 40% at 88% 58%, color-mix(in srgb, var(--aura-2) 20%, transparent), transparent 72%),
+    radial-gradient(55% 45% at 8% 88%, color-mix(in srgb, var(--aura-3) 18%, transparent), transparent 72%),
+    var(--bg-base);
+}
+
+/* While the Now Playing sheet is open the app behind it fades out, so only the stage shows through. */
+.np-hide {
+  transition: opacity 450ms ease;
+}
+
+html[data-np-open] .np-hide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Mobile Now Playing (immersive sheet): the stage shows through; the lower half darkens so the title and controls read. */
+@media (max-width: 767.98px) {
+  .np-immersive-scrim {
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 40%,
+      color-mix(in srgb, var(--bg-base) 60%, transparent) 56%,
+      color-mix(in srgb, var(--bg-base) 86%, transparent) 76%,
+      color-mix(in srgb, var(--bg-base) 94%, transparent) 100%
+    );
+  }
 }

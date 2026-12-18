@@ -31,18 +31,15 @@ export function SpotifyLyricsHeader({
   const isUrdu = detectedScript === 'shahmukhi'
 
   return (
-    <div className="flex items-center justify-between px-4 py-2 bg-transparent border-b border-white/10 text-xs text-white/70 select-none flex-shrink-0">
+    <div className="flex items-center justify-between px-4 py-2 bg-transparent text-xs text-[var(--text-secondary)] select-none flex-shrink-0">
       <div className="flex items-center gap-2">
-        <span className="font-bold tracking-wider uppercase text-[10px] text-white/50">
-          LYRICS
-        </span>
         {isAutoRoman && (
-          <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">
+          <span className="px-2 py-0.5 rounded-full bg-[var(--success)]/15 text-[10px] font-semibold text-[var(--success)] border border-[var(--success)]/30">
             auto-Roman
           </span>
         )}
         {(isApproximate || durationDiff > 8) && (
-          <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-[10px] font-medium text-amber-300 border border-amber-500/30">
+          <span className="px-2 py-0.5 rounded-full bg-[var(--warning)]/15 text-[10px] font-semibold text-[var(--warning)] border border-[var(--warning)]/30">
             Approximate
           </span>
         )}
@@ -50,7 +47,7 @@ export function SpotifyLyricsHeader({
           <button
             type="button"
             onClick={onToggleScript}
-            className="px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white cursor-pointer transition-colors"
+            className="px-3 py-1 rounded-full glass hover:border-[var(--border-hover)] text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
             title={`Current script: ${scriptPreference}. Click to toggle.`}
             aria-label={`Toggle script from ${scriptPreference}`}
           >
@@ -58,12 +55,12 @@ export function SpotifyLyricsHeader({
           </button>
         )}
         {isUrdu && (
-          <div className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--warning)]/15 border border-[var(--warning)]/30 text-[11px] text-[var(--warning)]">
             <span>Urdu lipi: Roman/Devanagari version nahi mila</span>
             <button
               type="button"
               onClick={onOpenFind}
-              className="underline font-semibold hover:text-white cursor-pointer ml-1"
+              className="underline font-semibold hover:text-[var(--text-primary)] cursor-pointer ml-1"
             >
               Try another version
             </button>
@@ -75,7 +72,7 @@ export function SpotifyLyricsHeader({
         <button
           type="button"
           onClick={onToggleSync}
-          className="p-1.5 rounded-full hover:bg-white/10 text-white/70 hover:text-white cursor-pointer transition-colors"
+          className="w-9 h-9 flex items-center justify-center rounded-full glass text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
           title="Adjust sync offset"
           aria-label="Adjust sync offset"
         >
@@ -84,7 +81,7 @@ export function SpotifyLyricsHeader({
         <button
           type="button"
           onClick={onOpenFind}
-          className="p-1.5 rounded-full hover:bg-white/10 text-white/70 hover:text-white cursor-pointer transition-colors"
+          className="w-9 h-9 flex items-center justify-center rounded-full glass text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
           title="Search / Edit lyrics"
           aria-label="Search lyrics"
         >
@@ -94,7 +91,7 @@ export function SpotifyLyricsHeader({
           <button
             type="button"
             onClick={onToggleFocus}
-            className="p-1.5 rounded-full hover:bg-white/10 text-white/70 hover:text-white cursor-pointer transition-colors"
+            className="w-9 h-9 flex items-center justify-center rounded-full glass text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
             title={isFocusMode ? 'Exit focus mode (Esc)' : 'Expand to full screen lyrics'}
             aria-label={isFocusMode ? 'Exit focus mode' : 'Expand focus mode'}
           >

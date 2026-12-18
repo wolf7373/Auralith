@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react'
 import type { Track as TrackType } from '../../types'
 import type { SearchResult } from '../../services/search'
 import { usePlayerStore } from '../../stores/playerStore'
 import { Track } from './Track'
 import { SectionHeader } from './SectionHeader'
+import { VirtualRows } from './VirtualRows'
 
 interface SearchResultsListProps {
   results: SearchResult[]
@@ -31,24 +31,6 @@ export function SearchResultsList({
   onPlayNext,
 }: SearchResultsListProps) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
-  const userScrolledAtRef = useRef<number>(0)
-  const activeTrackRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    const handleScroll = () => {
-      userScrolledAtRef.current = Date.now()
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  useEffect(() => {
-    if (!currentTrackId) return
-    const timeSinceScroll = Date.now() - userScrolledAtRef.current
-    if (timeSinceScroll > 4000 && typeof activeTrackRef.current?.scrollIntoView === 'function') {
-      activeTrackRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    }
-  }, [currentTrackId])
 
   if (results.length === 0) return null
 
@@ -61,32 +43,28 @@ export function SearchResultsList({
         subtitle={provider && provider !== 'none' ? `From YouTube, via ${provider.split(' (')[0]}` : undefined}
       />
 
-      <div className="space-y-2">
-        {results.map((track, i) => {
+      <VirtualRows
+        items={results}
+        keyOf={(track, i) => `${track.id}-${i}`}
+        followIndex={currentTrackId ? results.findIndex((t) => t.id === currentTrackId) : -1}
+        renderRow={(track, i) => {
           const isActive = currentTrackId === track.id
           const resolvedTrack =
             isActive && currentTrack?.id === track.id && currentTrack.duration > 0
               ? { ...track, duration: currentTrack.duration }
               : track
-
           return (
-            <div
-              key={`${track.id}-${i}`}
-              ref={isActive ? activeTrackRef : null}
-              style={{ contentVisibility: 'auto', containIntrinsicSize: '72px' }}
-            >
-              <Track
-                track={resolvedTrack}
-                index={i}
-                isActive={isActive}
-                onPlay={() => onPlayIndex(i)}
-                onAddToQueue={onAddToQueue}
-                onPlayNext={onPlayNext}
-              />
-            </div>
+            <Track
+              track={resolvedTrack}
+              index={i}
+              isActive={isActive}
+              onPlay={() => onPlayIndex(i)}
+              onAddToQueue={onAddToQueue}
+              onPlayNext={onPlayNext}
+            />
           )
-        })}
-      </div>
+        }}
+      />
 
       {loadMoreError && (
         <div className="pt-2 text-center text-sm text-[var(--error)] flex items-center justify-center gap-2">
@@ -109,7 +87,7 @@ export function SearchResultsList({
             type="button"
             onClick={onLoadMore}
             disabled={isLoadingMore}
-            className="min-h-[44px] px-5 rounded-full text-sm font-semibold bg-[var(--bg-surface)] text-[var(--color-primary-soft)] hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
+            className="min-h-[44px] px-5 rounded-full text-sm font-semibold glass text-[var(--text-primary)] hover:border-[var(--border-hover)] transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-2"
           >
             {isLoadingMore ? (
               <>

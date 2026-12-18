@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import type { SpotifyCollection, SpotifyImportTrack } from '../../services/search/types'
 import { executeSearch } from '../../services/search'
 import { pickBestAudioFallback } from '../../services/playback/audioFallbackGuard'
@@ -12,6 +12,7 @@ export function useSpotifyImport() {
   const [resolvingTrackId, setResolvingTrackId] = useState<string | null>(null)
   const [notFoundTrackIds, setNotFoundTrackIds] = useState<string[]>([])
   const [resolvedThumbs, setResolvedThumbs] = useState<Record<string, string>>({})
+  const inFlightRef = useRef<Set<string>>(new Set())
 
   const resolveTrack = async (t: SpotifyImportTrack): Promise<Track | null> => {
     try {
@@ -84,7 +85,7 @@ export function useSpotifyImport() {
       duration: t.duration,
       sourceType: 'youtube',
       youtubeVideoId: '',
-      thumbnailUrl: getCachedThumb(t.id) || t.thumbnailUrl || collection.coverUrl,
+      thumbnailUrl: getCachedThumb(t.id) || t.thumbnailUrl,
       createdAt: Date.now() + idx,
     }))
     useQueueStore.getState().setQueue(queueTracks, 0)
@@ -105,7 +106,7 @@ export function useSpotifyImport() {
           duration: t.duration,
           sourceType: 'youtube',
           youtubeVideoId: '',
-          thumbnailUrl: getCachedThumb(t.id) || t.thumbnailUrl || collection.coverUrl,
+          thumbnailUrl: getCachedThumb(t.id) || t.thumbnailUrl,
           createdAt: Date.now() + added,
         })
         existingIds.add(queueId)
@@ -116,7 +117,21 @@ export function useSpotifyImport() {
   }
 
   const loadVisibleThumbnails = useCallback(async (tracks: SpotifyImportTrack[]) => {
-    const pending = tracks.filter((t) => !resolvedThumbs[t.id] && !getCachedThumb(t.id)).slice(0, 20)
+    const cached: Record<string, string> = {}
+    const pending: SpotifyImportTrack[] = []
+    for (const t of tracks) {
+      if (t.thumbnailUrl || inFlightRef.current.has(t.id)) continue
+      const hit = getCachedThumb(t.id)
+      if (hit) {
+        cached[t.id] = hit
+      } else if (pending.length < 25) {
+        inFlightRef.current.add(t.id)
+        pending.push(t)
+      }
+    }
+    if (Object.keys(cached).length > 0) {
+      setResolvedThumbs((prev) => ({ ...cached, ...prev }))
+    }
     let idx = 0
     const worker = async () => {
       while (idx < pending.length) {
@@ -130,7 +145,7 @@ export function useSpotifyImport() {
       }
     }
     await Promise.all([worker(), worker()])
-  }, [resolvedThumbs])
+  }, [])
 
   return {
     resolvingTrackId,

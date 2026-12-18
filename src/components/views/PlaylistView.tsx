@@ -6,7 +6,8 @@ import { useQueueStore } from '../../stores/queueStore'
 import { navigateTo } from '../../utils/hashRouter'
 import { PlaylistHeader } from '../library/PlaylistHeader'
 import { PlaylistTrackRow } from '../library/PlaylistTrackRow'
-import { ArrowLeft, Modal, Toast } from '../ui'
+import { Modal, Search, Toast } from '../ui'
+import { BackButton } from '../library/PlaylistBackButton'
 import { snapshotToTrack } from '../../stores/libraryTypes'
 import type { Track } from '../../types'
 
@@ -21,6 +22,7 @@ export function PlaylistView() {
   const reorderTracks = useLibraryStore((s) => s.reorderPlaylistTracks)
 
   const playTrack = usePlayerStore((s) => s.playTrack)
+  const currentId = usePlayerStore((s) => s.currentTrack?.id)
   const setQueue = useQueueStore((s) => s.setQueue)
   const addToQueue = useQueueStore((s) => s.addToQueue)
 
@@ -29,16 +31,9 @@ export function PlaylistView() {
 
   if (!playlist) {
     return (
-      <div className="p-8 max-w-4xl mx-auto space-y-4">
-        <button
-          type="button"
-          onClick={() => navigateTo('library', { libraryTab: 'playlists' })}
-          className="flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Library</span>
-        </button>
-        <div className="p-8 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-center text-sm text-[var(--text-muted)]">
+      <div className="p-4 md:p-8 max-w-4xl mx-auto space-y-4">
+        <BackButton label="Back to Library" />
+        <div className="p-8 rounded-[28px] glass text-center text-sm text-[var(--text-secondary)]">
           Playlist not found or has been deleted.
         </div>
       </div>
@@ -75,15 +70,8 @@ export function PlaylistView() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <button
-        type="button"
-        onClick={() => navigateTo('library', { libraryTab: 'playlists' })}
-        className="flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Library</span>
-      </button>
+    <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-8">
+      <BackButton label="Library" />
 
       <PlaylistHeader
         playlist={playlist}
@@ -95,10 +83,18 @@ export function PlaylistView() {
         onDelete={() => setShowDeleteConfirm(true)}
       />
 
-      <div className="space-y-1">
+      <div className="space-y-2">
         {tracks.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-center text-xs text-[var(--text-muted)] italic">
-            This playlist is empty. Search for songs and click &quot;Add to playlist&quot; in the menu!
+          <div className="p-8 rounded-[28px] glass flex flex-col items-center gap-4 text-center">
+            <p className="text-sm text-[var(--text-secondary)]">This playlist is empty. Find songs in Search and pick &quot;Add to playlist&quot; from a song&apos;s menu.</p>
+            <button
+              type="button"
+              onClick={() => navigateTo('search')}
+              className="h-12 px-6 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] text-sm font-semibold flex items-center gap-2 cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+              Search songs
+            </button>
           </div>
         ) : (
           tracks.map((t, idx) => (
@@ -106,6 +102,7 @@ export function PlaylistView() {
               key={`${t.id}-${idx}`}
               track={t}
               index={idx}
+              active={t.id === currentId}
               onPlay={() => void playTrack(t)}
               onMoveUp={idx > 0 ? () => reorderTracks(playlist.id, idx, idx - 1) : undefined}
               onMoveDown={idx < tracks.length - 1 ? () => reorderTracks(playlist.id, idx, idx + 1) : undefined}
@@ -126,14 +123,14 @@ export function PlaylistView() {
 
       <Modal open={showDeleteConfirm} title="Delete Playlist" onClose={() => setShowDeleteConfirm(false)}>
         <div className="space-y-4 pt-2">
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-sm text-[var(--text-secondary)]">
             Are you sure you want to delete <strong className="text-[var(--text-primary)]">{playlist.name}</strong>?
           </p>
           <div className="flex justify-end gap-2.5">
-            <button type="button" onClick={() => setShowDeleteConfirm(false)} className="px-4 py-2 rounded-xl text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]">
+            <button type="button" onClick={() => setShowDeleteConfirm(false)} className="h-11 px-5 rounded-full text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-glass)] cursor-pointer">
               Cancel
             </button>
-            <button type="button" onClick={handleDelete} className="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-semibold hover:bg-rose-600">
+            <button type="button" onClick={handleDelete} className="h-11 px-5 rounded-full bg-[var(--color-danger)] text-[var(--on-accent)] text-sm font-semibold hover:brightness-110 cursor-pointer">
               Delete
             </button>
           </div>

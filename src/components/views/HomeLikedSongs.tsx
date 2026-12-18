@@ -2,19 +2,18 @@ import { useLibraryStore } from '../../stores/libraryStore'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useQueueStore } from '../../stores/queueStore'
 import { Heart, Shuffle } from '../ui'
-import { LikeButton } from '../player/LikeButton'
 import { SectionHeader } from './SectionHeader'
-import { CompactTrackRow } from './CompactTrackRow'
+import { HomeTrackCard } from './HomeTrackCard'
+import { HomeShelfSeeAll } from './HomeShelfSeeAll'
+import { SHELF_ROW } from './homeShelf'
 import { snapshotToTrack } from '../../stores/libraryTypes'
-import { trackBadge } from '../../utils/trackBadge'
 import { navigateTo } from '../../utils/hashRouter'
 
-const HOME_LIMIT = 5
+const HOME_LIMIT = 12
 
+/** Liked songs as a shelf of covers; playing one queues the whole liked list from there. */
 export function HomeLikedSongs() {
   const allLiked = useLibraryStore((s) => s.likedTracks)
-  const vault = useLibraryStore((s) => s.localVaultMeta)
-  const currentId = usePlayerStore((s) => s.currentTrack?.id)
   const playTrack = usePlayerStore((s) => s.playTrack)
 
   const tracks = allLiked.filter((t) => !t.deletedAt).map(snapshotToTrack)
@@ -43,27 +42,14 @@ export function HomeLikedSongs() {
         chip={`${tracks.length} ${tracks.length === 1 ? 'track' : 'tracks'}`}
         action={{ label: 'Shuffle', onClick: shuffle, icon: <Shuffle className="w-4 h-4" /> }}
       />
-      <div className="space-y-2">
+      <div className={SHELF_ROW}>
         {tracks.slice(0, HOME_LIMIT).map((track, i) => (
-          <CompactTrackRow
-            key={track.id}
-            track={track}
-            badge={trackBadge(track, vault)}
-            isActive={track.id === currentId}
-            onPlay={() => playAt(i)}
-            trailing={<LikeButton track={track} size="sm" />}
-          />
+          <HomeTrackCard key={track.id} track={track} onPlay={() => playAt(i)} />
         ))}
+        {tracks.length > HOME_LIMIT && (
+          <HomeShelfSeeAll label={`All ${tracks.length}`} onClick={() => navigateTo('library', { libraryTab: 'liked' })} />
+        )}
       </div>
-      {tracks.length > HOME_LIMIT && (
-        <button
-          type="button"
-          onClick={() => navigateTo('library', { libraryTab: 'liked' })}
-          className="w-full min-h-[44px] rounded-2xl text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--bg-low)] cursor-pointer transition-colors"
-        >
-          See all {tracks.length} liked songs
-        </button>
-      )}
     </section>
   )
 }

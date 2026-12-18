@@ -39,6 +39,7 @@ export function Seekbar({ variant = 'inline' }: { variant?: 'inline' | 'stacked'
   )
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault()
     if (duration <= 0) return
     if (typeof e.currentTarget.setPointerCapture === 'function') {
       e.currentTarget.setPointerCapture(e.pointerId)

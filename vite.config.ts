@@ -8,7 +8,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { isAllowedProxyTarget } from './src/services/search/proxyAllowlist'
 
 const searchProxyOption = {
-  target: 'http://127.0.0.1:5173',
+  target: 'http://127.0.0.1:5175',
   changeOrigin: true,
   bypass: async (req: import('http').IncomingMessage, res: import('http').ServerResponse | undefined) => {
     if ((!req.url?.startsWith('/api/search-proxy') && !req.url?.startsWith('/api/proxy')) || !res) return
@@ -54,6 +54,8 @@ const searchProxyOption = {
 
 // Same-origin files in public/ that make up the installable shell (cached by the service worker with the assets).
 const PUBLIC_SHELL = [
+  '/auralith-logo.png',
+  '/favicon.png',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -128,7 +130,7 @@ export default defineConfig({
       ],
     },
     host: true,
-    port: 5173,
+    port: 5175,
     watch: {
       ignored: ['**/scratch/**', '**/tmp/**'],
     },
@@ -139,7 +141,7 @@ export default defineConfig({
   },
   preview: {
     host: true,
-    port: 4173,
+    port: 4175,
     proxy: {
       '/api/search-proxy': searchProxyOption,
       '/api/proxy': searchProxyOption,

@@ -7,13 +7,13 @@ import { Music, Play, Plus } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
 
 /** Cover from the playlist's own songs: a 2x2 grid when it has 4 or more, else the first song's art. */
-function PlaylistCover({ playlist }: { playlist: Playlist }) {
+export function PlaylistCover({ playlist }: { playlist: Playlist }) {
   const tracks = (playlist.tracks ?? []).filter((t) => !t.deletedAt).slice(0, 4).map(snapshotToTrack)
   const first = tracks[0]
   if (!first) {
     return (
-      <span className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[var(--bg-highest)] to-[var(--bg-low)] text-[var(--color-primary)]">
-        <Music className="w-10 h-10 opacity-70" />
+      <span className="w-full h-full flex items-center justify-center bg-[linear-gradient(140deg,var(--aura-1),var(--aura-3)_60%,var(--bg-base))] text-[var(--text-primary)]">
+        <Music className="w-10 h-10 opacity-80" />
       </span>
     )
   }
@@ -29,7 +29,7 @@ function PlaylistCover({ playlist }: { playlist: Playlist }) {
   )
 }
 
-/** Stitch playlist card: cover, name, song count; the amber button plays it from the top. */
+/** Glass playlist card: cover, name, song count; the chalk button plays it from the top. */
 export function PlaylistCard({ playlist, className = '' }: { playlist: Playlist; className?: string }) {
   const playTrack = usePlayerStore((s) => s.playTrack)
   const setQueue = useQueueStore((s) => s.setQueue)
@@ -43,13 +43,13 @@ export function PlaylistCard({ playlist, className = '' }: { playlist: Playlist;
   }
 
   return (
-    <div className={`group relative p-2.5 rounded-3xl bg-[var(--bg-low)] hover:bg-[var(--bg-surface)] transition-colors ${className}`}>
+    <div className={`group relative p-2.5 rounded-[26px] glass hover:border-[var(--border-hover)] transition-colors ${className}`}>
       <button
         type="button"
         onClick={() => navigateTo('playlist', { playlistId: playlist.id })}
         className="block w-full text-left cursor-pointer select-none"
       >
-        <span className="block aspect-square rounded-2xl overflow-hidden bg-[var(--bg-elevated)]">
+        <span className="block aspect-square rounded-[20px] overflow-hidden bg-[var(--bg-elevated)]">
           <PlaylistCover playlist={playlist} />
         </span>
         <span className="mt-2.5 px-1 block text-sm font-semibold text-[var(--text-primary)] truncate">{playlist.name}</span>
@@ -64,7 +64,7 @@ export function PlaylistCard({ playlist, className = '' }: { playlist: Playlist;
             type="button"
             onClick={playAll}
             aria-label={`Play ${playlist.name}`}
-            className="pointer-events-auto w-11 h-11 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] flex items-center justify-center shadow-[var(--shadow-amber)] transition-transform hover:scale-105 active:scale-90 cursor-pointer"
+            className="pointer-events-auto w-11 h-11 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] flex items-center justify-center shadow-[0_0_22px_-4px_var(--aura-1)] transition-transform hover:scale-105 active:scale-90 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current ml-0.5" />
           </button>
@@ -80,9 +80,9 @@ export function NewPlaylistCard({ onClick, className = '' }: { onClick: () => vo
     <button
       type="button"
       onClick={onClick}
-      className={`p-2.5 rounded-3xl border-2 border-dashed border-[var(--bg-highest)] hover:border-[var(--color-primary)]/50 text-left cursor-pointer transition-colors ${className}`}
+      className={`p-2.5 rounded-[26px] border-2 border-dashed border-[var(--border-hover)] hover:border-[var(--aura-1)] bg-[var(--bg-glass)] text-left cursor-pointer transition-colors ${className}`}
     >
-      <span className="aspect-square rounded-2xl flex flex-col items-center justify-center gap-2 text-[var(--color-primary)]">
+      <span className="aspect-square rounded-[20px] flex flex-col items-center justify-center gap-2 text-[var(--color-primary-soft)]">
         <Plus className="w-8 h-8" />
         <span className="text-sm font-semibold text-[var(--text-primary)]">New playlist</span>
       </span>

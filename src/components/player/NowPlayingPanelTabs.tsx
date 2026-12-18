@@ -33,9 +33,6 @@ export function NowPlayingPanelTabs({ active, onSelect, trailing }: NowPlayingPa
             }`}
           >
             {tab.label}
-            <span aria-hidden lang="hi" className="text-xs font-medium opacity-70">
-              {tab.hindi}
-            </span>
           </button>
         )
       })}

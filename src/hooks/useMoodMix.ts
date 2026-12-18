@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Track } from '../types'
 import { isOnline } from '../services/network/onlineStatus'
-import { buildMoodMix, type MoodId } from '../services/reco/moodMix'
+import { buildMoodMix, MOODS, type MoodId } from '../services/reco/moodMix'
 
 export type MoodMixStatus = 'idle' | 'loading' | 'ready' | 'error' | 'offline'
 
@@ -98,6 +98,12 @@ export function useMoodMix(): {
     window.addEventListener('online', onOnline)
     return () => window.removeEventListener('online', onOnline)
   }, [state.status, state.mood, open])
+
+  // Open the first mood by default so songs are visible right away.
+  useEffect(() => {
+    const first = MOODS[0]
+    if (first) open(first.id, false)
+  }, [open])
 
   // Leaving Home: answers that arrive later are dropped.
   useEffect(() => {

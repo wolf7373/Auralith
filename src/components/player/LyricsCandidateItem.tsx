@@ -32,7 +32,7 @@ export function LyricsCandidateItem({ item, onSelect }: LyricsCandidateItemProps
           className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
             hasSynced
               ? 'bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
-              : 'bg-white/5 text-[var(--text-muted)]'
+              : 'bg-[var(--bg-glass-strong)] text-[var(--text-muted)]'
           }`}
         >
           {hasSynced ? 'Synced' : 'Plain'}

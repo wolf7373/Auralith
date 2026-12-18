@@ -29,12 +29,14 @@ beforeEach(() => {
 })
 
 describe('Home mood chips', () => {
-  it('loads nothing until a mood is picked; then shows its songs and "Play all" queues them', async () => {
+  it('loads the first mood (Chill) by default; switching moods loads the new mix and "Play all" queues it', async () => {
     mood.build.mockResolvedValue([t(10), t(11)])
     render(<HomeMoods />)
     expect(screen.getByRole('group', { name: 'Moods' })).toBeInTheDocument()
+    expect(chip('Chill')).toHaveAttribute('aria-pressed', 'true')
     expect(chip('Sad')).toHaveAttribute('aria-pressed', 'false')
-    expect(mood.build).not.toHaveBeenCalled()
+    await flush()
+    expect(mood.build).toHaveBeenCalledWith('chill')
 
     fireEvent.click(chip('Sad'))
     expect(chip('Sad')).toHaveAttribute('aria-pressed', 'true')
@@ -52,7 +54,6 @@ describe('Home mood chips', () => {
   it('picking the open mood again closes it; picking it later reuses the mix', async () => {
     mood.build.mockResolvedValue([t(20)])
     render(<HomeMoods />)
-    fireEvent.click(chip('Chill'))
     await flush()
     fireEvent.click(chip('Chill'))
     expect(chip('Chill')).toHaveAttribute('aria-pressed', 'false')
@@ -80,14 +81,21 @@ describe('Home mood chips', () => {
   })
 
   it('nothing found: says so, and "Try again" builds a fresh mix', async () => {
-    mood.build.mockResolvedValueOnce([]).mockResolvedValueOnce([t(40)])
+    let focusCalls = 0
+    mood.build.mockImplementation(async (id: string) => {
+      if (id === 'focus') {
+        focusCalls++
+        return focusCalls === 1 ? [] : [t(40)]
+      }
+      return [t(1)]
+    })
     render(<HomeMoods />)
     fireEvent.click(chip('Focus'))
     await flush()
     expect(screen.getByRole('status')).toHaveTextContent('could not be built')
     fireEvent.click(screen.getByRole('button', { name: /try again/i }))
     await flush()
-    expect(mood.build).toHaveBeenCalledTimes(2)
+    expect(focusCalls).toBe(2)
     expect(screen.getByRole('button', { name: 'Play Song 40' })).toBeInTheDocument()
   })
 

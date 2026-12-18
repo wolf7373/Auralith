@@ -118,7 +118,7 @@ function ModalPanel({ title, onClose, children }: Omit<ModalProps, 'open'>) {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="-mr-2 -mt-1 w-8 h-8 flex-shrink-0 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10 transition-colors cursor-pointer"
+            className="-mr-2 -mt-1 w-8 h-8 flex-shrink-0 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass-strong)] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

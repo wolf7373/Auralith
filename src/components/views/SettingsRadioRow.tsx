@@ -28,7 +28,7 @@ export function SettingsRadioRow() {
         }`}
       >
         <span
-          className={`w-5 h-5 rounded-full bg-white transition-transform ${radioEnabled ? 'translate-x-5' : 'translate-x-0'}`}
+          className={`w-5 h-5 rounded-full bg-[var(--text-primary)] transition-transform ${radioEnabled ? 'translate-x-5' : 'translate-x-0'}`}
         />
       </button>
     </div>

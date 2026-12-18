@@ -312,7 +312,7 @@ describe('Home "For you this week"', () => {
   it('asks for a few songs first', () => {
     withHistory(2)
     render(<HomeForYou />)
-    expect(screen.getByText('Your weekly mix starts after 3 songs')).toBeInTheDocument()
+    expect(screen.getByText('Play 3 songs to unlock your weekly mix')).toBeInTheDocument()
     expect(mix.build).not.toHaveBeenCalled()
   })
 

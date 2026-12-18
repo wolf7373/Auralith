@@ -56,12 +56,12 @@ export function NowPlayingVisual({ activeTab, currentTrack, isPlaying }: NowPlay
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.2 }}
-          className="w-48 h-48 rounded-full bg-neutral-950 border-4 border-neutral-800 shadow-2xl flex items-center justify-center animate-[vinyl-spin_20s_linear_infinite] relative"
+          className="w-48 h-48 rounded-full bg-[var(--bg-base)] border-4 border-[var(--border-subtle)] shadow-2xl flex items-center justify-center animate-[vinyl-spin_20s_linear_infinite] relative"
           style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
         >
-          <div className="absolute inset-3 rounded-full border border-neutral-800 pointer-events-none" />
-          <div className="absolute inset-6 rounded-full border border-neutral-800 pointer-events-none" />
-          <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-neutral-700 bg-[var(--bg-elevated)] flex items-center justify-center">
+          <div className="absolute inset-3 rounded-full border border-[var(--border-subtle)] pointer-events-none" />
+          <div className="absolute inset-6 rounded-full border border-[var(--border-subtle)] pointer-events-none" />
+          <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-[var(--border-hover)] bg-[var(--bg-elevated)] flex items-center justify-center">
             {currentTrack ? (
               <TrackArtwork
                 key={currentTrack.id}

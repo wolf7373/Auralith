@@ -70,7 +70,7 @@ export function AddToPlaylistModal({ open, track, onClose }: AddToPlaylistModalP
                   className={`flex items-center justify-between p-2.5 rounded-xl border cursor-pointer select-none transition-colors ${
                     isIn
                       ? 'bg-[var(--accent-glow-subtle)] border-[var(--color-primary)]/40 text-[var(--color-primary)]'
-                      : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-white/20'
+                      : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-hover)]'
                   }`}
                 >
                   <div className="min-w-0 pr-2">

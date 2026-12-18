@@ -31,12 +31,17 @@ describe('Phase 3 Component Tests', () => {
     })
   })
 
-  // 1. Dock anchor render hota hai
-  it('renders dock anchor correctly on the page', () => {
-    render(<App />)
-    const anchor = screen.getByTestId('dock-anchor')
-    expect(anchor).toBeInTheDocument()
+  // 1. Dock anchor sirf tab render hota hai jab track active ho
+  it('renders dock anchor only when a track is active', () => {
+    const { rerender } = render(<App />)
+    expect(screen.queryByTestId('dock-anchor')).toBeNull()
     expect(screen.getAllByText(APP_NAME).length).toBeGreaterThanOrEqual(1)
+
+    act(() => {
+      usePlayerStore.setState({ currentTrack: dummyTrack })
+    })
+    rerender(<App />)
+    expect(screen.getByTestId('dock-anchor')).toBeInTheDocument()
   })
 
   // 2. Mobile nav tab switch
@@ -44,7 +49,7 @@ describe('Phase 3 Component Tests', () => {
     render(<App />)
 
     // Initially in home view
-    expect(screen.getByText('Quick imports')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Search and open file' })).toBeInTheDocument()
 
     // Click on Search in mobile nav
     const mobileNav = screen.getByLabelText('Mobile Navigation')
@@ -59,7 +64,7 @@ describe('Phase 3 Component Tests', () => {
     fireEvent.click(libraryBtn)
 
     expect(useUIStore.getState().activeTab).toBe('library')
-    expect(await screen.findByRole('heading', { level: 1, name: /^Your library/ }, { timeout: 5000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Library' }, { timeout: 5000 })).toBeInTheDocument()
   })
 
   // 3. Player bar play/pause store action chalata hai

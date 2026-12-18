@@ -19,14 +19,14 @@ export function BackgroundPlaybackNote({ className = '' }: { className?: string 
     <div
       role="note"
       data-testid="background-playback-note"
-      className={`flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 ${className}`}
+      className={`flex items-start gap-2 rounded-2xl border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-3.5 py-2.5 text-xs text-[var(--text-primary)] ${className}`}
     >
       <p className="flex-1 leading-snug">{BACKGROUND_NOTE_TEXT}</p>
       <button
         type="button"
         onClick={dismissBackgroundNote}
         aria-label="Note band karo"
-        className="p-0.5 rounded text-amber-300 hover:text-amber-100"
+        className="p-0.5 rounded text-[var(--warning)] hover:text-[var(--text-primary)]"
       >
         <X className="w-3.5 h-3.5" />
       </button>

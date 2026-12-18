@@ -1,11 +1,16 @@
 import { useSettingsStore } from '../../stores/settingsStore'
 import { X } from './index'
 
+function isTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window
+}
+
 export function SwipeHintBanner() {
   const hasDismissed = useSettingsStore((s) => s.hasDismissedSwipeHint)
   const setDismissed = useSettingsStore((s) => s.setDismissedSwipeHint)
 
-  if (hasDismissed) return null
+  if (hasDismissed || !isTouchDevice()) return null
 
   return (
     <div
@@ -17,7 +22,7 @@ export function SwipeHintBanner() {
       <button
         type="button"
         onClick={() => setDismissed(true)}
-        className="p-0.5 rounded-full hover:text-[var(--text-primary)] cursor-pointer"
+        className="p-0.5 rounded-full hover:text-[var(--text-primary)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
         aria-label="Dismiss swipe hint"
       >
         <X className="w-3 h-3" />

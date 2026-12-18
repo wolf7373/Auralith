@@ -18,9 +18,9 @@ export function SettingsVideoFallbackSection() {
   const setOfficialVideoFallback = useSettingsStore((s) => s.setOfficialVideoFallback)
 
   return (
-    <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+    <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
       <div>
-        <h2 className="text-sm font-semibold text-[var(--text-primary)]">Official video na mile to</h2>
+        <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Official video na mile to</h2>
         <p className="text-xs text-[var(--text-secondary)]">Behavior when an official music video is unavailable</p>
       </div>
 
@@ -34,13 +34,13 @@ export function SettingsVideoFallbackSection() {
               onClick={() => setOfficialVideoFallback(opt.id)}
               className={`p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[var(--accent-glow-subtle)] border-[var(--color-primary)] text-[var(--text-primary)]'
-                  : 'bg-[var(--bg-base)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--color-primary)]/40'
+                  ? 'bg-[var(--color-primary-tint)] border-[var(--aura-1)] text-[var(--text-primary)]'
+                  : 'bg-[var(--bg-glass)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--border-hover)]'
               }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold">{opt.label}</span>
-                {isSelected && <span className="w-2 h-2 rounded-full bg-[var(--color-primary)]" />}
+                {isSelected && <span className="w-2 h-2 rounded-full bg-[var(--aura-1)] shadow-[0_0_8px_var(--aura-1)]" />}
               </div>
               <p className="text-[11px] text-[var(--text-muted)] mt-1 leading-snug">
                 {opt.desc}

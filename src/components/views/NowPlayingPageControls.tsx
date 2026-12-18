@@ -34,7 +34,7 @@ export function NowPlayingPageControls({ isPlaying: propIsPlaying, onTogglePlay,
         <button
           type="button"
           onClick={toggleMute}
-          className="p-2 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+          className="p-2 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
           aria-label={isMuted ? 'Unmute' : 'Mute'}
         >
           {isMuted || volume === 0 ? <VolumeX className="w-4 h-4 text-[var(--error)]" /> : <Volume2 className="w-4 h-4" />}
@@ -50,7 +50,7 @@ export function NowPlayingPageControls({ isPlaying: propIsPlaying, onTogglePlay,
             setVolume(val)
             if (isMuted && val > 0) toggleMute()
           }}
-          className="w-24 h-1.5 bg-[var(--bg-elevated)] rounded-lg appearance-none cursor-pointer accent-[var(--color-primary)]"
+          className="w-24 h-1.5 bg-[var(--bg-elevated)] rounded-lg appearance-none cursor-pointer accent-[var(--color-primary)] outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--color-primary)]"
           aria-label="Volume"
         />
       </div>

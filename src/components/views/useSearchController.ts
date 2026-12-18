@@ -111,7 +111,7 @@ export function useSearchController(filter: SearchFilter = 'all') {
     if (targetQuery !== undefined) setQuery(targetQuery)
     const currentRoute = parseHash(window.location.hash)
     if (currentRoute.tab !== 'search' || currentRoute.query !== q) {
-      navigateTo('search', { query: q })
+      navigateTo('search', { query: q }, { replace: currentRoute.tab === 'search' })
     }
     try {
       const res = await executeSearch(q)

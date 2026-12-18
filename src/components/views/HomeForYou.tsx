@@ -26,10 +26,7 @@ export function HomeForYou() {
       />
 
       {status === 'empty' ? (
-        <div className="p-6 rounded-3xl bg-[var(--bg-low)] text-center space-y-1">
-          <p className="text-sm font-medium text-[var(--text-primary)]">Your weekly mix starts after 3 songs</p>
-          <p className="text-xs text-[var(--text-muted)]">Play a few songs you like and new ones by similar artists show up here.</p>
-        </div>
+        <p className="text-sm text-[var(--text-secondary)]">Play 3 songs to unlock your weekly mix</p>
       ) : (
         <HomeMixRow
           status={status}

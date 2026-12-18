@@ -29,11 +29,11 @@ export function SearchInput({
     <div
       className={`flex items-center gap-2 transition-colors ${
         lg
-          ? 'h-14 pl-4 pr-2 rounded-2xl bg-[var(--bg-surface)] shadow-[var(--shadow-card)] border border-transparent focus-within:border-[var(--color-primary)]/50 focus-within:bg-[var(--bg-elevated)]'
+          ? 'h-16 md:h-[4.5rem] pl-5 md:pl-6 pr-2 md:pr-2.5 rounded-[24px] md:rounded-[28px] bg-[var(--bg-glass-strong)] backdrop-blur-xl border border-[var(--border-subtle)] shadow-[0_30px_70px_-40px_var(--aura-1)] transition-[border-color,box-shadow] duration-300 focus-within:border-[var(--aura-1)] focus-within:shadow-[0_0_0_1px_var(--aura-1),0_30px_80px_-30px_var(--aura-1)]'
           : 'px-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-hover)] focus-within:border-[var(--accent-primary)]'
       }`}
     >
-      <Search className={`${lg ? 'w-5 h-5' : 'w-4 h-4'} flex-shrink-0 text-[var(--text-muted)]`} />
+      <Search className={`${lg ? 'w-6 h-6 text-[var(--text-secondary)]' : 'w-4 h-4 text-[var(--text-muted)]'} flex-shrink-0`} />
       <input
         ref={inputRef}
         type="text"
@@ -46,7 +46,7 @@ export function SearchInput({
         }}
         enterKeyHint={lg ? 'search' : undefined}
         className={`flex-1 min-w-0 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none ${
-          lg ? 'text-base' : 'py-2 text-sm'
+          lg ? 'text-lg md:text-xl font-medium tracking-[-0.01em]' : 'py-2 text-sm'
         }`}
       />
       {allowClear && value && (

@@ -16,6 +16,7 @@ interface QueueTrackItemProps {
   onDragOver?: (e: React.DragEvent) => void
   onDrop?: (e: React.DragEvent) => void
   onDragEnd?: () => void
+  onDragHandlePointerDown?: (e: React.PointerEvent) => void
   onMoveUp?: () => void
   onMoveDown?: () => void
   onRemove?: () => void
@@ -31,6 +32,7 @@ export const QueueTrackItem = memo(function QueueTrackItem({
   onDragOver,
   onDrop,
   onDragEnd,
+  onDragHandlePointerDown,
   onMoveUp,
   onMoveDown,
   onRemove,
@@ -46,26 +48,27 @@ export const QueueTrackItem = memo(function QueueTrackItem({
       onDrop={onDrop}
       onDragEnd={onDragEnd}
       onClick={onPlay}
-      className={`group flex items-center gap-2 p-2 rounded-xl border cursor-pointer text-xs transition-all ${
+      className={`group flex items-center gap-2.5 p-2 rounded-2xl border cursor-pointer text-xs transition-all ${
         isDragging
-          ? 'opacity-40 border-[var(--color-primary)] bg-[var(--accent-glow-subtle)]'
+          ? 'opacity-40 border-[var(--aura-1)] bg-[var(--color-primary-tint)]'
           : offlineUnplayable
-          ? 'opacity-60 hover:bg-[var(--bg-elevated)] border-transparent'
-          : 'hover:bg-[var(--bg-elevated)] border-transparent hover:border-[var(--border-subtle)]'
+          ? 'opacity-60 hover:bg-[var(--bg-glass)] border-transparent'
+          : 'hover:bg-[var(--bg-glass)] border-transparent hover:border-[var(--border-subtle)]'
       }`}
       style={{ contentVisibility: 'auto', containIntrinsicSize: '48px' }}
     >
       {showDragHandle && (
         <span
-          className="text-[var(--text-muted)] opacity-50 group-hover:opacity-100 cursor-grab active:cursor-grabbing p-1"
+          className="text-[var(--text-muted)] opacity-50 group-hover:opacity-100 cursor-grab active:cursor-grabbing p-1 touch-none"
           title="Drag to reorder"
+          onPointerDown={onDragHandlePointerDown}
           onClick={(e) => e.stopPropagation()}
         >
           <GripVertical className="w-3.5 h-3.5" />
         </span>
       )}
 
-      <div className="w-9 h-9 rounded-lg overflow-hidden bg-[var(--bg-elevated)] flex-shrink-0 flex items-center justify-center border border-[var(--border-subtle)] shadow-sm">
+      <div className="w-10 h-10 rounded-xl overflow-hidden bg-[var(--bg-elevated)] flex-shrink-0 flex items-center justify-center border border-[var(--border-subtle)] shadow-sm">
         <TrackArtwork
           key={track.id}
           track={track}
@@ -81,7 +84,7 @@ export const QueueTrackItem = memo(function QueueTrackItem({
           {offlineUnplayable && (
             <span
               data-testid="badge-needs-internet"
-              className="text-[9px] font-medium px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/20 flex-shrink-0"
+              className="text-[9px] font-medium px-1.5 py-0.2 rounded-full bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/25 flex-shrink-0"
             >
               Needs internet
             </span>
@@ -95,7 +98,7 @@ export const QueueTrackItem = memo(function QueueTrackItem({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onMoveUp() }}
-            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10"
+            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass-strong)]"
             title="Move up"
             aria-label="Move up in queue"
           >
@@ -106,7 +109,7 @@ export const QueueTrackItem = memo(function QueueTrackItem({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onMoveDown() }}
-            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/10"
+            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass-strong)]"
             title="Move down"
             aria-label="Move down in queue"
           >
@@ -117,7 +120,7 @@ export const QueueTrackItem = memo(function QueueTrackItem({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onRemove() }}
-            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-red-400 hover:bg-red-400/10"
+            className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--bg-glass-strong)]"
             title="Remove from queue"
             aria-label="Remove from queue"
           >
@@ -127,7 +130,7 @@ export const QueueTrackItem = memo(function QueueTrackItem({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); useLibraryStore.getState().toggleLike(track) }}
-          className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--color-primary)]"
+          className="w-6 h-6 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--aura-1)]"
           title="Like or Unlike"
           aria-label="Like or Unlike track"
         >
@@ -135,7 +138,7 @@ export const QueueTrackItem = memo(function QueueTrackItem({
         </button>
         <button
           type="button"
-          className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-[var(--text-secondary)] hover:text-white"
+          className="w-6 h-6 rounded-full bg-[var(--text-primary)] flex items-center justify-center text-[var(--on-accent)] hover:scale-105"
           aria-label={`Play ${track.title}`}
         >
           <Play className="w-3 h-3 fill-current ml-0.5" />

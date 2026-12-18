@@ -18,9 +18,9 @@ export function OfflineBanner() {
       role="status"
       aria-live="assertive"
       data-testid="offline-banner"
-      className="w-full bg-amber-500/15 border-b border-amber-500/30 text-amber-300 px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-2 select-none z-50 transition-all duration-200"
+      className="w-full bg-[var(--warning)]/12 backdrop-blur-xl border-b border-[var(--warning)]/30 text-[var(--warning)] px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-2 select-none z-50 transition-all duration-200"
     >
-      <AlertCircle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
+      <AlertCircle className="w-3.5 h-3.5 text-[var(--warning)] flex-shrink-0" />
       <span>Offline: sirf Local files chalengi</span>
     </div>
   )

@@ -39,20 +39,23 @@ export function SpotifyCollectionView({
   return (
     <div className="space-y-4 select-none">
       {/* Responsive Collection Header */}
-      <div className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+      <div className="p-5 rounded-[28px] glass space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-              Spotify {collection.type}
-            </span>
-            <h2 className="text-lg font-bold text-[var(--text-primary)] line-clamp-2 mt-1">
-              {collection.name}
-            </h2>
-            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              {isOver100
-                ? `Pehle 100 of ${collection.totalCount} tracks`
-                : `${collection.totalCount} tracks`}
-            </p>
+          <div className="flex items-start gap-3.5 min-w-0 flex-1">
+            {collection.coverUrl && (
+              <img src={collection.coverUrl} alt="" width={64} height={64} className="w-16 h-16 rounded-2xl object-cover flex-shrink-0 bg-[var(--bg-base)] border border-[var(--border-subtle)]" />
+            )}
+            <div className="min-w-0 flex-1">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold capitalize bg-[var(--success)]/12 border border-[var(--success)]/30 text-[var(--success)]">
+                Spotify {collection.type}
+              </span>
+              <h2 className="font-display text-xl font-extrabold tracking-[-0.02em] text-[var(--text-primary)] line-clamp-2 mt-1.5">
+                {collection.name}
+              </h2>
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                {isOver100 ? `Pehle 100 of ${collection.totalCount} tracks` : `${collection.totalCount} tracks`}
+              </p>
+            </div>
           </div>
 
           <div className="flex w-full sm:w-auto items-center gap-2 flex-shrink-0">
@@ -81,7 +84,7 @@ export function SpotifyCollectionView({
         {collection.tracks.map((t: SpotifyImportTrack, idx: number) => {
           const isResolving = resolvingTrackId === t.id
           const isNotFound = notFoundTrackIds.includes(t.id)
-          const thumb = resolvedThumbs[t.id] || t.thumbnailUrl || collection.coverUrl
+          const thumb = resolvedThumbs[t.id] || t.thumbnailUrl
 
           return (
             <div
@@ -90,7 +93,7 @@ export function SpotifyCollectionView({
               style={{ contentVisibility: 'auto', containIntrinsicSize: '56px' }}
               className={`p-2.5 rounded-xl flex items-center justify-between gap-3 border transition-colors cursor-pointer ${
                 isNotFound
-                  ? 'bg-rose-500/5 border-rose-500/20 opacity-60'
+                  ? 'bg-[var(--color-danger)]/5 border-[var(--color-danger)]/20 opacity-60'
                   : 'bg-[var(--bg-surface)] hover:bg-[var(--bg-elevated)] border-transparent hover:border-[var(--border-subtle)]'
               }`}
             >
@@ -128,7 +131,7 @@ export function SpotifyCollectionView({
 
               <div className="flex items-center gap-3 flex-shrink-0">
                 {isNotFound && (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[var(--color-danger)]/15 text-[var(--color-danger)] border border-[var(--color-danger)]/30">
                     Not found
                   </span>
                 )}

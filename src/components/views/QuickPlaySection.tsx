@@ -86,7 +86,7 @@ export function QuickPlaySection({ onPlayTrack, playerError }: QuickPlaySectionP
       <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-[var(--text-primary)]">Quick Play</h2>
-          <span className="text-[11px] font-mono text-amber-400/90 bg-amber-400/10 px-2 py-0.5 rounded">
+          <span className="text-[11px] font-mono text-[var(--warning)] bg-[var(--warning)]/10 px-2 py-0.5 rounded-full">
             TEMPORARY, Phase 4 mein hat jayega
           </span>
         </div>
@@ -121,7 +121,7 @@ export function QuickPlaySection({ onPlayTrack, playerError }: QuickPlaySectionP
             </button>
           </PressScale>
         </div>
-        {activeError && <p className="text-xs text-rose-400">{activeError}</p>}
+        {activeError && <p className="text-xs text-[var(--color-danger)]">{activeError}</p>}
       </section>
 
       <SampleTracksList
@@ -132,7 +132,7 @@ export function QuickPlaySection({ onPlayTrack, playerError }: QuickPlaySectionP
       <section className="p-4 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-between">
         <div>
           <h3 className="text-xs font-semibold text-[var(--text-primary)]">Local Audio Playback</h3>
-          <p className="text-[11px] text-[var(--text-secondary)]">MP3, WAV, M4A for background playback</p>
+          <p className="text-[11px] text-[var(--text-secondary)]">Audio files from your device</p>
         </div>
         <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--accent-glow-subtle)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] cursor-pointer min-h-[44px]">
           <FileAudio className="w-4 h-4 text-[var(--accent-primary)]" />

@@ -31,14 +31,14 @@ export function DockStatusRow({
     <div className="px-4 pb-2 flex items-center justify-between text-[11px] flex-shrink-0">
       <span
         data-testid="dock-playback-chip"
-        className={`px-2 py-0.5 rounded-full font-medium border ${
+        className={`px-2.5 py-1 rounded-full font-semibold border ${
           !isOfficial
-            ? 'bg-white/5 text-[var(--text-secondary)] border-white/10'
+            ? 'bg-[var(--bg-glass)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
             : isTierC
-              ? 'bg-purple-500/15 text-purple-400 border-purple-500/30'
+              ? 'bg-[var(--aura-3)]/15 text-[var(--text-primary)] border-[var(--aura-3)]/40'
               : isTierB
-                ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                ? 'bg-[var(--warning)]/15 text-[var(--warning)] border-[var(--warning)]/30'
+                : 'bg-[var(--success)]/15 text-[var(--success)] border-[var(--success)]/30'
         }`}
       >
         {!isOfficial

@@ -10,18 +10,13 @@ interface SectionHeaderProps {
   action?: { label: string; onClick: () => void; icon?: ReactNode }
 }
 
-export function SectionHeader({ title, hindi, subtitle, icon, chip, action }: SectionHeaderProps) {
+export function SectionHeader({ title, subtitle, icon, chip, action }: SectionHeaderProps) {
   return (
     <div className="flex items-end justify-between gap-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
           {icon}
-          <h2 className="text-title text-[var(--text-primary)]">{title}</h2>
-          {hindi && (
-            <span lang="hi" className="text-sm font-medium text-[var(--color-primary-soft)]/80">
-              {hindi}
-            </span>
-          )}
+          <h2 className="font-display font-bold text-[1.15rem] md:text-[1.3rem] tracking-[-0.01em] text-[var(--text-primary)]">{title}</h2>
           {chip && (
             <span className="px-2.5 py-0.5 rounded-full bg-[var(--bg-highest)] text-xs font-medium text-[var(--text-secondary)]">
               {chip}

@@ -27,7 +27,10 @@ export function NowPlayingRightColumn({
 
   return (
     <div className="h-full flex flex-col bg-[var(--bg-surface)] rounded-3xl overflow-hidden min-h-0 shadow-[var(--shadow-card)]">
-      <div className="p-2 flex-shrink-0">
+      <div className="px-4 pt-3 pb-1 flex-shrink-0">
+        <span className="text-label tracking-wider text-[var(--text-secondary)]">NOW PLAYING</span>
+      </div>
+      <div className="px-2 pb-2 flex-shrink-0">
         <NowPlayingPanelTabs active={currentTab} onSelect={handleTabSelect} />
       </div>
       <div className="flex-1 min-h-0 overflow-hidden">

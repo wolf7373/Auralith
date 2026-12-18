@@ -3,7 +3,8 @@ import type { VaultAudioMetadata } from '../../services/vault/vaultDb'
 import { localFormat, formatClock } from '../../utils/trackBadge'
 import { formatBytes } from '../../utils/librarySummary'
 import { cleanArtistName } from '../../utils/cleanArtist'
-import { AudioLines, Dropdown, ListPlus, MoreVertical, Plus, Trash2, type DropdownItem } from '../ui'
+import { Dropdown, ListPlus, MoreVertical, Plus, Trash2, type DropdownItem } from '../ui'
+import { LocalCover } from '../views/LocalCover'
 
 // FLAC and WAV are lossless file types (a fact about the format, not a quality claim), so they get the amber chip.
 const LOSSLESS = new Set(['FLAC', 'WAV'])
@@ -18,7 +19,7 @@ interface LocalFileRowProps {
   onDelete?: () => void
 }
 
-/** Stitch local file row: title with the real file format, artist, file size and length, and a menu. */
+/** Glass local file row (74 px high, like the result rows): drawn cover, title with the real file format, artist, file size and length, and a menu. */
 export const LocalFileRow = memo(function LocalFileRow({ meta, isActive = false, onPlay, onAddToQueue, onAddToPlaylist, onDelete }: LocalFileRowProps) {
   const format = localFormat(meta)
   const items: DropdownItem[] = [
@@ -34,17 +35,15 @@ export const LocalFileRow = memo(function LocalFileRow({ meta, isActive = false,
 
   return (
     <div
-      className={`flex items-center gap-1 pl-2 pr-1 py-2 rounded-2xl transition-colors ${
-        isActive ? 'bg-[var(--color-primary-tint)]' : 'bg-[var(--bg-low)] hover:bg-[var(--bg-surface)]'
+      className={`flex items-center gap-1 pl-2 pr-1 py-2 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 ${
+        isActive
+          ? 'bg-[var(--color-primary-tint)] border-[var(--aura-1)]/50 shadow-[0_16px_40px_-26px_var(--aura-1)]'
+          : 'bg-[var(--bg-glass)] border-[var(--border-subtle)] hover:bg-[var(--bg-glass-strong)] hover:border-[var(--border-hover)]'
       }`}
     >
       <button type="button" onClick={onPlay} aria-label={`Play ${meta.title}`} className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer">
-        <span
-          className={`w-14 h-14 shrink-0 rounded-md flex items-center justify-center ${
-            isActive ? 'bg-[var(--color-primary)] text-[var(--on-accent)]' : 'bg-[var(--bg-elevated)] text-[var(--accent-secondary)]'
-          }`}
-        >
-          <AudioLines className="w-6 h-6" />
+        <span className="relative w-14 h-14 shrink-0 rounded-xl overflow-hidden">
+          <LocalCover track={{ id: meta.id, title: meta.title }} small />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 min-w-0">

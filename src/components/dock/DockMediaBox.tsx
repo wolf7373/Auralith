@@ -25,7 +25,7 @@ export function DockMediaBox({
         id="video-dock-anchor"
         ref={anchorRef}
         data-testid="dock-anchor"
-        className="w-full aspect-video rounded-2xl overflow-hidden bg-[var(--bg-base)] border border-[var(--border-subtle)] flex items-center justify-center relative shadow-lg"
+        className="w-full aspect-video rounded-2xl overflow-hidden bg-[var(--bg-base)] border border-[var(--border-subtle)] flex items-center justify-center relative shadow-[0_24px_60px_-30px_var(--aura-1)]"
       >
         {!isVideoMode || !isYouTube ? (
           <div className="w-full h-full relative overflow-hidden flex items-center justify-center">
@@ -52,7 +52,7 @@ export function DockMediaBox({
           </div>
         ) : isEmbedBlocked ? (
           <div data-testid="dock-embed-blocked" className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-[var(--bg-base)]/90 backdrop-blur-sm z-30 pointer-events-none select-none">
-            <span className="text-xs font-semibold text-rose-300">Embed blocked, audio chal raha hai</span>
+            <span className="text-xs font-semibold text-[var(--color-danger)]">Embed blocked, audio chal raha hai</span>
           </div>
         ) : null}
       </div>

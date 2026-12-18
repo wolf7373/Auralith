@@ -52,10 +52,10 @@ export function SettingsDebugLogSection() {
   }
 
   return (
-    <section className="p-5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] space-y-3">
+    <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Playback Debug Log</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Playback Debug Log</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Detailed playback events ({logCount} / 200 events recorded)
           </p>
@@ -75,7 +75,7 @@ export function SettingsDebugLogSection() {
           type="button"
           onClick={handleCopy}
           disabled={logCount === 0}
-          className="flex-1 py-2 px-3 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--color-primary)]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors text-center"
+          className="flex-1 py-2 px-3 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors text-center"
         >
           Copy Log
         </button>

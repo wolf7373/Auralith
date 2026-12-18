@@ -16,7 +16,7 @@ const CHIPS: FilterChipOption<LibraryTab>[] = [
   { id: 'history', label: 'History' },
 ]
 
-/** Stitch library: header, filter chips, then the overview ("All") or one part of the library. */
+/** Library: big header with live numbers, the sliding filter pills, then the overview ("All") or one part of the library. */
 export function LibraryView() {
   const libraryTab = useUIStore((s) => s.libraryTab)
   const setLibraryTab = useUIStore((s) => s.setLibraryTab)
@@ -27,7 +27,7 @@ export function LibraryView() {
   }
 
   return (
-    <div className="pt-6 md:pt-8 pb-12 px-4 md:px-6 max-w-5xl mx-auto space-y-6">
+    <div className="pt-6 md:pt-10 pb-12 px-4 md:px-8 max-w-5xl mx-auto space-y-7">
       <LibraryHeader />
       <FilterChips<LibraryTab> label="Show in library" options={CHIPS} value={libraryTab} onChange={show} />
       {libraryTab === 'all' && <LibraryOverview onShow={show} />}

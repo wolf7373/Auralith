@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import type { Track } from '../../types'
 import { TrackArtwork } from '../player/TrackArtwork'
+import { LocalCover } from './LocalCover'
+import { getTrackArtwork } from '../../utils/trackArtwork'
 import { cleanArtistName } from '../../utils/cleanArtist'
 import { formatClock } from '../../utils/trackBadge'
 
@@ -13,12 +15,14 @@ interface CompactTrackRowProps {
   isActive?: boolean
 }
 
-/** Stitch list row: art, title, artist, duration + real source badge, trailing actions. */
+/** Glass list row (66 px high, the history list counts on it): art, title, artist, duration + real source badge, trailing actions. */
 export function CompactTrackRow({ track, badge, onPlay, meta, trailing, isActive = false }: CompactTrackRowProps) {
   return (
     <div
-      className={`group flex items-center gap-3 pl-2 pr-1 py-2 rounded-2xl transition-colors ${
-        isActive ? 'bg-[var(--color-primary-tint)]' : 'bg-[var(--bg-low)] hover:bg-[var(--bg-surface)]'
+      className={`group flex items-center gap-3 pl-2 pr-1 py-2 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 ${
+        isActive
+          ? 'bg-[var(--color-primary-tint)] border-[var(--aura-1)]/50 shadow-[0_16px_40px_-26px_var(--aura-1)]'
+          : 'bg-[var(--bg-glass)] border-[var(--border-subtle)] hover:bg-[var(--bg-glass-strong)] hover:border-[var(--border-hover)]'
       }`}
     >
       <button
@@ -27,8 +31,8 @@ export function CompactTrackRow({ track, badge, onPlay, meta, trailing, isActive
         aria-label={`Play ${track.title}`}
         className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer"
       >
-        <span className="w-12 h-12 shrink-0 rounded-md overflow-hidden bg-[var(--bg-elevated)]">
-          <TrackArtwork key={track.id} track={track} alt="" iconSize="sm" />
+        <span className="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden bg-[var(--bg-elevated)]">
+          {getTrackArtwork(track) ? <TrackArtwork key={track.id} track={track} alt="" iconSize="sm" /> : <LocalCover track={track} small />}
         </span>
         <span className="min-w-0 flex-1">
           <span className={`block text-sm font-semibold truncate ${isActive ? 'text-[var(--color-primary-soft)]' : 'text-[var(--text-primary)]'}`}>

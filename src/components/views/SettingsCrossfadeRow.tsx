@@ -14,7 +14,7 @@ export function SettingsCrossfadeRow() {
   const setSeconds = useSettingsStore((s) => s.setCrossfadeSeconds)
 
   return (
-    <div className="p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] space-y-2.5">
+    <div className="p-3.5 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] space-y-2.5">
       <div>
         <p className="text-xs font-semibold text-[var(--text-primary)]">Crossfade (sirf local files)</p>
         <p className="text-[11px] text-[var(--text-muted)] mt-0.5">

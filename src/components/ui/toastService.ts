@@ -1,9 +1,15 @@
 export type ToastType = 'info' | 'success' | 'error' | 'warning'
 
+export interface ToastAction {
+  label: string
+  onClick: () => void
+}
+
 export interface ToastItem {
   id: string
   content: string
   type: ToastType
+  action?: ToastAction
 }
 
 export type ToastListener = (toasts: ToastItem[]) => void
@@ -33,9 +39,9 @@ export function removeToast(id: string): void {
   notify()
 }
 
-export function showToast(content: string, type: ToastType = 'info'): void {
+export function showToast(content: string, type: ToastType = 'info', action?: ToastAction): void {
   const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
-  const item: ToastItem = { id, content, type }
+  const item: ToastItem = { id, content, type, action }
 
   if (type === 'error') {
     // Up to 2 error toasts allowed
@@ -52,11 +58,11 @@ export function showToast(content: string, type: ToastType = 'info'): void {
 
   setTimeout(() => {
     removeToast(id)
-  }, 1600)
+  }, action ? 4000 : 1600)
 }
 
 export const toast = {
-  info: (content: string) => showToast(content, 'info'),
+  info: (content: string, action?: ToastAction) => showToast(content, 'info', action),
   success: (content: string) => showToast(content, 'success'),
   error: (content: string) => showToast(content, 'error'),
   warning: (content: string) => showToast(content, 'warning'),

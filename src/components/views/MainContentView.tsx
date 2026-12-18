@@ -19,9 +19,9 @@ interface MainContentViewProps {
 function ViewFallback() {
   return (
     <div className="p-8 space-y-4 animate-pulse select-none">
-      <div className="h-6 w-48 bg-white/5 rounded-xl" />
-      <div className="h-4 w-64 bg-white/5 rounded-xl" />
-      <div className="h-48 w-full bg-white/5 rounded-3xl" />
+      <div className="h-6 w-48 bg-[var(--bg-glass)] rounded-xl" />
+      <div className="h-4 w-64 bg-[var(--bg-glass)] rounded-xl" />
+      <div className="h-48 w-full bg-[var(--bg-glass)] rounded-3xl" />
     </div>
   )
 }

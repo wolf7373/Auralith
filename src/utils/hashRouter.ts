@@ -67,12 +67,18 @@ export function buildHash(
 
 export function navigateTo(
   tab: ActiveTab,
-  params?: { query?: string; playlistId?: string; libraryTab?: LibraryTab; focus?: string }
+  params?: { query?: string; playlistId?: string; libraryTab?: LibraryTab; focus?: string },
+  options?: { replace?: boolean }
 ): void {
   if (typeof window === 'undefined') return
   const newHash = buildHash(tab, params)
   if (window.location.hash !== newHash) {
-    window.location.hash = newHash
+    if (options?.replace) {
+      window.history.replaceState(null, '', newHash)
+      window.dispatchEvent(new Event('hashchange'))
+    } else {
+      window.location.hash = newHash
+    }
   }
 }
 

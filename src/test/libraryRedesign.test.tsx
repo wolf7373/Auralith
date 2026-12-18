@@ -58,21 +58,20 @@ describe('Library redesign', () => {
     ])
   })
 
-  it('All shows real counts on the tiles and opens Liked songs from its tile', () => {
+  it('All shows real counts in the header and on the piles, and opens Liked songs from its pile', () => {
     render(<LibraryView />)
-    expect(screen.getByRole('heading', { level: 1, name: /^Your library/ })).toBeInTheDocument()
-    expect(screen.getByText('4 files · 100.0 MB saved on this device')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toBeInTheDocument()
+    expect(screen.getByText('4 files, 100.0 MB on this device, 2 liked songs')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Liked songs.*2 songs/ })).toBeInTheDocument()
-    const localTile = screen.getByRole('button', { name: /Local files.*4 files · 100\.0 MB/ })
-    expect(within(localTile).getByText('FLAC')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Local files.*4 files, 100\.0 MB/ })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Liked songs.*2 songs/ }))
     expect(useUIStore.getState().libraryTab).toBe('liked')
     expect(screen.getByRole('button', { name: 'Liked songs' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('local preview shows the 3 newest files with their format and size, and "See all" opens Local', () => {
-    // The vault lists files oldest first; the preview must show the newest three, newest on top.
+  it('the Local files pile has the newest file on top with its real format, and its name opens Local', () => {
+    // The vault lists files oldest first; the pile must put the newest on top.
     useLibraryStore.getState().setLocalVaultMeta([
       meta('1', 'Lag Ja Gale.flac', 'audio/flac', 30 * 1024 * 1024, 1000),
       meta('2', 'Ghoomar.flac', 'audio/flac', 20 * 1024 * 1024, 2000),
@@ -80,12 +79,13 @@ describe('Library redesign', () => {
       meta('4', 'Zehnaseeb.wav', 'audio/wav', 40 * 1024 * 1024, 4000),
     ])
     render(<LibraryView />)
-    const local = within(screen.getByRole('region', { name: 'Local audio files' }))
-    const rows = local.getAllByRole('button', { name: /^Play / }).map((b) => b.getAttribute('aria-label'))
-    expect(rows).toEqual(['Play Zehnaseeb', 'Play Maahi Ve', 'Play Ghoomar'])
-    expect(local.getByText('MP3')).toBeInTheDocument()
-    expect(local.getByText('40.0 MB')).toBeInTheDocument()
-    fireEvent.click(local.getByRole('button', { name: 'See all' }))
+    const pile = within(screen.getByRole('region', { name: 'Local files' }))
+    // Only the top card can be reached; the ones under it are hidden from screen readers.
+    expect(pile.getAllByRole('button', { name: /^Play / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Play Zehnaseeb'])
+    const all = pile.getAllByRole('button', { hidden: true }).flatMap((b) => b.getAttribute('aria-label')?.match(/^Play .*/) ?? [])
+    expect(all).toEqual(['Play Zehnaseeb', 'Play Maahi Ve', 'Play Ghoomar', 'Play Lag Ja Gale'])
+    expect(within(pile.getByRole('button', { name: 'Play Zehnaseeb' })).getByText('WAV')).toBeInTheDocument()
+    fireEvent.click(pile.getByRole('button', { name: /^Local files/ }))
     expect(useUIStore.getState().libraryTab).toBe('local')
   })
 

@@ -873,5 +873,34 @@ Second caption [music] line
       fireEvent.click(playAllBtn)
       expect(playAllSpy).toHaveBeenCalled()
     })
+
+    it('SpotifyCollectionView shows playlist cover only in header and never in track rows', async () => {
+      const { SpotifyCollectionView } = await import('../components/views/SpotifyCollectionView')
+      const collageUrl = 'https://mosaic.scdn.co/640/collage.jpg'
+      const trackThumbUrl = 'https://i.ytimg.com/vi/abc/mqdefault.jpg'
+      const { container } = render(
+        <SpotifyCollectionView
+          collection={{
+            type: 'playlist',
+            name: 'My Mix',
+            id: 'pl-1',
+            totalCount: 2,
+            coverUrl: collageUrl,
+            tracks: [
+              { id: 't1', title: 'Song One', artist: 'Singer A', duration: 200, status: 'pending' },
+              { id: 't2', title: 'Song Two', artist: 'Singer B', duration: 180, status: 'pending' },
+            ],
+          }}
+          resolvingTrackId={null}
+          notFoundTrackIds={[]}
+          resolvedThumbs={{ t1: trackThumbUrl }}
+          onPlayTrack={vi.fn()}
+          onPlayAll={vi.fn()}
+          onAddAllToQueue={vi.fn()}
+        />
+      )
+      const imgs = Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src'))
+      expect(imgs).toEqual([collageUrl, trackThumbUrl])
+    })
   })
 })

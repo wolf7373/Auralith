@@ -40,7 +40,7 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
 
   return (
     <aside
-      className="w-[340px] h-full flex flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] min-h-0 select-none flex-shrink-0 transition-all duration-200"
+      className="w-[340px] h-full flex flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl min-h-0 select-none flex-shrink-0 transition-all duration-200"
       aria-label="Player Dock"
     >
       <DockHeader
@@ -69,14 +69,15 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
       )}
 
       {/* Subtabs: Up next / Lyrics */}
-      <div className="px-3 pb-2 flex items-center gap-2 flex-shrink-0">
+      <div role="group" aria-label="Dock panel" className="mx-3 mb-2 p-1 rounded-full glass flex items-center gap-1 flex-shrink-0">
         <button
           type="button"
           onClick={() => setDockTab('upnext')}
-          className={`flex-1 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer text-center ${
+          aria-pressed={dockTab === 'upnext'}
+          className={`flex-1 h-9 text-xs font-semibold rounded-full transition-colors cursor-pointer text-center ${
             dockTab === 'upnext'
-              ? 'bg-[var(--accent-glow-subtle)] text-[var(--text-primary)] border-[var(--border-subtle)] font-semibold'
-              : 'text-[var(--text-secondary)] border-transparent'
+              ? 'bg-[var(--text-primary)] text-[var(--on-accent)] shadow-[0_0_18px_-6px_var(--aura-1)]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
           Up next
@@ -84,10 +85,11 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
         <button
           type="button"
           onClick={() => setDockTab('lyrics')}
-          className={`flex-1 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer text-center ${
+          aria-pressed={dockTab === 'lyrics'}
+          className={`flex-1 h-9 text-xs font-semibold rounded-full transition-colors cursor-pointer text-center ${
             dockTab === 'lyrics'
-              ? 'bg-[var(--accent-glow-subtle)] text-[var(--text-primary)] border-[var(--border-subtle)] font-semibold'
-              : 'text-[var(--text-secondary)] border-transparent'
+              ? 'bg-[var(--text-primary)] text-[var(--on-accent)] shadow-[0_0_18px_-6px_var(--aura-1)]'
+              : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
           }`}
         >
           Lyrics

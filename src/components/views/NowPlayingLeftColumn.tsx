@@ -6,6 +6,7 @@ import { NowPlayingStageToggle } from '../player/NowPlayingStageToggle'
 import { NowPlayingTitleRow } from '../player/NowPlayingTitleRow'
 import { NowPlayingPageControls } from './NowPlayingPageControls'
 import { SwipeableMediaCard } from '../ui/SwipeableMediaCard'
+import { MonolithCard } from '../player/MonolithCard'
 import { SwipeHintBanner } from '../ui/SwipeHintBanner'
 import { NextInQueueCard } from '../player/NextInQueueCard'
 import { Maximize2 } from '../ui'
@@ -45,7 +46,7 @@ export function NowPlayingLeftColumn({
   }
 
   return (
-    <div className="flex flex-col justify-between gap-4 min-h-0">
+    <div className="flex flex-col justify-between gap-2.5 min-h-0">
       <div className="flex items-center justify-between gap-3 flex-shrink-0">
         <NowPlayingStageToggle
           isVideoMode={isVideoMode}
@@ -71,16 +72,29 @@ export function NowPlayingLeftColumn({
         <SwipeHintBanner />
       </div>
 
-      <SwipeableMediaCard
-        currentTrack={currentTrack}
-        prevTrack={prevTrack}
-        nextTrack={nextTrack}
-        isVideoMode={isVideoMode}
-        isYouTube={isYouTube}
-        onNext={onNext}
-        onPrevious={onPrevious}
-        onTogglePlay={onTogglePlay}
-      />
+      {isVideoMode && isYouTube ? (
+        <SwipeableMediaCard
+          currentTrack={currentTrack}
+          prevTrack={prevTrack}
+          nextTrack={nextTrack}
+          isVideoMode={isVideoMode}
+          isYouTube={isYouTube}
+          onNext={onNext}
+          onPrevious={onPrevious}
+          onTogglePlay={onTogglePlay}
+        />
+      ) : (
+        <MonolithCard
+          track={currentTrack}
+          isPlaying={isPlaying}
+          hasPrev={Boolean(prevTrack)}
+          hasNext={Boolean(nextTrack)}
+          onNext={onNext}
+          onPrevious={onPrevious}
+          onTogglePlay={onTogglePlay}
+          className="w-[clamp(200px,32dvh,340px)]"
+        />
+      )}
 
       <NowPlayingTitleRow track={currentTrack} size="md" />
 

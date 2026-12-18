@@ -2,12 +2,18 @@ import type { VaultAudioMetadata } from '../services/vault/vaultDb'
 import type { HistoryItem } from '../stores/libraryTypes'
 import { localFormat } from './trackBadge'
 
-export function formatBytes(bytes: number): string {
-  if (!bytes || bytes <= 0) return '0 MB'
+/** A size split into number, decimals and unit (the Library header counts the number up). */
+export function bytesParts(bytes: number): { value: number; decimals: number; unit: 'KB' | 'MB' | 'GB' } {
+  if (!bytes || bytes <= 0) return { value: 0, decimals: 0, unit: 'MB' }
   const mb = bytes / (1024 * 1024)
-  if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  if (mb < 1024) return `${mb.toFixed(1)} MB`
-  return `${(mb / 1024).toFixed(2)} GB`
+  if (mb < 1) return { value: Math.max(1, Math.round(bytes / 1024)), decimals: 0, unit: 'KB' }
+  if (mb < 1024) return { value: mb, decimals: 1, unit: 'MB' }
+  return { value: mb / 1024, decimals: 2, unit: 'GB' }
+}
+
+export function formatBytes(bytes: number): string {
+  const { value, decimals, unit } = bytesParts(bytes)
+  return `${value.toFixed(decimals)} ${unit}`
 }
 
 /** Count, total size and the most common real file format of the files saved on this device. */

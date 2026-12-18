@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react'
-import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
+import { motion, AnimatePresence, MotionConfig, Reorder, useDragControls } from 'framer-motion'
 import { motionTokens } from '../../styles/tokens'
 import { useUIStore } from '../../stores/uiStore'
 
 // eslint-disable-next-line react-refresh/only-export-components
-export { motion, AnimatePresence }
+export { motion, AnimatePresence, Reorder, useDragControls }
 
 export interface MotionWrapperProps {
   children: ReactNode

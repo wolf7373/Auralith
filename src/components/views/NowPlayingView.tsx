@@ -2,17 +2,12 @@ import { useState, useEffect } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useQueueStore } from '../../stores/queueStore'
 import { useLibraryStore } from '../../stores/libraryStore'
-import { useUIStore } from '../../stores/uiStore'
-import { extractDominantColor } from '../../utils/colorExtractor'
-import { colorTokens } from '../../styles/tokens'
 import { navigateTo, parseHash } from '../../utils/hashRouter'
 import { ArrowLeft } from '../ui'
 import { NowPlayingLeftColumn } from './NowPlayingLeftColumn'
 import { NowPlayingRightColumn } from './NowPlayingRightColumn'
 import { NowPlayingLyricsFocusView } from './NowPlayingLyricsFocusView'
 import { BackgroundPlaybackNote } from '../player/BackgroundPlaybackNote'
-
-const DEFAULT_COLOR = colorTokens.accentGlow
 
 export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode: boolean; onToggleVideoMode: () => void }) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
@@ -24,9 +19,7 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode
 
   const toggleLike = useLibraryStore((s) => s.toggleLike)
   const isLiked = useLibraryStore((s) => (currentTrack ? s.isLiked(currentTrack.id) : false))
-  const isLowTier = useUIStore((s) => s.performanceTier === 'low')
 
-  const [activeColor, setActiveColor] = useState<string>(DEFAULT_COLOR)
   const [rightTab, setRightTab] = useState<'lyrics' | 'queue'>('lyrics')
   const [isFocusMode, setIsFocusMode] = useState<boolean>(() => typeof window !== 'undefined' && parseHash(window.location.hash).focus === 'lyrics')
 
@@ -38,16 +31,6 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode
     window.addEventListener('hashchange', handleHash)
     return () => window.removeEventListener('hashchange', handleHash)
   }, [])
-
-  useEffect(() => {
-    if (isLowTier || !currentTrack?.thumbnailUrl) {
-      setActiveColor(DEFAULT_COLOR)
-      return
-    }
-    let cancelled = false
-    extractDominantColor(currentTrack.thumbnailUrl).then((c) => { if (!cancelled) setActiveColor(c) })
-    return () => { cancelled = true }
-  }, [currentTrack?.thumbnailUrl, isLowTier])
 
   const handleNext = () => {
     const nextT = useQueueStore.getState().next(true)
@@ -75,16 +58,9 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode
     }
   }
 
-  const bgStyle = isLowTier
-    ? { backgroundColor: 'var(--bg-base)' }
-    : {
-        background: `radial-gradient(120% 90% at 50% -10%, ${activeColor}40 0%, var(--bg-base) 80%)`,
-        transition: 'background 600ms ease-out',
-      }
-
   if (isFocusMode) {
     return (
-      <div className="h-full flex flex-col min-h-0 select-none" style={bgStyle}>
+      <div className="h-full flex flex-col min-h-0 select-none">
         <NowPlayingLyricsFocusView
           currentTrack={currentTrack}
           isPlaying={isPlaying}
@@ -100,7 +76,7 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode
   }
 
   return (
-    <div className="h-full flex flex-col p-6 max-w-7xl mx-auto min-h-0 select-none space-y-4 w-full" style={bgStyle}>
+    <div className="h-full flex flex-col p-4 md:p-5 max-w-7xl mx-auto min-h-0 select-none space-y-3 w-full">
       <div className="flex items-center justify-between flex-shrink-0">
         <button
           type="button"
@@ -110,8 +86,6 @@ export function NowPlayingView({ isVideoMode, onToggleVideoMode }: { isVideoMode
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
         </button>
-        <span className="text-label tracking-wider text-[var(--text-muted)]">NOW PLAYING</span>
-        <div className="w-16" />
       </div>
       <BackgroundPlaybackNote className="flex-shrink-0" />
 

@@ -4,6 +4,8 @@ import { cleanArtistName } from '../../utils/cleanArtist'
 import { formatClock, trackBadge } from '../../utils/trackBadge'
 import { Play, Dropdown, MoreVertical, Plus, ListPlus } from '../ui'
 import { TrackArtwork } from '../player/TrackArtwork'
+import { getTrackArtwork } from '../../utils/trackArtwork'
+import { LocalCover } from './LocalCover'
 import { LikeButton } from '../player/LikeButton'
 import { useLibraryStore } from '../../stores/libraryStore'
 import { isOnline } from '../../services/network/onlineStatus'
@@ -20,7 +22,7 @@ interface TrackProps {
 }
 
 /**
- * Stitch result card: art with the real source badge (YT, or the saved file's format), title, artist and length,
+ * Glass result row: art with the real source badge (YT, or the saved file's format), title, artist and length,
  * heart and a menu. A tap anywhere on the card plays; the art + text area is also the keyboard "Play" button.
  */
 export const Track = memo(function Track({ track, isActive = false, onPlay, onAddToQueue, onPlayNext }: TrackProps) {
@@ -46,12 +48,12 @@ export const Track = memo(function Track({ track, isActive = false, onPlay, onAd
     <>
       <div
         onClick={() => onPlay(track)}
-        className={`group flex items-center gap-1 pl-2 pr-1 py-2 rounded-2xl transition-colors cursor-pointer select-none ${
+        className={`group flex items-center gap-1 pl-2 pr-1 py-2 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer select-none ${
           isActive
-            ? 'bg-[var(--color-primary-tint)]'
+            ? 'bg-[var(--color-primary-tint)] border-[var(--aura-1)]/50 shadow-[0_16px_40px_-26px_var(--aura-1)]'
             : offlineUnplayable
-              ? 'bg-[var(--bg-low)] opacity-60'
-              : 'bg-[var(--bg-low)] hover:bg-[var(--bg-surface)]'
+              ? 'bg-[var(--bg-glass)] border-transparent opacity-60'
+              : 'bg-[var(--bg-glass)] border-[var(--border-subtle)] hover:bg-[var(--bg-glass-strong)] hover:border-[var(--border-hover)]'
         }`}
       >
         <button
@@ -63,8 +65,8 @@ export const Track = memo(function Track({ track, isActive = false, onPlay, onAd
           aria-label={`Play ${track.title}`}
           className="flex items-center gap-3 min-w-0 flex-1 text-left cursor-pointer rounded-xl"
         >
-          <span className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-[var(--bg-elevated)]">
-            <TrackArtwork key={track.id} track={track} alt="" iconSize="sm" />
+          <span className="relative w-14 h-14 shrink-0 rounded-xl overflow-hidden bg-[var(--bg-elevated)]">
+            {getTrackArtwork(track) ? <TrackArtwork key={track.id} track={track} alt="" iconSize="sm" /> : <LocalCover track={track} small />}
             <span
               className={`absolute bottom-1 right-1 px-1.5 rounded-md text-[10px] font-bold leading-4 ${
                 isYouTube ? 'bg-[var(--color-primary)] text-[var(--on-accent)]' : 'bg-[var(--accent-secondary)] text-[var(--on-accent)]'

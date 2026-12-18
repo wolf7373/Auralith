@@ -46,7 +46,7 @@ export function NowPlayingLyricsFocusView({
         <button
           type="button"
           onClick={onExitFocus}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs text-white cursor-pointer transition-colors"
+          className="flex items-center gap-2 h-9 px-4 rounded-full glass hover:border-[var(--border-hover)] text-[var(--text-primary)] text-xs font-semibold cursor-pointer transition-colors"
           title="Exit focus mode (Esc)"
           aria-label="Exit focus mode"
         >
@@ -55,8 +55,8 @@ export function NowPlayingLyricsFocusView({
         </button>
 
         {currentTrack && (
-          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-black/40 border border-white/10 max-w-[60%]">
-            <div className="w-7 h-7 rounded-lg overflow-hidden flex-shrink-0 bg-white/5">
+          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-full glass max-w-[60%]">
+            <div className="w-7 h-7 rounded-full overflow-hidden flex-shrink-0 bg-[var(--bg-glass)]">
               <TrackArtwork
                 track={currentTrack}
                 alt={currentTrack.title}
@@ -65,8 +65,8 @@ export function NowPlayingLyricsFocusView({
               />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold text-white truncate">{currentTrack.title}</p>
-              <p className="text-[10px] text-white/60 truncate">{cleanArtistName(currentTrack.artist)}</p>
+              <p className="font-display text-xs font-bold text-[var(--text-primary)] truncate">{currentTrack.title}</p>
+              <p className="text-[10px] text-[var(--text-secondary)] truncate">{cleanArtistName(currentTrack.artist)}</p>
             </div>
           </div>
         )}
@@ -74,7 +74,7 @@ export function NowPlayingLyricsFocusView({
         <button
           type="button"
           onClick={onExitFocus}
-          className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white cursor-pointer transition-colors"
+          className="w-9 h-9 flex items-center justify-center rounded-full glass hover:border-[var(--border-hover)] text-[var(--text-primary)] cursor-pointer transition-colors"
           title="Exit focus mode"
           aria-label="Exit focus mode"
         >
@@ -99,7 +99,7 @@ export function NowPlayingLyricsFocusView({
           <button
             type="button"
             onClick={onToggleLike}
-            className="p-2 text-white/70 hover:text-white cursor-pointer transition-colors"
+            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
             aria-label="Like track"
           >
             <Heart className={`w-4 h-4 ${isLiked ? 'fill-current text-[var(--color-primary)]' : ''}`} />
@@ -108,7 +108,7 @@ export function NowPlayingLyricsFocusView({
             type="button"
             onClick={onPrevious}
             disabled={!currentTrack}
-            className="p-2 text-white/70 hover:text-white disabled:opacity-40 cursor-pointer"
+            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
             aria-label="Previous track"
           >
             <SkipBack className="w-5 h-5" />
@@ -117,7 +117,7 @@ export function NowPlayingLyricsFocusView({
             type="button"
             onClick={onTogglePlay}
             disabled={!currentTrack}
-            className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+            className="w-12 h-12 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] flex items-center justify-center shadow-[0_0_26px_-6px_var(--aura-1)] hover:scale-105 active:scale-95 transition-transform cursor-pointer"
             aria-label={isPlaying ? 'Pause' : 'Play'}
           >
             {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 fill-current ml-0.5" />}
@@ -125,7 +125,7 @@ export function NowPlayingLyricsFocusView({
           <button
             type="button"
             onClick={onNext}
-            className="p-2 text-white/70 hover:text-white cursor-pointer"
+            className="p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             aria-label="Next track"
           >
             <SkipForward className="w-5 h-5" />
