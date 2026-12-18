@@ -27,6 +27,7 @@ const MARGIN = 8
 export function Dropdown({ items, children, avoid }: DropdownProps) {
   const [container, setContainer] = useState<Element | null>(null)
   const [focusFirst, setFocusFirst] = useState(false)
+  const refocusOnPickRef = useRef(false)
   const triggerRef = useRef<HTMLDivElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
@@ -44,7 +45,15 @@ export function Dropdown({ items, children, avoid }: DropdownProps) {
     if (open) return close(false)
     const trigger = triggerRef.current
     if (!trigger) return
-    setFocusFirst(e.detail === 0) // keyboard "click" (Enter/Space): move focus into the menu
+    const btn = trigger.querySelector<HTMLElement>('button') ?? trigger.querySelector<HTMLElement>('[tabindex]')
+    let focusVisible = false
+    try {
+      focusVisible = Boolean(btn?.matches(':focus-visible'))
+    } catch {
+      focusVisible = false
+    }
+    refocusOnPickRef.current = focusVisible
+    setFocusFirst(e.detail === 0 || focusVisible)
     setContainer(trigger.closest('[role="dialog"]') ?? document.body)
   }
 
@@ -124,7 +133,7 @@ export function Dropdown({ items, children, avoid }: DropdownProps) {
       </div>
       {container &&
         createPortal(
-          <DropdownMenu id={menuId} items={items} menuRef={menuRef} onPick={() => close(true)} onTabOut={() => close(true)} />,
+          <DropdownMenu id={menuId} items={items} menuRef={menuRef} onPick={() => close(refocusOnPickRef.current)} onTabOut={() => close(true)} />,
           container,
         )}
     </>

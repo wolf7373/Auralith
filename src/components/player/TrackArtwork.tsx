@@ -83,7 +83,7 @@ export function TrackArtwork({
       decoding="async"
       onLoad={handleLoad}
       onError={handleError}
-      className={`${fit === 'contain' ? 'max-w-full max-h-full object-contain rounded-xl' : 'w-full h-full object-cover scale-[1.02]'} ${className}`}
+      className={`${fit === 'contain' ? 'h-full aspect-square max-w-full max-h-full object-contain rounded-xl' : 'w-full h-full object-cover scale-[1.02]'} ${className}`}
     />
   )
 }

@@ -38,11 +38,17 @@ export const QueueTrackItem = memo(function QueueTrackItem({
   onRemove,
 }: QueueTrackItemProps) {
   const offlineUnplayable = !isOnline() && track.sourceType !== 'local'
+  const liked = useLibraryStore((s) => s.likedTrackIds.includes(track.id))
 
   const menuItems: DropdownItem[] = [
     ...(onMoveUp ? [{ key: 'up', icon: <ChevronUp className="w-3.5 h-3.5" />, label: 'Move up', onClick: onMoveUp }] : []),
     ...(onMoveDown ? [{ key: 'down', icon: <ChevronDown className="w-3.5 h-3.5" />, label: 'Move down', onClick: onMoveDown }] : []),
-    { key: 'like', icon: <Heart className="w-3.5 h-3.5" />, label: 'Like / Unlike', onClick: () => useLibraryStore.getState().toggleLike(track) },
+    {
+      key: 'like',
+      icon: <Heart className={`w-3.5 h-3.5 ${liked ? 'fill-current text-[var(--like)]' : ''}`} />,
+      label: liked ? 'Unlike' : 'Like',
+      onClick: () => useLibraryStore.getState().toggleLike(track),
+    },
     ...(onRemove ? [{ key: 'remove', icon: <Trash2 className="w-3.5 h-3.5 text-[var(--color-danger)]" />, label: 'Remove from queue', onClick: onRemove }] : []),
   ]
 

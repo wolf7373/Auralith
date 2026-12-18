@@ -90,11 +90,20 @@ describe('Dropdown', () => {
     expect(scrollClosesMenu({ isTrusted: true, target: document }, null)).toBe(false)
   })
 
-  it('picking an item gives focus back to the trigger before the item runs (a modal it opens returns focus there)', () => {
+  it('picking an item gives focus back to the trigger before the item runs when opened with keyboard focus-visible, and does not focus trigger on mouse click', () => {
     let focusedDuringClick: Element | null = null
     const { trigger } = setup([{ key: 'm', label: 'Add to playlist', onClick: () => (focusedDuringClick = document.activeElement) }])
-    fireEvent.click(trigger, { detail: 0 })
+    // Mouse click (no :focus-visible on trigger): menu closes, trigger is not focused
+    fireEvent.click(trigger)
     fireEvent.click(screen.getByRole('menuitem', { name: 'Add to playlist' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(focusedDuringClick).not.toBe(trigger)
+
+    // Keyboard open (:focus-visible on trigger): focus returns to trigger before item runs
+    trigger.focus()
+    fireEvent.click(trigger)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add to playlist' }))
+    expect(screen.queryByRole('menu')).toBeNull()
     expect(focusedDuringClick).toBe(trigger)
   })
 
