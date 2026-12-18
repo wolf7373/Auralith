@@ -11,6 +11,7 @@ export interface TrackArtworkProps {
   className?: string
   iconSize?: 'sm' | 'md' | 'lg'
   size?: ArtworkSize
+  fit?: 'cover' | 'contain'
 }
 
 export function TrackArtwork({
@@ -20,6 +21,7 @@ export function TrackArtwork({
   className = '',
   iconSize = 'md',
   size = 'mq',
+  fit = 'cover',
 }: TrackArtworkProps) {
   const resolveInitial = () => {
     if (track) {
@@ -81,7 +83,7 @@ export function TrackArtwork({
       decoding="async"
       onLoad={handleLoad}
       onError={handleError}
-      className={`w-full h-full object-cover scale-[1.02] ${className}`}
+      className={`${fit === 'contain' ? 'max-w-full max-h-full object-contain rounded-xl' : 'w-full h-full object-cover scale-[1.02]'} ${className}`}
     />
   )
 }

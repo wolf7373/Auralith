@@ -71,6 +71,14 @@ describe('Search v2', () => {
     expect(screen.getByPlaceholderText(/Search tracks/i)).toHaveAttribute('enterkeyhint', 'search')
   })
 
+  it('shows subtle empty-state hint when search history is empty and hides it when typing', () => {
+    localStorage.removeItem('again_gain_search_history_v1')
+    render(<SearchView />)
+    expect(screen.getByText('Search a song, artist, or paste a link')).toBeInTheDocument()
+    fireEvent.change(screen.getByPlaceholderText(/Search tracks/i), { target: { value: 'a' } })
+    expect(screen.queryByText('Search a song, artist, or paste a link')).toBeNull()
+  })
+
   it('shows "Online results" instead of provider/YouTube names under SearchResultsList', () => {
     render(
       <SearchResultsList

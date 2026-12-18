@@ -43,7 +43,8 @@ export function DockMediaBox({
               track={currentTrack}
               alt={currentTrack?.title || 'Album Art'}
               iconSize="lg"
-              className="relative z-10 max-w-full max-h-full object-contain"
+              fit="contain"
+              className="relative z-10"
             />
             {!currentTrack && (
               <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center bg-[var(--bg-base)]/80 backdrop-blur-sm z-20">

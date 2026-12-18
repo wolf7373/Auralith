@@ -930,5 +930,19 @@ Second caption [music] line
       useQueueStore.getState().updateTrackThumbnails({ t1: 'https://i.ytimg.com/vi/abc/mqdefault.jpg' })
       expect(useQueueStore.getState().queue).toBe(afterRef)
     })
+
+    it('TrackArtwork defaults to object-cover and supports fit="contain" with rounded-xl', async () => {
+      const { TrackArtwork } = await import('../components/player/TrackArtwork')
+      const { rerender } = render(<TrackArtwork thumbnailUrl="https://i.ytimg.com/vi/abc/mqdefault.jpg" alt="Cover" />)
+      const coverImg = screen.getByAltText('Cover')
+      expect(coverImg.className).toContain('object-cover')
+      expect(coverImg.className).not.toContain('object-contain')
+
+      rerender(<TrackArtwork thumbnailUrl="https://i.ytimg.com/vi/abc/mqdefault.jpg" alt="Cover" fit="contain" />)
+      const containImg = screen.getByAltText('Cover')
+      expect(containImg.className).toContain('object-contain')
+      expect(containImg.className).toContain('rounded-xl')
+      expect(containImg.className).not.toContain('object-cover')
+    })
   })
 })

@@ -86,6 +86,10 @@ export function SearchView() {
             />
           )}
 
+          {history.length === 0 && !query.trim() && submittedQuery === null && results.length === 0 && !spotifyCollection && !isLoading && !error && (
+            <p className="text-xs text-[var(--text-muted)] px-1">Search a song, artist, or paste a link</p>
+          )}
+
           {filter === 'all' && <SearchLocalResults query={query} limit={3} onSeeAll={() => setFilter('local')} />}
 
           {isLoading && (
