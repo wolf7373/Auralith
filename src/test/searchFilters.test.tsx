@@ -34,8 +34,8 @@ describe('Search filters and recent searches (redesign)', () => {
 
   it('Local chip lists saved files and filters them as you type, with the file format badge', () => {
     render(<SearchView />)
-    fireEvent.click(screen.getByRole('button', { name: /^Local/ }))
-    expect(screen.getByRole('button', { name: /^Local/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: /^My files/ }))
+    expect(screen.getByRole('button', { name: /^My files/ })).toHaveAttribute('aria-pressed', 'true')
     const files = () => within(screen.getByRole('region', { name: 'Your files' }))
     expect(files().getAllByRole('button', { name: /^Play / })).toHaveLength(5)
 
@@ -53,7 +53,7 @@ describe('Search filters and recent searches (redesign)', () => {
 
   it('Local never goes to YouTube: no suggestions while typing, and Enter does not run a search', async () => {
     render(<SearchView />)
-    fireEvent.click(screen.getByRole('button', { name: /^Local/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^My files/ }))
     const input = screen.getByPlaceholderText(/Search tracks/i)
     act(() => {
       fireEvent.change(input, { target: { value: 'kesariya' } })
@@ -75,7 +75,7 @@ describe('Search filters and recent searches (redesign)', () => {
     const preview = within(screen.getByRole('region', { name: 'Your files' }))
     expect(preview.getAllByRole('button', { name: /^Play / })).toHaveLength(3)
     fireEvent.click(preview.getByRole('button', { name: 'See all 5' }))
-    expect(screen.getByRole('button', { name: /^Local/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /^My files/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('removes one recent search with its x and clears all with "Clear history"', () => {

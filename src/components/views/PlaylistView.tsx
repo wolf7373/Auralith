@@ -23,6 +23,7 @@ export function PlaylistView() {
 
   const playTrack = usePlayerStore((s) => s.playTrack)
   const currentId = usePlayerStore((s) => s.currentTrack?.id)
+  const isPlaying = usePlayerStore((s) => s.isPlaying)
   const setQueue = useQueueStore((s) => s.setQueue)
   const addToQueue = useQueueStore((s) => s.addToQueue)
 
@@ -103,6 +104,7 @@ export function PlaylistView() {
               track={t}
               index={idx}
               active={t.id === currentId}
+              isPlaying={t.id === currentId && isPlaying}
               onPlay={() => void playTrack(t)}
               onMoveUp={idx > 0 ? () => reorderTracks(playlist.id, idx, idx - 1) : undefined}
               onMoveDown={idx < tracks.length - 1 ? () => reorderTracks(playlist.id, idx, idx + 1) : undefined}

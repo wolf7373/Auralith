@@ -1,6 +1,7 @@
 import { useState, useEffect, type SyntheticEvent } from 'react'
 import type { Track } from '../../types'
 import { getTrackArtwork, type ArtworkSize } from '../../utils/trackArtwork'
+import { getCachedThumb } from '../../services/search/spotifyThumbResolver'
 import { Music } from '../ui'
 
 export interface TrackArtworkProps {
@@ -10,6 +11,7 @@ export interface TrackArtworkProps {
   className?: string
   iconSize?: 'sm' | 'md' | 'lg'
   size?: ArtworkSize
+  fit?: 'cover' | 'contain'
 }
 
 export function TrackArtwork({
@@ -19,18 +21,28 @@ export function TrackArtwork({
   className = '',
   iconSize = 'md',
   size = 'mq',
+  fit = 'cover',
 }: TrackArtworkProps) {
-  const initialUrl = track ? getTrackArtwork(track, size) : thumbnailUrl
+  const resolveInitial = () => {
+    if (track) {
+      const url = getTrackArtwork(track, size)
+      if (url) return url
+      if (track.id?.startsWith('spotify:')) return getCachedThumb(track.id) ?? undefined
+      return undefined
+    }
+    return thumbnailUrl && !thumbnailUrl.includes('mosaic.scdn.co') ? thumbnailUrl : undefined
+  }
+  const initialUrl = resolveInitial()
   const [imgSrc, setImgSrc] = useState<string | undefined>(initialUrl)
   const [hasError, setHasError] = useState(false)
 
   // Reset loaded/error state immediately whenever track identity or url changes
   const trackKey = track?.id || track?.youtubeVideoId || thumbnailUrl
   useEffect(() => {
-    const nextUrl = track ? getTrackArtwork(track, size) : thumbnailUrl
-    setImgSrc(nextUrl)
+    setImgSrc(resolveInitial())
     setHasError(false)
-  }, [trackKey, size, track, thumbnailUrl])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trackKey, size, track?.thumbnailUrl, thumbnailUrl])
 
   const handleLoad = (e: SyntheticEvent<HTMLImageElement>) => {
     // A missing hq720 comes back as YouTube's 120x90 grey placeholder (HTTP 404, but it still decodes): step down.
@@ -71,7 +83,7 @@ export function TrackArtwork({
       decoding="async"
       onLoad={handleLoad}
       onError={handleError}
-      className={`w-full h-full object-cover scale-[1.02] ${className}`}
+      className={`${fit === 'contain' ? 'max-w-full max-h-full object-contain rounded-xl' : 'w-full h-full object-cover scale-[1.02]'} ${className}`}
     />
   )
 }

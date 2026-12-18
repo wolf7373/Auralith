@@ -40,14 +40,12 @@ describe('Now Playing v2: the monolith card', () => {
     expect(stage.monolith.slot).toBeNull()
   })
 
-  it('with the stage live it is only the slot: it hands its box to the stage and takes it back on close', () => {
+  it('renders the full-bleed square cover directly even when the 3D stage is live', () => {
     useStageFlags.setState({ live: true })
-    const { unmount } = render(<MonolithCard track={yt} isPlaying hasPrev hasNext {...handlers()} />)
+    render(<MonolithCard track={yt} isPlaying hasPrev hasNext {...handlers()} />)
     const card = screen.getByTestId('monolith-slot')
     expect(card).toHaveAttribute('data-live', 'true')
-    expect(card.querySelector('img')).toBeNull()
-    expect(stage.monolith.slot).toBe(card)
-    unmount()
+    expect(card.querySelector('img')).not.toBeNull()
     expect(stage.monolith.slot).toBeNull()
   })
 })

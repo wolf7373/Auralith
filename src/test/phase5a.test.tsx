@@ -902,5 +902,47 @@ Second caption [music] line
       const imgs = Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src'))
       expect(imgs).toEqual([collageUrl, trackThumbUrl])
     })
+
+    it('queueStore.updateTrackThumbnails batches thumbnail updates, skips mosaic collages, and no-ops when unchanged', async () => {
+      const { useQueueStore } = await import('../stores/queueStore')
+      const { getTrackArtwork } = await import('../utils/trackArtwork')
+      useQueueStore.getState().setQueue([
+        { id: 'spotify:t1', title: 'S1', artist: 'A1', duration: 100, sourceType: 'youtube', createdAt: 0 },
+        { id: 'spotify:t2', title: 'S2', artist: 'A2', duration: 100, sourceType: 'youtube', createdAt: 1 },
+      ])
+      const beforeRef = useQueueStore.getState().queue
+      // Collage URL is ignored globally
+      useQueueStore.getState().updateTrackThumbnails({ t1: 'https://mosaic.scdn.co/640/bad.jpg' })
+      expect(useQueueStore.getState().queue).toBe(beforeRef)
+      expect(getTrackArtwork({ id: 'spotify:t1', thumbnailUrl: 'https://mosaic.scdn.co/640/bad.jpg' })).toBeUndefined()
+
+      // Valid thumbnails update in one batch
+      useQueueStore.getState().updateTrackThumbnails({
+        t1: 'https://i.ytimg.com/vi/abc/mqdefault.jpg',
+        'spotify:t2': 'https://i.ytimg.com/vi/def/mqdefault.jpg',
+      })
+      expect(useQueueStore.getState().queue.map((t) => t.thumbnailUrl)).toEqual([
+        'https://i.ytimg.com/vi/abc/mqdefault.jpg',
+        'https://i.ytimg.com/vi/def/mqdefault.jpg',
+      ])
+      // Calling again with identical thumbnails is a no-op
+      const afterRef = useQueueStore.getState().queue
+      useQueueStore.getState().updateTrackThumbnails({ t1: 'https://i.ytimg.com/vi/abc/mqdefault.jpg' })
+      expect(useQueueStore.getState().queue).toBe(afterRef)
+    })
+
+    it('TrackArtwork defaults to object-cover and supports fit="contain" with rounded-xl', async () => {
+      const { TrackArtwork } = await import('../components/player/TrackArtwork')
+      const { rerender } = render(<TrackArtwork thumbnailUrl="https://i.ytimg.com/vi/abc/mqdefault.jpg" alt="Cover" />)
+      const coverImg = screen.getByAltText('Cover')
+      expect(coverImg.className).toContain('object-cover')
+      expect(coverImg.className).not.toContain('object-contain')
+
+      rerender(<TrackArtwork thumbnailUrl="https://i.ytimg.com/vi/abc/mqdefault.jpg" alt="Cover" fit="contain" />)
+      const containImg = screen.getByAltText('Cover')
+      expect(containImg.className).toContain('object-contain')
+      expect(containImg.className).toContain('rounded-xl')
+      expect(containImg.className).not.toContain('object-cover')
+    })
   })
 })

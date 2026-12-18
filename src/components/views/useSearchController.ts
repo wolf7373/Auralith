@@ -121,6 +121,9 @@ export function useSearchController(filter: SearchFilter = 'all') {
         setSpotifyCollection(res.spotifyCollection)
         setResults([])
         setProvider(res.provider)
+        setQuery('')
+        lastSubmittedQueryRef.current = null
+        navigateTo('search', undefined, { replace: true })
       } else if (res.results.length === 0 && res.provider === 'none' && res.failedProviders && res.failedProviders.length > 0) {
         setError('Failed to fetch from instances. Please check connection and retry.')
         setResults([])
@@ -136,6 +139,11 @@ export function useSearchController(filter: SearchFilter = 'all') {
         }
         if (res.correctedQuery && res.results.length > 0) setCorrectedQuery(res.correctedQuery)
         if (res.results.length > 0) setHistory(addSearchHistory(q))
+        if (q.includes('list=')) {
+          setQuery('')
+          lastSubmittedQueryRef.current = null
+          navigateTo('search', undefined, { replace: true })
+        }
       }
     } catch (err: unknown) {
       if (searchCtrl.signal.aborted) return

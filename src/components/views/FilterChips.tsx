@@ -39,7 +39,7 @@ export function FilterChips<T extends string>({ label, options, value, onChange 
               type="button"
               onClick={() => onChange(id)}
               aria-pressed={active}
-              className={`relative shrink-0 h-10 px-4 rounded-full flex items-center gap-2 text-sm font-semibold cursor-pointer transition-colors duration-200 ${
+              className={`relative shrink-0 h-10 px-4 rounded-full flex items-center gap-2 text-sm font-semibold cursor-pointer transition-colors duration-200 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)] ${
                 active ? 'text-[var(--on-accent)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >

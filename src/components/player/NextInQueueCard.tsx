@@ -29,7 +29,7 @@ export function NextInQueueCard({ nextTrack, onOpenQueueTab }: NextInQueueCardPr
           onOpenQueueTab()
         }
       }}
-      className="group flex items-center justify-between gap-3 p-3 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--color-primary-dim)] transition-all cursor-pointer select-none"
+      className="group flex items-center justify-between gap-3 p-3 rounded-2xl bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--color-primary-dim)] transition-all cursor-pointer select-none outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
       aria-label={`Next in queue: ${nextTrack.title}. Click to view queue.`}
     >
       <div className="flex items-center gap-3 min-w-0">

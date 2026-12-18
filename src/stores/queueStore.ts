@@ -36,6 +36,7 @@ interface QueueState {
   setUpcomingQueue: (tracks: Track[]) => void
   setCurrentIndex: (index: number) => void
   updateTrackMeta: (id: string, meta: { title?: string; artist?: string }) => void
+  updateTrackThumbnails: (thumbs: Record<string, string>) => void
   updateTrackDuration: (id: string, duration: number) => void
   clearQueue: () => void
 
@@ -205,6 +206,23 @@ export const useQueueStore = create<QueueState>()(
             queue: state.queue.map(updater),
             originalQueue: state.originalQueue.map(updater),
           }
+        })
+      },
+
+      updateTrackThumbnails: (thumbs) => {
+        if (Object.keys(thumbs).length === 0) return
+        set((state) => {
+          let changed = false
+          const patch = (t: Track) => {
+            const rawId = t.id.replace(/^spotify:/, '')
+            const next = thumbs[t.id] || thumbs[rawId] || thumbs[`spotify:${rawId}`]
+            if (!next || next === t.thumbnailUrl || next.includes('mosaic.scdn.co')) return t
+            changed = true
+            return { ...t, thumbnailUrl: next }
+          }
+          const nextQueue = state.queue.map(patch)
+          const nextOrig = state.originalQueue.map(patch)
+          return changed ? { queue: nextQueue, originalQueue: nextOrig } : state
         })
       },
 

@@ -60,14 +60,10 @@ export function SearchView() {
             Search
           </h1>
         </header>
-        <SearchInputBar
-          query={query}
-          isLoading={isLoading}
-          suggestions={suggestions}
-          onChangeQuery={setQuery}
-          onSearch={handleSearch}
-        />
-        <SearchFilterChips value={filter} onChange={setFilter} localCount={localCount} />
+        <SearchInputBar query={query} isLoading={isLoading} suggestions={suggestions} onChangeQuery={setQuery} onSearch={handleSearch} />
+        {localCount > 0 && !spotifyCollection && (
+          <SearchFilterChips value={filter} onChange={setFilter} localCount={localCount} />
+        )}
       </div>
 
       {filter === 'local' ? (
@@ -90,9 +86,20 @@ export function SearchView() {
             />
           )}
 
+          {history.length === 0 && !query.trim() && submittedQuery === null && results.length === 0 && !spotifyCollection && !isLoading && !error && (
+            <p className="text-xs text-[var(--text-muted)] px-1">Search a song, artist, or paste a link</p>
+          )}
+
           {filter === 'all' && <SearchLocalResults query={query} limit={3} onSeeAll={() => setFilter('local')} />}
 
-          {isLoading && <SearchSkeleton />}
+          {isLoading && (
+            <>
+              {(submittedQuery?.includes('spotify.com') || submittedQuery?.includes('list=')) && (
+                <p className="text-xs font-medium text-[var(--color-primary-soft)] px-1 animate-pulse">Importing playlist…</p>
+              )}
+              <SearchSkeleton />
+            </>
+          )}
           <SearchErrorBanner error={error} onRetry={() => handleSearch()} />
 
           {!isLoading && !error && submittedQuery !== null && results.length === 0 && !spotifyCollection && (

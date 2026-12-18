@@ -4,6 +4,8 @@ export type ArtworkSize = 'mq' | 'hq' | 'hq720'
 
 export type TrackArtworkInput = Partial<Track> & { artwork?: string }
 
+const isCollage = (url?: string) => Boolean(url && url.includes('mosaic.scdn.co'))
+
 /**
  * Single helper to retrieve consistent artwork URL for any track.
  * Prefers explicit artwork / thumbnailUrl, or generates YouTube thumbnail URLs from video ID.
@@ -14,7 +16,7 @@ export function getTrackArtwork(
 ): string | undefined {
   if (!track) return undefined
 
-  if (track.artwork) return track.artwork
+  if (track.artwork && !isCollage(track.artwork)) return track.artwork
 
   if (track.youtubeVideoId) {
     const filename =
@@ -22,7 +24,7 @@ export function getTrackArtwork(
     return `https://i.ytimg.com/vi/${track.youtubeVideoId}/${filename}`
   }
 
-  if (track.thumbnailUrl) {
+  if (track.thumbnailUrl && !isCollage(track.thumbnailUrl)) {
     if (track.thumbnailUrl.includes('i.ytimg.com/vi/')) {
       const match = track.thumbnailUrl.match(/i\.ytimg\.com\/vi\/([^/]+)/)
       if (match && match[1]) {

@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type PanInfo } from 'framer-motion'
 import type { Track } from '../../types'
 import { useSettingsStore } from '../../stores/settingsStore'
-import { stage, useStageFlags } from '../../stage/stageState'
-import { dragMonolith, primeFlip, setMonolith } from '../../motion/stageMotion'
+import { useStageFlags } from '../../stage/stageState'
+import { primeFlip } from '../../motion/stageMotion'
 import { useArrowKeySkip } from '../../hooks/useArrowKeySkip'
 import { TrackArtwork } from './TrackArtwork'
 
@@ -15,7 +15,6 @@ interface MonolithCardProps {
   onNext: () => void
   onPrevious: () => void
   onTogglePlay: () => void
-  /** Width of the slab; its height follows (1 : 1.22). */
   className?: string
 }
 
@@ -23,12 +22,7 @@ const SWIPE_PX = 60
 const SWIPE_VELOCITY = 300
 const TURN_PX = 220
 
-/**
- * The Now Playing cover. With the 3D stage running this box is only the slot: the glass slab is drawn by the stage
- * canvas behind the sheet, in this box's screen rect. Swipe turns the slab (past the threshold it skips, and the slab
- * keeps turning to the new cover); tap plays or pauses. Without the stage (weak phone, reduced motion, no WebGL)
- * it is a flat glass card with a CSS tilt.
- */
+/** Now Playing square cover card: swipe turns and skips tracks, tap plays or pauses. */
 export function MonolithCard({ track, isPlaying, hasPrev, hasNext, onNext, onPrevious, onTogglePlay, className = 'w-[min(66vw,38dvh)]' }: MonolithCardProps) {
   const live = useStageFlags((s) => s.live)
   const swipeDirection = useSettingsStore((s) => s.swipeDirection)
@@ -40,21 +34,9 @@ export function MonolithCard({ track, isPlaying, hasPrev, hasNext, onNext, onPre
 
   useArrowKeySkip(onPrevious, onNext)
 
-  useEffect(() => {
-    const el = slotRef.current
-    if (!live || !el) return
-    stage.monolith.slot = el
-    setMonolith(1)
-    return () => {
-      if (stage.monolith.slot === el) stage.monolith.slot = null
-      setMonolith(0)
-    }
-  }, [live])
-
   const onPan = (_: unknown, info: PanInfo) => {
     panned.current = true
-    if (live) dragMonolith(info.offset.x / TURN_PX)
-    else tilt.set(Math.max(-TURN_PX, Math.min(TURN_PX, info.offset.x)))
+    tilt.set(Math.max(-TURN_PX, Math.min(TURN_PX, info.offset.x)))
   }
 
   const onPanEnd = (_: unknown, info: PanInfo) => {
@@ -67,8 +49,7 @@ export function MonolithCard({ track, isPlaying, hasPrev, hasNext, onNext, onPre
       if (goesNext) onNext()
       else onPrevious()
     }
-    if (live) dragMonolith(0, true)
-    else animate(tilt, 0, reduce ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 24 })
+    animate(tilt, 0, reduce ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 24 })
   }
 
   const label = `${track?.title ?? 'Nothing playing'} cover. Tap to ${isPlaying ? 'pause' : 'play'}, swipe for the next or previous song`
@@ -90,17 +71,10 @@ export function MonolithCard({ track, isPlaying, hasPrev, hasNext, onNext, onPre
         e.preventDefault()
         onTogglePlay()
       }}
-      style={live ? undefined : { rotateY, transformPerspective: 900 }}
-      className={`relative mx-auto aspect-square shrink-0 rounded-[28px] select-none touch-pan-y cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)] ${className}`}
+      style={{ rotateY, transformPerspective: 900 }}
+      className={`relative mx-auto aspect-square shrink-0 rounded-[28px] border border-[var(--border-subtle)] shadow-[0_24px_60px_-24px_var(--aura-1)] overflow-hidden bg-[var(--bg-elevated)] select-none touch-pan-y cursor-grab active:cursor-grabbing outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)] ${className}`}
     >
-      {!live && (
-        <div className="absolute inset-0 rounded-[28px] glass border border-[var(--border-hover)] overflow-hidden shadow-[0_30px_80px_-24px_var(--aura-1)]">
-          <div className="absolute inset-0 overflow-hidden bg-[var(--bg-elevated)]">
-            <TrackArtwork key={track?.id ?? 'empty'} track={track} size="hq720" alt={track?.title || 'Album art'} iconSize="lg" />
-          </div>
-          <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[var(--color-primary-tint)] to-transparent" />
-        </div>
-      )}
+      <TrackArtwork key={track?.id ?? 'empty'} track={track} size="hq720" alt={track?.title || 'Album art'} iconSize="lg" />
     </motion.div>
   )
 }

@@ -31,6 +31,7 @@ export function SearchResultsList({
   onPlayNext,
 }: SearchResultsListProps) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
+  const isPlaying = usePlayerStore((s) => s.isPlaying)
 
   if (results.length === 0) return null
 
@@ -40,7 +41,7 @@ export function SearchResultsList({
         title="Songs"
         hindi="गाने"
         chip={`${results.length} ${results.length === 1 ? 'result' : 'results'}`}
-        subtitle={provider && provider !== 'none' ? `From YouTube, via ${provider.split(' (')[0]}` : undefined}
+        subtitle={provider && provider !== 'none' ? 'Online results' : undefined}
       />
 
       <VirtualRows
@@ -58,6 +59,7 @@ export function SearchResultsList({
               track={resolvedTrack}
               index={i}
               isActive={isActive}
+              isPlaying={isActive && isPlaying}
               onPlay={() => onPlayIndex(i)}
               onAddToQueue={onAddToQueue}
               onPlayNext={onPlayNext}
