@@ -125,7 +125,7 @@ export function LyricsHeaderBanner({
           <span className="flex items-center gap-1.5 truncate">
             <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
             <span className="px-2 py-0.5 rounded-full bg-[var(--warning)]/20 text-[10px] font-semibold border border-[var(--warning)]/30">
-              Match approximate hai
+              Approximate match
             </span>
             <span className="truncate">Lyrics may be out of sync with this video</span>
           </span>

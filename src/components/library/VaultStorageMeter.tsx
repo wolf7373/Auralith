@@ -77,6 +77,9 @@ export function VaultStorageMeter({ refreshTrigger }: VaultStorageMeterProps) {
           style={{ width: `${Math.max(2, usageInfo.percent)}%` }}
         />
       </div>
+      <p className="min-h-[16px] text-xs leading-4 text-[var(--text-muted)] tabular-nums">
+        {Number.isFinite(usageInfo.usage) && usageInfo.usage > 0 ? `${formatBytes(usageInfo.usage)} used` : null}
+      </p>
     </div>
   )
 }

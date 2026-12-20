@@ -1,6 +1,13 @@
 import { usePlayerStore } from '../../stores/playerStore'
 import { AlertCircle } from '../ui/Icons'
 
+function formatPlaybackFailureReason(reason: string): string {
+  if (/embedded playback disallowed|playback restricted by video owner/i.test(reason)) {
+    return 'Video playback is restricted by the owner.'
+  }
+  return reason
+}
+
 export function PlaybackErrorBanner() {
   const status = usePlayerStore((s) => s.status)
   const errorMessage = usePlayerStore((s) => s.errorMessage)
@@ -37,7 +44,7 @@ export function PlaybackErrorBanner() {
               <ul className="text-[11px] text-[var(--text-secondary)] list-disc list-inside mt-0.5 truncate">
                 {consecutiveFailureReasons.map((f, i) => (
                   <li key={i} className="truncate">
-                    {f.title}: {f.reason}
+                    {f.title}: {formatPlaybackFailureReason(f.reason)}
                   </li>
                 ))}
               </ul>

@@ -972,5 +972,23 @@ Second caption [music] line
       fireEvent.click(screen.getByRole('button', { name: 'More queue actions' }))
       expect(screen.getByRole('menuitem', { name: 'Unlike' })).toBeInTheDocument()
     })
+
+    it('PlaybackErrorBanner maps owner/embed restriction wording to friendly text without changing other errors', async () => {
+      const { PlaybackErrorBanner } = await import('../components/player/PlaybackErrorBanner')
+      usePlayerStore.setState({
+        status: 'error',
+        consecutiveSkips: 3,
+        errorMessage: 'Playback stopped: 3 consecutive tracks failed to play',
+        consecutiveFailureReasons: [
+          { title: 'Song A', reason: 'Playback restricted by video owner (embedded playback disallowed).' },
+          { title: 'Song B', reason: 'embedded playback disallowed' },
+          { title: 'Song C', reason: 'Network timeout' },
+        ],
+      })
+      render(<PlaybackErrorBanner />)
+      expect(screen.getByText('Song A: Video playback is restricted by the owner.')).toBeInTheDocument()
+      expect(screen.getByText('Song B: Video playback is restricted by the owner.')).toBeInTheDocument()
+      expect(screen.getByText('Song C: Network timeout')).toBeInTheDocument()
+    })
   })
 })
