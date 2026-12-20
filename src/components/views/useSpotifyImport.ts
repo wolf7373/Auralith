@@ -5,8 +5,28 @@ import { pickBestAudioFallback } from '../../services/playback/audioFallbackGuar
 import { getCachedThumb, setCachedThumb, fetchTrackThumbnail } from '../../services/search/spotifyThumbResolver'
 import { usePlayerStore } from '../../stores/playerStore'
 import { useQueueStore } from '../../stores/queueStore'
+import { useLibraryStore } from '../../stores/libraryStore'
 import { toast } from '../ui'
 import type { Track } from '../../types'
+
+export function spotifyImportTrackToTrack(
+  t: SpotifyImportTrack,
+  resolvedThumb?: string,
+  createdAt = Date.now(),
+): Track {
+  const candidate = resolvedThumb || getCachedThumb(t.id) || t.thumbnailUrl
+  const safeThumb = candidate && !candidate.includes('mosaic.scdn.co') ? candidate : undefined
+  return {
+    id: t.id.startsWith('spotify:') ? t.id : `spotify:${t.id}`,
+    title: t.title,
+    artist: t.artist,
+    duration: t.duration,
+    sourceType: 'youtube',
+    youtubeVideoId: '',
+    thumbnailUrl: safeThumb,
+    createdAt,
+  }
+}
 
 export function useSpotifyImport() {
   const [resolvingTrackId, setResolvingTrackId] = useState<string | null>(null)
@@ -24,6 +44,7 @@ export function useSpotifyImport() {
           setCachedThumb(t.id, best.thumbnailUrl)
           setResolvedThumbs((prev) => ({ ...prev, [t.id]: best.thumbnailUrl! }))
           useQueueStore.getState().updateTrackThumbnails({ [t.id]: best.thumbnailUrl })
+          useLibraryStore.getState().updateLibraryTrackThumbnails({ [t.id]: best.thumbnailUrl })
         }
         return {
           id: `spotify:${t.id}`,
@@ -79,16 +100,9 @@ export function useSpotifyImport() {
 
   const handlePlayAll = async (collection: SpotifyCollection) => {
     if (collection.tracks.length === 0 || !collection.tracks[0]) return
-    const queueTracks: Track[] = collection.tracks.map((t, idx) => ({
-      id: t.id.startsWith('spotify:') ? t.id : `spotify:${t.id}`,
-      title: t.title,
-      artist: t.artist,
-      duration: t.duration,
-      sourceType: 'youtube',
-      youtubeVideoId: '',
-      thumbnailUrl: getCachedThumb(t.id) || t.thumbnailUrl,
-      createdAt: Date.now() + idx,
-    }))
+    const queueTracks: Track[] = collection.tracks.map((t, idx) =>
+      spotifyImportTrackToTrack(t, undefined, Date.now() + idx),
+    )
     useQueueStore.getState().setQueue(queueTracks, 0)
     void handlePlaySpotifyTrack(collection.tracks[0]!, collection.tracks)
   }
@@ -100,16 +114,7 @@ export function useSpotifyImport() {
     for (const t of collection.tracks) {
       const queueId = t.id.startsWith('spotify:') ? t.id : `spotify:${t.id}`
       if (!existingIds.has(queueId)) {
-        useQueueStore.getState().addToQueue({
-          id: queueId,
-          title: t.title,
-          artist: t.artist,
-          duration: t.duration,
-          sourceType: 'youtube',
-          youtubeVideoId: '',
-          thumbnailUrl: getCachedThumb(t.id) || t.thumbnailUrl,
-          createdAt: Date.now() + added,
-        })
+        useQueueStore.getState().addToQueue(spotifyImportTrackToTrack(t, undefined, Date.now() + added))
         existingIds.add(queueId)
         added++
       }
@@ -133,6 +138,7 @@ export function useSpotifyImport() {
     if (Object.keys(cached).length > 0) {
       setResolvedThumbs((prev) => ({ ...cached, ...prev }))
       useQueueStore.getState().updateTrackThumbnails(cached)
+      useLibraryStore.getState().updateLibraryTrackThumbnails(cached)
     }
     const batch: Record<string, string> = {}
     let idx = 0
@@ -151,6 +157,7 @@ export function useSpotifyImport() {
     if (Object.keys(batch).length > 0) {
       setResolvedThumbs((prev) => ({ ...prev, ...batch }))
       useQueueStore.getState().updateTrackThumbnails(batch)
+      useLibraryStore.getState().updateLibraryTrackThumbnails(batch)
     }
   }, [])
 
