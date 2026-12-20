@@ -26,21 +26,17 @@ interface PlaylistTrackRowProps {
   onDrop?: (e: React.DragEvent) => void
 }
 
+const arrowBtnCls =
+  'w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass)] disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-[var(--text-muted)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]'
+
 export const PlaylistTrackRow = memo(function PlaylistTrackRow({
-  track,
-  index,
-  isMissing = false,
-  active = false,
-  isPlaying = false,
-  onPlay,
-  onMoveUp,
-  onMoveDown,
-  onRemove,
-  onDragStart,
-  onDragOver,
-  onDrop,
+  track, index, isMissing = false, active = false, isPlaying = false,
+  onPlay, onMoveUp, onMoveDown, onRemove, onDragStart, onDragOver, onDrop,
 }: PlaylistTrackRowProps) {
   const offlineUnplayable = !isOnline() && track.sourceType !== 'local'
+  const overlayBg = active
+    ? '[@media(hover:hover)]:from-[var(--bg-surface)] [@media(hover:hover)]:via-[var(--bg-surface)]/95'
+    : '[@media(hover:hover)]:from-[var(--bg-elevated)] [@media(hover:hover)]:via-[var(--bg-elevated)]/95'
 
   return (
     <div
@@ -49,7 +45,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
       onDragOver={onDragOver}
       onDrop={onDrop}
       onClick={onPlay}
-      className={`group flex items-center gap-3 px-3 py-2 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer select-none text-sm ${
+      className={`relative group flex items-center gap-3 px-3 py-2 rounded-2xl border transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer select-none text-sm ${
         active
           ? 'bg-[var(--color-primary-tint)] border-[var(--aura-1)]/50 shadow-[0_16px_40px_-26px_var(--aura-1)]'
           : 'bg-[var(--bg-glass)] border-[var(--border-subtle)] hover:bg-[var(--bg-glass-strong)] hover:border-[var(--border-hover)]'
@@ -80,10 +76,7 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
             </span>
           )}
           {offlineUnplayable && (
-            <span
-              data-testid="badge-needs-internet"
-              className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--warning)]/20 text-[var(--warning)] border border-[var(--warning)]/30 flex-shrink-0"
-            >
+            <span data-testid="badge-needs-internet" className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--warning)]/20 text-[var(--warning)] border border-[var(--warning)]/30 flex-shrink-0">
               Needs internet
             </span>
           )}
@@ -91,53 +84,35 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
         <p className="text-xs text-[var(--text-secondary)] truncate">{cleanArtistName(track.artist)}</p>
       </div>
 
-      <span className="text-xs font-mono text-[var(--text-muted)] hidden sm:inline-block pr-2">
+      <span className="w-14 text-right text-xs font-mono tabular-nums text-[var(--text-muted)] hidden sm:inline-block flex-shrink-0">
         {formatDuration(track.duration)}
       </span>
 
-      <div className="flex items-center gap-1 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-        {onMoveUp && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onMoveUp()
-            }}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass)]"
-            title="Move up"
-          >
-            <ChevronUp className="w-3.5 h-3.5" />
-          </button>
-        )}
-        {onMoveDown && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onMoveDown()
-            }}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass)]"
-            title="Move down"
-          >
-            <ChevronDown className="w-3.5 h-3.5" />
-          </button>
-        )}
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`flex items-center gap-1 flex-shrink-0 [@media(hover:hover)]:absolute [@media(hover:hover)]:right-2 [@media(hover:hover)]:inset-y-1 [@media(hover:hover)]:pl-8 [@media(hover:hover)]:rounded-r-xl [@media(hover:hover)]:bg-gradient-to-l ${overlayBg} [@media(hover:hover)]:to-transparent [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:group-hover:pointer-events-auto [@media(hover:hover)]:group-focus-within:pointer-events-auto transition-opacity`}
+      >
+        <button type="button" disabled={!onMoveUp} onClick={() => onMoveUp?.()} className={arrowBtnCls} title="Move up" aria-label="Move up">
+          <ChevronUp className="w-3.5 h-3.5" />
+        </button>
+        <button type="button" disabled={!onMoveDown} onClick={() => onMoveDown?.()} className={arrowBtnCls} title="Move down" aria-label="Move down">
+          <ChevronDown className="w-3.5 h-3.5" />
+        </button>
         {onRemove && (
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation()
-              onRemove()
-            }}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--bg-glass)]"
+            onClick={onRemove}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--bg-glass)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
             title="Remove from playlist"
+            aria-label="Remove from playlist"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         )}
         <button
           type="button"
-          className="w-8 h-8 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] flex items-center justify-center"
+          onClick={onPlay}
+          className="w-8 h-8 rounded-full bg-[var(--text-primary)] text-[var(--on-accent)] flex items-center justify-center cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
           aria-label={`Play ${track.title}`}
         >
           <Play className="w-3 h-3 fill-current ml-0.5" />
@@ -146,4 +121,3 @@ export const PlaylistTrackRow = memo(function PlaylistTrackRow({
     </div>
   )
 })
-

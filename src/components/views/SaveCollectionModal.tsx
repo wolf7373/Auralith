@@ -68,6 +68,16 @@ export function SaveCollectionModal({
     saveToPlaylist(pl.id, true)
   }
 
+  const normalized = newName.trim().toLowerCase()
+  const hasSameName = Boolean(normalized) && playlists.some((p) => p.name.trim().toLowerCase() === normalized)
+  const orderedPlaylists = hasSameName
+    ? [...playlists].sort((a, b) => {
+        const aMatch = a.name.trim().toLowerCase() === normalized ? 0 : 1
+        const bMatch = b.name.trim().toLowerCase() === normalized ? 0 : 1
+        return aMatch - bMatch
+      })
+    : playlists
+
   return (
     <Modal open={open} title="Save as playlist" onClose={onClose}>
       <div className="space-y-4 pt-1">
@@ -94,13 +104,16 @@ export function SaveCollectionModal({
               <span>Create &amp; save</span>
             </button>
           </div>
+          {hasSameName && (
+            <p className="text-[11px] text-[var(--text-secondary)]">Same name playlist exists</p>
+          )}
         </form>
 
-        {playlists.length > 0 && (
+        {orderedPlaylists.length > 0 && (
           <div className="space-y-1.5 pt-3 border-t border-[var(--border-subtle)]">
             <p className="text-xs font-medium text-[var(--text-secondary)]">Add to existing playlist</p>
             <div className="max-h-56 overflow-y-auto space-y-1 pr-1">
-              {playlists.map((pl) => {
+              {orderedPlaylists.map((pl) => {
                 const count = pl.trackIds.length
                 return (
                   <button

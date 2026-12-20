@@ -152,4 +152,45 @@ describe('Spotify playlist save & row actions', () => {
     expect(useLibraryStore.getState().isLiked('spotify:sp1')).toBe(true)
     expect(onPlayTrack).not.toHaveBeenCalled()
   })
+
+  it('SaveCollectionModal shows same-name note and sorts matching playlist to top without blocking Create & save', () => {
+    useLibraryStore.getState().createPlaylist('Workout Mix')
+    useLibraryStore.getState().createPlaylist('Late Night Vibes')
+
+    render(
+      <SpotifyCollectionView
+        collection={mockCollection}
+        resolvingTrackId={null}
+        notFoundTrackIds={[]}
+        onPlayTrack={() => {}}
+        onPlayAll={() => {}}
+        onAddAllToQueue={() => {}}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Save as playlist/i }))
+    expect(screen.getByText('Same name playlist exists')).toBeInTheDocument()
+    const createBtn = screen.getByRole('button', { name: /Create & save/i })
+    expect(createBtn).not.toBeDisabled()
+
+    const existingBtns = screen
+      .getAllByRole('button')
+      .filter((b) => b.textContent?.includes('songs'))
+    expect(existingBtns[0]?.textContent).toContain('Late Night Vibes')
+  })
+
+  it('PlaylistTrackRow keeps disabled Move up/down arrows and fixed duration column', async () => {
+    const { PlaylistTrackRow } = await import('../components/library/PlaylistTrackRow')
+    const track = spotifyImportTrackToTrack(mockCollection.tracks[0]!)
+    const { rerender } = render(<PlaylistTrackRow track={track} index={0} onPlay={() => {}} onMoveDown={() => {}} onRemove={() => {}} />)
+
+    const up = screen.getByRole('button', { name: 'Move up' })
+    const down = screen.getByRole('button', { name: 'Move down' })
+    expect(up).toBeDisabled()
+    expect(down).not.toBeDisabled()
+
+    rerender(<PlaylistTrackRow track={track} index={1} onPlay={() => {}} onMoveUp={() => {}} onRemove={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Move up' })).not.toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Move down' })).toBeDisabled()
+  })
 })

@@ -56,7 +56,7 @@ export function App() {
         </div>
 
         {currentTrack && !isNowPlayingRoute && (
-          <div className="np-hide flex-shrink-0">
+          <div data-bottom-player="" className="np-hide flex-shrink-0">
             <PlayerBar isVideoMode={isVideoMode} onToggleVideoMode={toggleVideoMode} onOpenNowPlaying={handleOpenNowPlaying} />
             <MiniPlayer onOpenNowPlaying={handleOpenNowPlaying} isDrawerOpen={isDrawerOpen} />
           </div>
