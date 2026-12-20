@@ -102,7 +102,7 @@ describe('VideoPoster: thumbnail over the video until its first frame (round 6)'
     setYt(1, 'AAAAAAAAAAA')
     setStore({ status: 'playing', isPlaying: true, errorMessage: 'YouTube error 150' })
     expect(poster()).toHaveAttribute('data-visible', 'true')
-    expect(screen.getByTestId('poster-embed-blocked')).toHaveTextContent('Embed blocked, audio chal raha hai')
+    expect(screen.getByTestId('poster-embed-blocked')).toHaveTextContent('Video unavailable here — playing audio')
   })
 
   it('renders nothing in audio mode', () => {

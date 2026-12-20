@@ -16,14 +16,10 @@ export function SettingsCrossfadeRow() {
   return (
     <div className="p-3.5 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] space-y-2.5">
       <div>
-        <p className="text-xs font-semibold text-[var(--text-primary)]">Crossfade (sirf local files)</p>
-        <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-          Ek local gaana khatam hote waqt agla local gaana dheere se aata hai. YouTube gaano par crossfade nahi hota.
-          Repeat-one aur sleep timer "gaana khatam hone par" mein bhi nahi.
-        </p>
+        <p className="text-xs font-semibold text-[var(--text-primary)]">Crossfade (local files only)</p>
         {!canFadeVolume() && (
           <p className="text-[11px] text-[var(--text-secondary)] mt-1">
-            Is browser mein volume badla nahi ja sakta (iPhone/iPad), isliye yahan crossfade nahi hoga.
+            Crossfade isn&apos;t supported in this browser.
           </p>
         )}
       </div>

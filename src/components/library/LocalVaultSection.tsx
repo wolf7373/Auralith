@@ -59,8 +59,8 @@ export function LocalVaultSection() {
       else if (res.error) Toast.error(res.error)
     }
 
-    if (skippedCount > 0) Toast.info(`${skippedCount} file(s) already added`)
-    if (addedCount > 0) Toast.success(`Added ${addedCount} audio file(s) to vault`)
+    if (skippedCount > 0) Toast.info(`${skippedCount} ${skippedCount === 1 ? 'file' : 'files'} already added`)
+    if (addedCount > 0) Toast.success(`Added ${addedCount} audio ${addedCount === 1 ? 'file' : 'files'} to My files`)
     await reloadItems()
   }
 

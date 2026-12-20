@@ -91,7 +91,7 @@ describe('"Video dekho": an official video rejected only for its length (Ruaan f
 
     render(<VideoPositionController isVideoMode={true} />)
     const chip = screen.getByTestId('no-official-video-chip')
-    expect(chip).toHaveTextContent('Official video 3:07 ka hai · poora gaana chal raha hai')
+    expect(chip).toHaveTextContent('Official video is 3:07 · playing full song')
     expect(chip).toHaveClass('pointer-events-none') // the note stays click-through, only the button takes clicks
     expect(screen.getByTestId('play-official-video-cut')).toHaveClass('pointer-events-auto')
 

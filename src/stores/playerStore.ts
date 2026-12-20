@@ -290,7 +290,7 @@ export const usePlayerStore = create<PlayerState>()(
                 } else if (track.id.startsWith('local:') || track.localFileId) {
                   set({ status: 'error', errorMessage: 'Local audio file missing from vault' })
                   void import('../components/ui/toastService').then(({ toast }) => {
-                    toast.error('Local audio file missing from vault. Please re-select or import again.')
+                    toast.error('This audio file is missing from your device. Please import it again.')
                   })
                   return
                 }
@@ -381,10 +381,10 @@ export const usePlayerStore = create<PlayerState>()(
               set({
                 status: 'error',
                 isPlaying: false,
-                errorMessage: 'Search provider abhi nahi chal raha: Retry',
+                errorMessage: 'Search is temporarily unavailable',
               })
               void import('../components/ui/toastService').then(({ toast }) => {
-                toast.error('Search provider abhi nahi chal raha: Retry')
+                toast.error('Search is temporarily unavailable')
               })
               return
             }

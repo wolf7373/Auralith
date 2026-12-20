@@ -8,7 +8,7 @@ import { clearResolverCache, setOverrideAudioOnly, setResolverOverride } from '.
 import { setSearchInstances, resetSearchInstances } from '../services/search'
 import type { Track } from '../types'
 
-const CHIP_TEXT = 'Official video nahi mila · poora gaana chal raha hai'
+const CHIP_TEXT = 'Official video unavailable · playing full song'
 
 const topic: Track = {
   id: 'yt-pZNYseeuV3g',

@@ -3,12 +3,12 @@ import { usePlayerStore } from '../../stores/playerStore'
 import { isPlayingOfficialCut } from '../../utils/officialVideoCut'
 
 const CONTAINER_ID = 'yt-player-container'
-export const NO_OFFICIAL_VIDEO_TEXT = 'Official video nahi mila · poora gaana chal raha hai'
-export const VIDEO_CUT_BUTTON_TEXT = 'Video dekho'
-export const FULL_SONG_BUTTON_TEXT = 'Poora gaana'
+export const NO_OFFICIAL_VIDEO_TEXT = 'Official video unavailable · playing full song'
+export const VIDEO_CUT_BUTTON_TEXT = 'Watch video'
+export const FULL_SONG_BUTTON_TEXT = 'Full song'
 const mmss = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`
-const videoCutText = (seconds: number) => `Official video ${mmss(seconds)} ka hai · poora gaana chal raha hai`
-const playingCutText = (seconds: number) => `Official video (${mmss(seconds)}) · gaana chhota hai`
+const videoCutText = (seconds: number) => `Official video is ${mmss(seconds)} · playing full song`
+const playingCutText = (seconds: number) => `Official video (${mmss(seconds)}) · shorter clip`
 const BUTTON_CLASS =
   'pointer-events-auto shrink-0 px-2 py-0.5 rounded-full bg-[var(--color-primary)] text-[var(--on-accent)] text-[11px] font-semibold hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--text-primary)]'
 

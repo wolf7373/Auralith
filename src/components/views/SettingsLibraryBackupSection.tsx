@@ -57,14 +57,14 @@ export function SettingsLibraryBackupSection() {
         <div>
           <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Library Backup & Restore</h2>
           <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-            Export or import your playlists, liked tracks, and listening history as JSON.
+            Export or import playlists, likes, and history.
           </p>
         </div>
         <ShieldCheck className="w-5 h-5 text-[var(--color-primary)] flex-shrink-0" />
       </div>
 
       <div className="p-3 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] leading-relaxed">
-        <strong>Note:</strong> Audio file blobs remain stored locally in your device&apos;s IndexedDB vault and are not included in the export file.
+        Local audio files stay on this device.
       </div>
 
       <div className="flex items-center gap-2.5 pt-1">

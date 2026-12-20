@@ -96,7 +96,7 @@ export function LyricsHeaderBanner({
       {/* Captions Label Banner */}
       {source === 'captions' && (
         <div className="px-3 py-1.5 bg-[var(--aura-2)]/10 border-y border-[var(--aura-2)]/25 flex items-center text-[11px] text-[var(--text-secondary)]">
-          <span className="truncate">{captionsLabel || 'Captions (auto, galat ho sakte hain)'}</span>
+          <span className="truncate">{captionsLabel || 'Auto captions (may be inaccurate)'}</span>
         </div>
       )}
 
@@ -105,7 +105,7 @@ export function LyricsHeaderBanner({
         <div className="px-3 py-1.5 bg-[var(--color-danger)]/10 border-y border-[var(--color-danger)]/25 flex items-center justify-between gap-2 text-[11px] text-[var(--color-danger)]">
           <span className="flex items-center gap-1.5 truncate">
             <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="truncate">Lyrics is video se match nahi</span>
+            <span className="truncate">Lyrics don&apos;t match this video</span>
           </span>
           {onSwitchToAudio && currentTrack?.audioVideoId && (
             <button
@@ -125,9 +125,9 @@ export function LyricsHeaderBanner({
           <span className="flex items-center gap-1.5 truncate">
             <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
             <span className="px-2 py-0.5 rounded-full bg-[var(--warning)]/20 text-[10px] font-semibold border border-[var(--warning)]/30">
-              Match approximate hai
+              Approximate match
             </span>
-            <span className="truncate">Lyrics off ho sakti hain (video ka cut alag hai)</span>
+            <span className="truncate">Lyrics may be out of sync with this video</span>
           </span>
           {onActivateAlign && (
             <button

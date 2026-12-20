@@ -107,7 +107,7 @@ export function SwipeableMediaCard({
             />
             {isEmbedBlocked && (
               <div data-testid="embed-blocked-message" className="absolute top-4 left-1/2 -translate-x-1/2 z-30 px-3.5 py-1.5 rounded-full bg-[var(--color-danger)] text-[var(--on-accent)] text-xs font-semibold shadow-xl backdrop-blur-md flex items-center gap-1.5 pointer-events-none select-none">
-                <span>Embed blocked, audio chal raha hai</span>
+                <span>Video unavailable here — playing audio</span>
               </div>
             )}
           </div>

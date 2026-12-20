@@ -125,7 +125,7 @@ export function useSearchController(filter: SearchFilter = 'all') {
         lastSubmittedQueryRef.current = null
         navigateTo('search', undefined, { replace: true })
       } else if (res.results.length === 0 && res.provider === 'none' && res.failedProviders && res.failedProviders.length > 0) {
-        setError('Failed to fetch from instances. Please check connection and retry.')
+        setError('Couldn\u2019t load results. Check your connection and try again.')
         setResults([])
       } else {
         setResults(res.results)

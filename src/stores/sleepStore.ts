@@ -58,7 +58,7 @@ async function executeFadeAndPause(set: (fn: (state: SleepState) => Partial<Slee
 
   // Notify user via toast
   if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'test') {
-    toast.info('Sleep timer: playback roka gaya')
+    toast.info('Sleep timer: playback paused')
   }
 
   // Reset timer state
@@ -138,7 +138,7 @@ export const useSleepStore = create<SleepState>()(
           stopTicker()
           usePlayerStore.getState().pause()
           if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'test') {
-            toast.info('Sleep timer: playback roka gaya')
+            toast.info('Sleep timer: playback paused')
           }
           set({ option: 'off', targetTimestamp: null, remainingSeconds: 0, isFadingOut: false })
           return true

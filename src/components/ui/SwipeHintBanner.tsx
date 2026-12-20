@@ -18,7 +18,7 @@ export function SwipeHintBanner() {
       className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] text-[var(--text-secondary)] shadow-sm animate-fade-in"
     >
       <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-primary)] animate-pulse" />
-      <span>Swipe karke gaana badlo</span>
+      <span>Swipe to change song</span>
       <button
         type="button"
         onClick={() => setDismissed(true)}

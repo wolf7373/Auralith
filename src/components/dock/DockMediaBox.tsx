@@ -55,7 +55,7 @@ export function DockMediaBox({
           </div>
         ) : isEmbedBlocked ? (
           <div data-testid="dock-embed-blocked" className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center bg-[var(--bg-base)]/90 backdrop-blur-sm z-30 pointer-events-none select-none">
-            <span className="text-xs font-semibold text-[var(--color-danger)]">Embed blocked, audio chal raha hai</span>
+            <span className="text-xs font-semibold text-[var(--color-danger)]">Video unavailable here — playing audio</span>
           </div>
         ) : null}
       </div>

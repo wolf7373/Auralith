@@ -249,7 +249,7 @@ describe('Phase 3c Design Integration Tests', () => {
     })
     render(<LyricsView showHeader />)
 
-    expect(screen.getByText('Lyrics nahi mili')).toBeInTheDocument()
+    expect(screen.getByText('No lyrics found')).toBeInTheDocument()
     expect(screen.queryByText(/Previous lyric line/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/Active lyric line/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/Next lyric line/i)).not.toBeInTheDocument()
