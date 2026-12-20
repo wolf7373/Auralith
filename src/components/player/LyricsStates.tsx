@@ -5,7 +5,7 @@ export function LyricsLoadingState() {
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-xs text-[var(--text-muted)] select-none">
       <div className="w-5 h-5 border-2 border-[var(--aura-1)] border-t-transparent rounded-full animate-spin mb-3" />
-      <span>Lyrics load ho rahi hain...</span>
+      <span>Loading lyrics...</span>
     </div>
   )
 }
@@ -42,7 +42,7 @@ export function LyricsPlainView({ plainText, onFindLyrics }: LyricsPlainViewProp
         <div>{plainText}</div>
         {isIncomplete && (
           <div className="mt-6 p-3 rounded-2xl glass text-[11px] text-[var(--text-muted)] flex items-center justify-between gap-2">
-            <span>Lyrics incomplete lag rahi hain? Search par tap karke doosra version chunein.</span>
+            <span>Lyrics look incomplete? Tap Search to pick another version.</span>
             {onFindLyrics && (
               <button
                 type="button"
@@ -75,7 +75,7 @@ export function LyricsEmptyState({
       <div className="w-12 h-12 rounded-full glass shadow-[0_0_24px_-8px_var(--aura-1)] flex items-center justify-center text-[var(--text-muted)]">
         <Music className="w-5 h-5" />
       </div>
-      <p className="text-xs text-[var(--text-muted)]">Lyrics nahi mili</p>
+      <p className="text-xs text-[var(--text-muted)]">No lyrics found</p>
       <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
         {onFindLyrics && (
           <button
@@ -101,7 +101,7 @@ export function LyricsEmptyState({
             onClick={onShowAutoCaptions}
             className="text-xs h-9 px-4 rounded-full glass hover:border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] font-medium cursor-pointer transition-colors"
           >
-            Auto captions try karo
+            Try auto captions
           </button>
         )}
       </div>

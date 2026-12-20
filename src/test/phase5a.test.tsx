@@ -488,7 +488,7 @@ describe('Phase 5a: Synced Lyrics, Throttled Storage & Video Override', () => {
       })
 
       render(<LyricsView />)
-      expect(screen.getByText('Lyrics nahi mili')).toBeInTheDocument()
+      expect(screen.getByText('No lyrics found')).toBeInTheDocument()
     })
 
     it('renders mismatch chip when isApproximate is true with align button', () => {
@@ -512,7 +512,7 @@ describe('Phase 5a: Synced Lyrics, Throttled Storage & Video Override', () => {
       })
 
       render(<LyricsView />)
-      expect(screen.getByText('Lyrics off ho sakti hain (video ka cut alag hai)')).toBeInTheDocument()
+      expect(screen.getByText('Lyrics may be out of sync with this video')).toBeInTheDocument()
     })
 
     it('clamps userOffset between -30s and +30s in lyricsStore', () => {

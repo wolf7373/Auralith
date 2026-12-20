@@ -25,7 +25,7 @@ export function BackgroundPlaybackNote({ className = '' }: { className?: string 
       <button
         type="button"
         onClick={dismissBackgroundNote}
-        aria-label="Note band karo"
+        aria-label="Dismiss note"
         className="p-0.5 rounded text-[var(--warning)] hover:text-[var(--text-primary)]"
       >
         <X className="w-3.5 h-3.5" />

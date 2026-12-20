@@ -23,7 +23,7 @@ export function youTubeMayPauseOnLock(nav: BrowserInfo = navigator as unknown as
 
 export const BACKGROUND_NOTE_KEY = 'auralith_background_note_dismissed'
 export const BACKGROUND_NOTE_TEXT =
-  'Screen lock hone par YouTube gaana Chrome mein ruk sakta hai. Chrome ⋮ menu → "Desktop site" on karo; gaana ruke to notification mein ▶ dabao. Ya Brave/Firefox ya apni local files use karo.'
+  'Screen lock may pause online songs in Chrome; Brave, Firefox, or local files keep playing.'
 
 // Dismissed state shared by every mounted note (Settings stays mounted under the Now Playing drawer on mobile).
 const dismissListeners = new Set<() => void>()

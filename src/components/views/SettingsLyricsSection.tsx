@@ -11,14 +11,14 @@ export function SettingsLyricsSection() {
   const SCRIPT_OPTIONS: { id: LyricsScriptMode; label: string; desc: string }[] = [
     { id: 'auto', label: 'Auto', desc: 'Devanagari original, baaki regional scripts Roman' },
     { id: 'original', label: 'Original', desc: 'Original native script mein dikhao' },
-    { id: 'roman', label: 'Roman', desc: 'Hinglish / English script prefer karo' },
+    { id: 'roman', label: 'Roman', desc: 'Prefer Roman / English script' },
   ]
 
   return (
     <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
       <div>
         <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Lyrics Sync &amp; Script</h2>
-        <p className="text-xs text-[var(--text-secondary)]">Manage automatic audio fallback, captions, and script defaults</p>
+        <p className="text-xs text-[var(--text-secondary)]">Manage video audio mode, captions, and script defaults</p>
       </div>
 
       {/* Lyrics Script Preference */}
@@ -73,7 +73,7 @@ export function SettingsLyricsSection() {
 
       <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)]">
         <div className="pr-4">
-          <p className="text-xs font-semibold text-[var(--text-primary)]">Auto captions bhi dikhao (galat ho sakte hain)</p>
+          <p className="text-xs font-semibold text-[var(--text-primary)]">Show auto captions (may be inaccurate)</p>
           <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Show YouTube auto-generated captions when no manual lyrics exist</p>
         </div>
         <button

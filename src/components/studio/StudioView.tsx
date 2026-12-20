@@ -10,7 +10,7 @@ import { FallbackStage } from './FallbackStage'
 
 const BADGE: Record<VizMode, { label: string; hint: string }> = {
   live: { label: 'Live FFT', hint: 'Aapki local file ka asli audio spectrum.' },
-  sim: { label: 'Beat Simulation', hint: 'YouTube se audio data nahi milta, isliye ye beat simulated hai, gaane ka asli spectrum nahi.' },
+  sim: { label: 'Beat Simulation', hint: 'Simulated beat for online streams.' },
 }
 
 /** Phase 8: 3D Visualizer Studio (Three.js scenes, honest mode badge, quality presets, 2D fallback). */
@@ -30,7 +30,7 @@ export function StudioView() {
         <div>
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">3D Studio</h2>
           <p className="text-xs text-[var(--text-secondary)] line-clamp-2">
-            {track ? `${track.title} · ${track.artist}` : 'Koi gaana chalao, visualizer uske saath chalega.'}
+            {track ? `${track.title} · ${track.artist}` : 'Play a song to start the visualizer.'}
           </p>
         </div>
         <span

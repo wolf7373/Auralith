@@ -9,7 +9,7 @@ export function LibraryPlaceholder() {
       <div>
         <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">Your Music Vault</h2>
         <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-md">
-          Personal playlists, IndexedDB persistent storage, and local file management are scheduled for <strong>Phase 6</strong>.
+          Your playlists, liked songs, and saved files live here.
         </p>
       </div>
     </div>

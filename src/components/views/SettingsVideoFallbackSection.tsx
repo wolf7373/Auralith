@@ -4,12 +4,12 @@ const OPTIONS: { id: 'audio_only' | 'allow_lyric_video'; label: string; desc: st
   {
     id: 'audio_only',
     label: 'Audio only (Default)',
-    desc: 'Switch to official audio fallback and hide video dock when no official video is found',
+    desc: 'Play full audio and hide the video box',
   },
   {
     id: 'allow_lyric_video',
-    label: 'Allow lyric video (Tier C)',
-    desc: 'Permit clean lyric videos with duration match, displaying a "Lyric video" badge in dock',
+    label: 'Allow lyric video',
+    desc: 'Show clean lyric videos with matching duration',
   },
 ]
 
@@ -20,8 +20,7 @@ export function SettingsVideoFallbackSection() {
   return (
     <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
       <div>
-        <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Official video na mile to</h2>
-        <p className="text-xs text-[var(--text-secondary)]">Behavior when an official music video is unavailable</p>
+        <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">When official video is unavailable</h2>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">

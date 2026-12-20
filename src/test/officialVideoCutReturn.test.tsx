@@ -76,7 +76,7 @@ describe('6.5.1: back from "Video dekho" to the full song; old override keys', (
       fireEvent.click(screen.getByTestId('play-official-video-cut'))
       await vi.waitFor(() => expect(usePlayerStore.getState().currentTrack?.resolvedFrom).toBe('official'))
     })
-    expect(screen.getByTestId('official-video-cut-chip')).toHaveTextContent('Official video (3:07) · gaana chhota hai')
+    expect(screen.getByTestId('official-video-cut-chip')).toHaveTextContent('Official video (3:07) · shorter clip')
     expect(screen.getByTestId('official-video-cut-chip')).toHaveClass('pointer-events-none')
     expect(screen.getByTestId('play-full-song')).toHaveClass('pointer-events-auto')
     expect(screen.queryByTestId('no-official-video-chip')).toBeNull()
@@ -90,7 +90,7 @@ describe('6.5.1: back from "Video dekho" to the full song; old override keys', (
     expect(usePlayerStore.getState().currentTrack).toMatchObject({
       youtubeVideoId: 'pZNYseeuV3g', duration: 258, officialVideoMissing: true, officialVideoCut: { videoId: 'YRFruaan187', duration: 187 },
     })
-    expect(screen.getByTestId('no-official-video-chip')).toHaveTextContent('Official video 3:07 ka hai · poora gaana chal raha hai')
+    expect(screen.getByTestId('no-official-video-chip')).toHaveTextContent('Official video is 3:07 · playing full song')
     expect(screen.getByTestId('play-official-video-cut')).toBeInTheDocument()
     expect(screen.queryByTestId('official-video-cut-chip')).toBeNull()
     expect(getResolverOverride(ruaan)).toBeNull() // back to auto: no permanent audio-only override

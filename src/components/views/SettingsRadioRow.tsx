@@ -9,11 +9,10 @@ export function SettingsRadioRow() {
     <div className="flex items-center justify-between p-3.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)]">
       <div className="pr-4">
         <p id="settings-radio-label" className="text-xs font-semibold text-[var(--text-primary)]">
-          Radio: queue khatam hone se pehle milte-julte gaane
+          Radio: add similar songs
         </p>
         <p id="settings-radio-desc" className="text-[11px] text-[var(--text-muted)] mt-0.5">
-          ON par: aakhri 3 gaane bachne par 5 naye gaane queue ke end me judte hain, aapki pasand ke hisaab se. Repeat on ho
-          to Radio band rehta hai.
+          Adds 5 similar songs when fewer than 3 remain.
         </p>
       </div>
       <button

@@ -12,7 +12,7 @@ export function PlaybackErrorBanner() {
   const isStoppedAfterFailures =
     status === 'error' && (consecutiveSkips >= 3 || (errorMessage && /consecutive/i.test(errorMessage)))
   const isSearchProviderError =
-    status === 'error' && !!errorMessage && /search provider/i.test(errorMessage)
+    status === 'error' && !!errorMessage && /search/i.test(errorMessage)
 
   if (!isStoppedAfterFailures && !isSearchProviderError) return null
 
@@ -26,11 +26,11 @@ export function PlaybackErrorBanner() {
         <AlertCircle className="w-4 h-4 text-[var(--color-danger)] flex-shrink-0 mt-0.5" />
         <div className="min-w-0">
           <p className="font-semibold text-[var(--text-primary)]">
-            {isSearchProviderError ? 'Search provider abhi nahi chal raha: Retry' : 'Playback stopped: 3 consecutive tracks failed to play'}
+            {isSearchProviderError ? 'Search is temporarily unavailable' : 'Playback stopped: 3 consecutive tracks failed to play'}
           </p>
           {isSearchProviderError ? (
             <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-              Public search provider rate-limit ya timeout ho gaya. Retry daba kar dobara koshish karein.
+              Could not reach search right now. Tap Retry to try again.
             </p>
           ) : (
             consecutiveFailureReasons.length > 0 && (

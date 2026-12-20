@@ -67,7 +67,7 @@ export function VaultStorageMeter({ refreshTrigger }: VaultStorageMeterProps) {
       <div
         className="w-full h-2 rounded-full bg-[var(--bg-glass-strong)] overflow-hidden"
         role="progressbar"
-        aria-label="Browser storage used"
+        aria-label="Storage used"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(usageInfo.percent)}
@@ -77,9 +77,6 @@ export function VaultStorageMeter({ refreshTrigger }: VaultStorageMeterProps) {
           style={{ width: `${Math.max(2, usageInfo.percent)}%` }}
         />
       </div>
-      <p className="text-xs text-[var(--text-muted)] tabular-nums">
-        This browser uses {formatBytes(usageInfo.usage)} of {formatBytes(usageInfo.quota)}
-      </p>
     </div>
   )
 }

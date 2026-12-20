@@ -9,7 +9,7 @@ export function SearchPlaceholder() {
       <div>
         <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">Search &amp; Discovery</h2>
         <p className="text-xs text-[var(--text-secondary)] mt-1 max-w-md">
-          Multi-provider fallback chain (Invidious, Piped, and optional YouTube Data API) is scheduled for <strong>Phase 4</strong>.
+          Search songs, artists, or paste a link.
         </p>
       </div>
     </div>

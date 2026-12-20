@@ -29,7 +29,7 @@ function offlineShellResponse() {
   const html =
     '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Auralith</title><body style="background:#0B0A12;color:#eee;font-family:sans-serif;padding:24px">' +
-    '<p>Offline: Auralith abhi load nahi ho paya. Internet aane par reload karo.</p></body>'
+    '<p>Offline: Auralith couldn’t load. Reload when you’re back online.</p></body>'
   return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }
 

@@ -43,7 +43,7 @@ export function StudioControls({ webglOk }: { webglOk: boolean }) {
           <input type="checkbox" checked={force2d || !webglOk} disabled={!webglOk} onChange={(e) => setForce2d(e.target.checked)} />
           Light mode (2D)
         </label>
-        <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer" title="Sirf local files. Phone lock par abhi test nahi hua.">
+        <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer" title="Local files only.">
           <input type="checkbox" checked={liveFft} onChange={(e) => setLiveFft(e.target.checked)} />
           Live FFT (local files, beta)
         </label>

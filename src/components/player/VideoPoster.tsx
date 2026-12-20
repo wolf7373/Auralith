@@ -6,7 +6,7 @@ import type { Track } from '../../types'
 
 const CONTAINER_ID = 'yt-player-container'
 const MOUNT_ID = 'yt-player-mount' // created inside the container by YouTubeAdapter.ensurePlayer()
-const EMBED_BLOCKED_TEXT = 'Embed blocked, audio chal raha hai'
+const EMBED_BLOCKED_TEXT = 'Video unavailable here — playing audio'
 
 type YtLike = { get?: (id: string) => { getPlayerState?: () => number; getVideoData?: () => { video_id?: string } } | undefined }
 

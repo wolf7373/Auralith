@@ -154,7 +154,7 @@ export async function fetchVideoCaptions(
         return {
           lines,
           label: targetIsAuto
-            ? 'Captions (auto, galat ho sakte hain)'
+            ? 'Auto captions (may be inaccurate)'
             : 'Captions (manual)',
           isAuto: targetIsAuto,
         }

@@ -12,15 +12,11 @@ export function SettingsPlaybackControlsSection() {
     <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
       <div>
         <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Playback Behavior</h2>
-        <p className="text-xs text-[var(--text-secondary)]">Configure Previous button, swipe gestures and crossfade</p>
       </div>
 
       <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)]">
         <div className="pr-4">
-          <p className="text-xs font-semibold text-[var(--text-primary)]">Smart previous: 3s se zyada ho to restart</p>
-          <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
-            Default OFF: 1 press = hamesha pichla gaana (history se). ON par: 3s ke baad gaana restart hota hai.
-          </p>
+          <p className="text-xs font-semibold text-[var(--text-primary)]">Restart song on Previous after 3s</p>
         </div>
         <button
           type="button"

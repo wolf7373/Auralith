@@ -21,7 +21,7 @@ export function OfflineBanner() {
       className="w-full bg-[var(--warning)]/12 backdrop-blur-xl border-b border-[var(--warning)]/30 text-[var(--warning)] px-4 py-1.5 text-xs font-medium flex items-center justify-center gap-2 select-none z-50 transition-all duration-200"
     >
       <AlertCircle className="w-3.5 h-3.5 text-[var(--warning)] flex-shrink-0" />
-      <span>Offline: sirf Local files chalengi</span>
+      <span>Offline: only your saved files can play</span>
     </div>
   )
 }
