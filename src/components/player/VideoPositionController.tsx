@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
+import { useUIStore } from '../../stores/uiStore'
 import { useRepositionVideo } from '../../hooks/useRepositionVideo'
 import { useFollowAnchorAnimations } from '../../hooks/useFollowAnchorAnimations'
 import { useClipVideoToDrawer } from '../../hooks/useClipVideoToDrawer'
@@ -48,8 +49,12 @@ function useYtContainerReady(): boolean {
  */
 export function VideoPositionController({ isVideoMode }: VideoPositionControllerProps) {
   const currentTrack = usePlayerStore((s) => s.currentTrack)
+  const activeTab = useUIStore((s) => s.activeTab)
+  const isQueueOpen = useUIStore((s) => s.isQueueOpen)
   const isYouTube = currentTrack?.sourceType === 'youtube'
-  const isVisible = Boolean(isVideoMode && isYouTube && currentTrack)
+  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth < 768
+  const hasVisibleAnchor = activeTab === 'now-playing' || isQueueOpen || isMobileViewport
+  const isVisible = Boolean(isVideoMode && isYouTube && currentTrack && hasVisibleAnchor)
   const containerReady = useYtContainerReady()
 
   useRepositionVideo(undefined, isVisible && containerReady)

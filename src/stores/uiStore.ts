@@ -4,6 +4,18 @@ export type ActiveTab = 'home' | 'search' | 'library' | 'visualizer' | 'settings
 export type LibraryTab = 'all' | 'playlists' | 'liked' | 'local' | 'history'
 export type PerformanceTier = 'low' | 'medium' | 'high'
 
+const DOCK_OPEN_KEY = 'again-gain-dock-open'
+
+const readDockOpen = (): boolean => {
+  try {
+    if (typeof window === 'undefined') return true
+    const raw = window.localStorage.getItem(DOCK_OPEN_KEY)
+    return raw === null ? true : raw === '1'
+  } catch {
+    return true
+  }
+}
+
 const getDefaultPerformanceTier = (): PerformanceTier => {
   if (typeof window === 'undefined') return 'high'
   const isMobile = window.matchMedia('(max-width: 768px)').matches
@@ -39,14 +51,23 @@ export const useUIStore = create<UIState>((set) => ({
   activePlaylistId: null,
   libraryTab: 'all',
   isLyricsOpen: false,
-  isQueueOpen: false,
+  isQueueOpen: readDockOpen(),
   visualizerMode: 'turntable',
   performanceTier: getDefaultPerformanceTier(),
   setActiveTab: (activeTab) => set({ activeTab }),
   setActivePlaylistId: (activePlaylistId) => set({ activePlaylistId }),
   setLibraryTab: (libraryTab) => set({ libraryTab }),
   setIsLyricsOpen: (isLyricsOpen) => set({ isLyricsOpen }),
-  setIsQueueOpen: (isQueueOpen) => set({ isQueueOpen }),
+  setIsQueueOpen: (isQueueOpen) => {
+    set({ isQueueOpen })
+    try {
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem(DOCK_OPEN_KEY, isQueueOpen ? '1' : '0')
+      }
+    } catch {
+      // Ignore storage errors in private mode
+    }
+  },
   setVisualizerMode: (visualizerMode) => set({ visualizerMode }),
   setPerformanceTier: (performanceTier) => {
     set({ performanceTier })

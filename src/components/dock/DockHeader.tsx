@@ -1,4 +1,4 @@
-import { Video, VideoOff, Maximize2, ExternalLink } from '../ui'
+import { Video, VideoOff, Maximize2, ExternalLink, X } from '../ui'
 
 interface DockHeaderProps {
   headerStatus: string
@@ -6,6 +6,7 @@ interface DockHeaderProps {
   onToggleVideoMode: () => void
   onFullscreen: () => void
   onOpenFullVideo: () => void
+  onClosePanel: () => void
 }
 
 export function DockHeader({
@@ -14,6 +15,7 @@ export function DockHeader({
   onToggleVideoMode,
   onFullscreen,
   onOpenFullVideo,
+  onClosePanel,
 }: DockHeaderProps) {
   return (
     <div className="h-16 px-4 flex items-center justify-between flex-shrink-0 gap-1.5 select-none">
@@ -58,6 +60,18 @@ export function DockHeader({
             <VideoOff className="w-3.5 h-3.5" />
           )}
           <span className="hidden sm:inline">{isVideoMode ? 'Audio' : 'Video'}</span>
+        </button>
+
+        {/* Close Panel Button */}
+        <button
+          type="button"
+          data-testid="close-dock-button"
+          onClick={onClosePanel}
+          className="w-9 h-9 flex items-center justify-center rounded-full glass text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
+          title="Close panel"
+          aria-label="Close panel"
+        >
+          <X className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>

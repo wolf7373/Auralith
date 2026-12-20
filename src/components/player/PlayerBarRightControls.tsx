@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { VolumeSlider, Video, VideoOff, ListMusic, Maximize2, Minimize2, PressScale } from '../ui'
+import { useQueueStore } from '../../stores/queueStore'
 import { SleepTimerControl } from './SleepTimerControl'
 
 interface PlayerBarRightControlsProps {
@@ -24,6 +25,7 @@ export function PlayerBarRightControls({
   onToggleQueue,
 }: PlayerBarRightControlsProps) {
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const hasUpcoming = useQueueStore((s) => s.queue.length - 1 - s.currentIndex > 0)
 
   useEffect(() => {
     const handleFsChange = () => setIsFullscreen(!!document.fullscreenElement)
@@ -51,16 +53,25 @@ export function PlayerBarRightControls({
       <PressScale>
         <button
           type="button"
+          data-testid="toggle-queue-button"
           onClick={onToggleQueue}
-          className={`w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors cursor-pointer ${
+          aria-expanded={isQueueOpen}
+          className={`relative w-11 h-11 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)] ${
             isQueueOpen
               ? 'bg-[var(--accent-glow-subtle)] text-[var(--color-primary)] border border-[var(--color-primary)]/40 shadow-sm'
               : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-glass-strong)]'
           }`}
-          aria-label="Toggle Queue"
-          title="Queue"
+          aria-label={isQueueOpen ? 'Close queue' : 'Open queue'}
+          title={isQueueOpen ? 'Close queue' : 'Open queue'}
         >
           <ListMusic className="w-4 h-4" />
+          {!isQueueOpen && hasUpcoming && (
+            <span
+              data-testid="queue-upcoming-dot"
+              aria-hidden="true"
+              className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[var(--aura-1)] shadow-[0_0_8px_var(--aura-1)]"
+            />
+          )}
         </button>
       </PressScale>
       <PressScale>

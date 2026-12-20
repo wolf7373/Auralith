@@ -1,5 +1,6 @@
-import { useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { usePlayerStore } from '../../stores/playerStore'
+import { useUIStore } from '../../stores/uiStore'
 import { navigateTo } from '../../utils/hashRouter'
 import { Queue } from '../player/Queue'
 import { DockHeader } from './DockHeader'
@@ -18,6 +19,28 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
   const [dockTab, setDockTab] = useState<'upnext' | 'lyrics'>('upnext')
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false)
   const anchorRef = useRef<HTMLDivElement>(null)
+  const asideRef = useRef<HTMLElement>(null)
+  const isQueueOpen = useUIStore((s) => s.isQueueOpen)
+  const setIsQueueOpen = useUIStore((s) => s.setIsQueueOpen)
+  const prevOpenRef = useRef(isQueueOpen)
+
+  useEffect(() => {
+    const el = asideRef.current
+    if (el) el.inert = !isQueueOpen
+    if (!prevOpenRef.current && isQueueOpen) {
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>('[data-testid="close-dock-button"]')?.focus()
+      })
+    }
+    prevOpenRef.current = isQueueOpen
+  }, [isQueueOpen])
+
+  const handleClosePanel = () => {
+    setIsQueueOpen(false)
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-testid="toggle-queue-button"]')?.focus()
+    })
+  }
 
   const {
     currentTrack,
@@ -40,7 +63,11 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
 
   return (
     <aside
-      className="w-[340px] h-full flex flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-xl min-h-0 select-none flex-shrink-0 transition-all duration-200"
+      ref={asideRef}
+      aria-hidden={!isQueueOpen}
+      className={`h-full flex flex-col bg-[var(--bg-glass)] backdrop-blur-xl min-h-0 select-none flex-shrink-0 overflow-hidden transition-[width,opacity] duration-200 ${
+        isQueueOpen ? 'w-[340px] opacity-100 border-l border-[var(--border-subtle)]' : 'w-0 opacity-0 border-l-0 pointer-events-none'
+      }`}
       aria-label="Player Dock"
     >
       <DockHeader
@@ -49,6 +76,7 @@ export function Dock({ isVideoMode, onToggleVideoMode }: DockProps) {
         onToggleVideoMode={onToggleVideoMode}
         onFullscreen={handleFullscreen}
         onOpenFullVideo={() => navigateTo('now-playing')}
+        onClosePanel={handleClosePanel}
       />
 
       <DockMediaBox
