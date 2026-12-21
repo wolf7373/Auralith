@@ -71,7 +71,13 @@ export interface LibraryState {
     playlistId: string,
     track: Track | TrackSnapshot
   ) => { success: boolean; duplicate?: boolean }
+  addTracksToPlaylist: (
+    playlistId: string,
+    tracks: Array<Track | TrackSnapshot>
+  ) => { addedCount: number; addedIds: string[] }
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => void
+  removeTracksFromPlaylist: (playlistId: string, trackIds: string[]) => void
+  updateLibraryTrackThumbnails: (thumbs: Record<string, string>) => void
   reorderPlaylistTracks: (playlistId: string, fromIndex: number, toIndex: number) => void
   addToHistory: (track: Track | TrackSnapshot) => void
   incrementPlayCount: (trackId: string) => void
@@ -208,6 +214,30 @@ export const useLibraryStore = create<LibraryState>()(
         return { success: true }
       },
 
+      addTracksToPlaylist: (playlistId: string, tracks: Array<Track | TrackSnapshot>) => {
+        const pl = get().playlists.find((p) => p.id === playlistId && !p.deletedAt)
+        if (!pl || tracks.length === 0) return { addedCount: 0, addedIds: [] }
+        const existing = new Set(pl.trackIds)
+        const addedIds: string[] = []
+        const addedSnaps: TrackSnapshot[] = []
+        for (const t of tracks) {
+          if (existing.has(t.id)) continue
+          existing.add(t.id)
+          addedIds.push(t.id)
+          addedSnaps.push(toTrackSnapshot(t))
+        }
+        if (addedIds.length === 0) return { addedCount: 0, addedIds: [] }
+        const now = Date.now()
+        set((s) => ({
+          playlists: s.playlists.map((p) =>
+            p.id === playlistId
+              ? { ...p, trackIds: [...p.trackIds, ...addedIds], tracks: [...(p.tracks || []), ...addedSnaps], updatedAt: now }
+              : p
+          ),
+        }))
+        return { addedCount: addedIds.length, addedIds }
+      },
+
       removeTrackFromPlaylist: (playlistId: string, trackId: string) => {
         set((state) => ({
           playlists: state.playlists.map((pl) => {
@@ -220,6 +250,54 @@ export const useLibraryStore = create<LibraryState>()(
             }
           }),
         }))
+      },
+
+      removeTracksFromPlaylist: (playlistId: string, trackIds: string[]) => {
+        if (trackIds.length === 0) return
+        const toRemove = new Set(trackIds)
+        const now = Date.now()
+        set((state) => ({
+          playlists: state.playlists.map((pl) =>
+            pl.id !== playlistId
+              ? pl
+              : {
+                  ...pl,
+                  trackIds: pl.trackIds.filter((id) => !toRemove.has(id)),
+                  tracks: (pl.tracks || []).filter((t) => !toRemove.has(t.id)),
+                  updatedAt: now,
+                }
+          ),
+        }))
+      },
+
+      updateLibraryTrackThumbnails: (thumbs: Record<string, string>) => {
+        const lookup = (id: string): string | undefined => {
+          const rawId = id.replace(/^spotify:/, '')
+          const url = thumbs[id] || thumbs[rawId] || thumbs[`spotify:${rawId}`]
+          return url && !url.includes('mosaic.scdn.co') ? url : undefined
+        }
+        set((state) => {
+          let changed = false
+          const now = Date.now()
+          const patchList = (list?: TrackSnapshot[]) => {
+            if (!list) return list
+            let listChanged = false
+            const next = list.map((t) => {
+              const url = lookup(t.id)
+              if (!url || url === t.thumbnail) return t
+              listChanged = true
+              return { ...t, thumbnail: url, updatedAt: now }
+            })
+            if (listChanged) changed = true
+            return listChanged ? next : list
+          }
+          const nextPlaylists = state.playlists.map((pl) => {
+            const nextTracks = patchList(pl.tracks)
+            return nextTracks === pl.tracks ? pl : { ...pl, tracks: nextTracks, updatedAt: now }
+          })
+          const nextLiked = patchList(state.likedTracks) || state.likedTracks
+          return changed ? { playlists: nextPlaylists, likedTracks: nextLiked } : state
+        })
       },
 
       reorderPlaylistTracks: (playlistId: string, fromIndex: number, toIndex: number) => {

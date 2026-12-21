@@ -37,11 +37,14 @@ export function toTrackSnapshot(track: Track | TrackSnapshot): TrackSnapshot {
   const snap = track as TrackSnapshot
   const fullTrack = track as Track
 
+  const rawThumb = snap.thumbnail || fullTrack.thumbnailUrl
+  const safeThumb = rawThumb && !rawThumb.includes('mosaic.scdn.co') ? rawThumb : undefined
+
   return {
     id: track.id,
     title: track.title || 'Unknown Title',
     artist: track.artist || 'Unknown Artist',
-    thumbnail: snap.thumbnail || fullTrack.thumbnailUrl,
+    thumbnail: safeThumb,
     duration: track.duration || 0,
     youtubeVideoId: snap.youtubeVideoId || fullTrack.youtubeVideoId,
     audioVideoId: snap.audioVideoId || fullTrack.audioVideoId,

@@ -1,13 +1,40 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useLayoutEffect } from 'react'
 import { AlertCircle, Check, Music } from './Icons'
 import { subscribeToasts, removeToast, type ToastItem } from './toastService'
 
+function measureBottomChromePx(): number {
+  if (typeof document === 'undefined') return 0
+  let total = 0
+  const bar = document.querySelector<HTMLElement>('[data-bottom-player]')
+  const nav = document.querySelector<HTMLElement>('nav[aria-label="Mobile Navigation"]')
+  if (bar) total += bar.getBoundingClientRect().height
+  if (nav) total += nav.getBoundingClientRect().height
+  return Math.round(total)
+}
+
 export function ToastContainer() {
   const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [bottomOffset, setBottomOffset] = useState(0)
 
   useEffect(() => {
     return subscribeToasts(setToasts)
   }, [])
+
+  useLayoutEffect(() => {
+    const update = () => setBottomOffset(measureBottomChromePx())
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(update)
+    const bar = document.querySelector<HTMLElement>('[data-bottom-player]')
+    const nav = document.querySelector<HTMLElement>('nav[aria-label="Mobile Navigation"]')
+    if (bar) ro.observe(bar)
+    if (nav) ro.observe(nav)
+    window.addEventListener('resize', update)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', update)
+    }
+  }, [toasts.length])
 
   if (toasts.length === 0) return null
 
@@ -15,7 +42,8 @@ export function ToastContainer() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-[104px] md:bottom-[96px] left-1/2 -translate-x-1/2 z-[var(--z-toast,60)] flex flex-col items-center gap-1.5 pointer-events-none select-none max-w-[90vw]"
+      style={{ bottom: `${bottomOffset + 12}px` }}
+      className="fixed left-1/2 -translate-x-1/2 z-[var(--z-toast,60)] flex flex-col items-center gap-1.5 pointer-events-none select-none max-w-[90vw]"
     >
       {toasts.map((t) => (
         <div
@@ -39,7 +67,7 @@ export function ToastContainer() {
                 t.action?.onClick()
                 removeToast(t.id)
               }}
-              className="ml-1 px-2 py-0.5 rounded-full bg-[var(--color-primary-tint)] text-[var(--color-primary-soft)] font-semibold hover:brightness-110 cursor-pointer"
+              className="ml-1 px-2 py-0.5 rounded-full bg-[var(--color-primary-tint)] text-[var(--color-primary-soft)] font-semibold hover:brightness-110 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--aura-1)]"
             >
               {t.action.label}
             </button>
