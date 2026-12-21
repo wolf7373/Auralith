@@ -103,7 +103,8 @@ export const usePlayerStore = create<PlayerState>()(
   persist(
     (set, get) => {
       const handleFailure = async (failedTrack: Track, reason: string) => {
-        logPlaybackEvent('skip', { id: failedTrack.id, title: failedTrack.title }, reason)
+        const nextSkips = isOnline() ? get().consecutiveSkips + 1 : get().consecutiveSkips
+        logPlaybackEvent('skip', { id: failedTrack.id, title: failedTrack.title }, { reason, skips: nextSkips })
         void import('../components/ui/toastService').then(({ toast }) => {
           toast.info(`Skipped: ${failedTrack.title} (${reason})`)
         })
@@ -114,10 +115,10 @@ export const usePlayerStore = create<PlayerState>()(
           return
         }
 
-        const nextSkips = get().consecutiveSkips + 1
         const failureList = [...get().consecutiveFailureReasons, { title: failedTrack.title, reason }]
         if (nextSkips >= 3) {
           clearWatchdogTimer()
+          logPlaybackEvent('playback_stopped', { id: failedTrack.id, title: failedTrack.title }, { skips: nextSkips, reason })
           set({
             consecutiveSkips: nextSkips,
             consecutiveFailureReasons: failureList,
@@ -330,6 +331,7 @@ export const usePlayerStore = create<PlayerState>()(
 
           // Resolve tracks with missing youtubeVideoId (e.g. pending Spotify tracks)
           if (track.sourceType === 'youtube' && !track.youtubeVideoId) {
+            const resolveStartedAt = Date.now()
             logPlaybackEvent('resolve_start', { id: track.id, title: track.title }, 'pending_search')
             const query = `${track.title} ${track.artist}`.trim()
             const [{ executeSearch }, { pickBestAudioFallback }] = await Promise.all([
@@ -339,6 +341,7 @@ export const usePlayerStore = create<PlayerState>()(
 
             let res: import('../services/search').SearchResponse | null = null
             let isProviderError = false
+            let timedOut = false
             let attempts = 0
             const maxAttempts = 3 // Initial + 2 retries (1s, 3s backoff)
 
@@ -346,6 +349,7 @@ export const usePlayerStore = create<PlayerState>()(
               if (genToken !== playTrackGeneration) return
               try {
                 res = await withTimeout(executeSearch(query), 6000, 'Timeout')
+                timedOut = false
                 if (res.results.length > 0) {
                   isProviderError = false
                   break
@@ -356,8 +360,9 @@ export const usePlayerStore = create<PlayerState>()(
                   isProviderError = false
                   break
                 }
-              } catch {
+              } catch (err) {
                 isProviderError = true
+                timedOut = err instanceof Error && /timeout/i.test(err.message)
               }
 
               attempts++
@@ -374,9 +379,9 @@ export const usePlayerStore = create<PlayerState>()(
               // Provider error after 2 retries: DO NOT SKIP, stop playback and show banner (no skip-cascade)
               clearWatchdogTimer()
               logPlaybackEvent('provider_error', { id: track.id, title: track.title }, {
-                instance: res?.failedProviders?.[0] || 'all_instances',
+                ms: Date.now() - resolveStartedAt,
+                timeout: timedOut,
                 status: res?.lastStatusCode || 503,
-                message: res?.lastErrorMessage || 'Search provider failure',
               })
               set({
                 status: 'error',
@@ -403,8 +408,16 @@ export const usePlayerStore = create<PlayerState>()(
                 artist: track.artist,
               })
               useQueueStore.getState().updateTrackDuration(track.id, track.duration)
-              logPlaybackEvent('resolve_end', { id: track.id, title: track.title })
+              logPlaybackEvent('resolve_end', { id: track.id, title: track.title }, {
+                ms: Date.now() - resolveStartedAt,
+                videoId: best.youtubeVideoId,
+              })
             } else {
+              logPlaybackEvent('resolve_fail', { id: track.id, title: track.title }, {
+                ms: Date.now() - resolveStartedAt,
+                timeout: timedOut,
+                reason: 'not_found',
+              })
               await handleFailure(track, 'Not found')
               return
             }

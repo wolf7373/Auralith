@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { setPlaybackLogEnabled as syncPlaybackLogFlag } from '../services/debug/playbackLog'
 
 export type OfficialVideoFallbackMode = 'audio_only' | 'allow_lyric_video'
 export type SwipeDirection = 'normal' | 'reversed'
@@ -19,6 +20,8 @@ interface SettingsState {
   crossfadeSeconds: number
   /** Radio: when the queue is about to run out, similar songs are added to it (default ON). */
   radioEnabled: boolean
+  /** Opt-in in-memory + session playback log for troubleshooting (default OFF). */
+  playbackLogEnabled: boolean
 
   setQueueRemainingOnSearchClick: (enabled: boolean) => void
   setAutoSwitchAudioOnMismatch: (enabled: boolean) => void
@@ -31,6 +34,7 @@ interface SettingsState {
   setDismissedSwipeHint: (dismissed: boolean) => void
   setCrossfadeSeconds: (seconds: number) => void
   setRadioEnabled: (enabled: boolean) => void
+  setPlaybackLogEnabled: (enabled: boolean) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -47,6 +51,7 @@ export const useSettingsStore = create<SettingsState>()(
       hasDismissedSwipeHint: false,
       crossfadeSeconds: 0,
       radioEnabled: true,
+      playbackLogEnabled: false,
 
       setQueueRemainingOnSearchClick: (queueRemainingOnSearchClick) =>
         set({ queueRemainingOnSearchClick }),
@@ -66,9 +71,16 @@ export const useSettingsStore = create<SettingsState>()(
       setDismissedSwipeHint: (hasDismissedSwipeHint) => set({ hasDismissedSwipeHint }),
       setCrossfadeSeconds: (seconds) => set({ crossfadeSeconds: Math.max(0, Math.min(12, Math.round(seconds))) }),
       setRadioEnabled: (radioEnabled) => set({ radioEnabled }),
+      setPlaybackLogEnabled: (playbackLogEnabled) => {
+        syncPlaybackLogFlag(playbackLogEnabled)
+        set({ playbackLogEnabled })
+      },
     }),
     {
       name: 'again-gain-settings',
+      onRehydrateStorage: () => (state) => {
+        if (state) syncPlaybackLogFlag(Boolean(state.playbackLogEnabled))
+      },
     }
   )
 )

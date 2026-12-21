@@ -12,6 +12,7 @@ import {
   getPlaybackLogs,
   clearPlaybackLogs,
   exportPlaybackLogsText,
+  setPlaybackLogEnabled,
 } from '../services/debug/playbackLog'
 import type { Track } from '../types'
 
@@ -279,6 +280,7 @@ describe('Phase 6 Fixes Test Suite', () => {
     })
 
     it('skip reasons: classifies specific reason into debug log on failure', async () => {
+      setPlaybackLogEnabled(true)
       const failTrack = makeTestTrack('fail-embed', 'Embed Blocked Track')
       logPlaybackEvent('skip', { id: failTrack.id, title: failTrack.title }, 'Embed blocked 150/101')
 
@@ -287,6 +289,7 @@ describe('Phase 6 Fixes Test Suite', () => {
       expect(last?.type).toBe('skip')
       expect(last?.details).toBe('Embed blocked 150/101')
       expect(last?.trackTitle).toBe('Embed Blocked Track')
+      setPlaybackLogEnabled(false)
     })
   })
 
@@ -412,23 +415,66 @@ describe('Phase 6 Fixes Test Suite', () => {
       unsub()
     })
 
-    it('playbackLog ring buffer: buffers up to 200 events in memory, exports text formatting, and clears storage', () => {
+    it('playbackLog is opt-in (default OFF), buffers up to 50 events in memory + sessionStorage, never writes localStorage, and strips URLs', () => {
+      setPlaybackLogEnabled(false)
       clearPlaybackLogs()
 
-      // Log 210 events
-      for (let i = 0; i < 210; i++) {
-        logPlaybackEvent('track_start', { id: `trk-${i}`, title: `Title ${i}` }, { index: i })
+      // When OFF, nothing is recorded
+      logPlaybackEvent('track_start', { id: 'ignored', title: 'Ignored' })
+      expect(getPlaybackLogs().length).toBe(0)
+
+      setPlaybackLogEnabled(true)
+      // Log 60 events -> keeps last 50
+      for (let i = 0; i < 60; i++) {
+        logPlaybackEvent('track_start', { id: `trk-${i}`, title: `Title ${i}` }, { index: i, link: 'https://secret.example/abc' })
       }
 
       const logs = getPlaybackLogs()
-      expect(logs.length).toBe(200) // Capped at 200
-      expect(logs[0]?.trackId).toBe('trk-10') // First 10 dropped
+      expect(logs.length).toBe(50)
+      expect(logs[0]?.trackId).toBe('trk-10')
+      expect(window.sessionStorage.getItem('again-gain-playback-debug-session-v1')).not.toBeNull()
+      expect(window.localStorage.getItem('again-gain-playback-debug-log')).toBeNull()
 
       const text = exportPlaybackLogsText()
-      expect(text).toContain('track_start [Title 209]')
+      expect(text).toMatch(/\[\d{2}:\d{2}:\d{2}\] \[(visible|hidden)\] track_start \[Title 59\]/)
+      expect(text).not.toContain('https://secret.example')
 
-      clearPlaybackLogs()
+      setPlaybackLogEnabled(false)
       expect(getPlaybackLogs().length).toBe(0)
+      expect(window.sessionStorage.getItem('again-gain-playback-debug-session-v1')).toBeNull()
+    })
+
+    it('SettingsDebugLogSection shows toggle (default OFF), event count, and selectable fallback textarea when clipboard fails', async () => {
+      const { SettingsDebugLogSection } = await import('../components/views/SettingsDebugLogSection')
+      const { render, screen, fireEvent, act } = await import('@testing-library/react')
+      const origClipboard = navigator.clipboard
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) },
+        configurable: true,
+      })
+
+      try {
+        render(<SettingsDebugLogSection />)
+        const toggle = screen.getByRole('switch', { name: 'Playback log' })
+        expect(toggle).toHaveAttribute('aria-checked', 'false')
+        expect(screen.getByText('0 / 50 events')).toBeInTheDocument()
+
+        fireEvent.click(toggle)
+        expect(toggle).toHaveAttribute('aria-checked', 'true')
+        act(() => {
+          logPlaybackEvent('track_start', { id: 's1', title: 'Test Song' })
+        })
+        expect(screen.getByText('1 / 50 events')).toBeInTheDocument()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Copy log' }))
+        await vi.waitFor(() => {
+          expect(screen.getByLabelText('Selectable playback log')).toBeInTheDocument()
+        })
+        expect((screen.getByLabelText('Selectable playback log') as HTMLTextAreaElement).value).toContain('Test Song')
+        setPlaybackLogEnabled(false)
+      } finally {
+        Object.defineProperty(navigator, 'clipboard', { value: origClipboard, configurable: true })
+      }
     })
 
     it('prefetchQueue: cancels in-flight prefetch on cancelPrefetch()', async () => {
@@ -442,6 +488,7 @@ describe('Phase 6 Fixes Test Suite', () => {
     })
 
     it('distinct skip reasons: logs not_found vs provider_error distinctly', () => {
+      setPlaybackLogEnabled(true)
       clearPlaybackLogs()
       logPlaybackEvent('skip', { id: 'track-nf', title: 'Not Found Track' }, 'not_found')
       logPlaybackEvent('skip', { id: 'track-pe', title: 'Provider Error Track' }, 'provider_error')
@@ -449,6 +496,7 @@ describe('Phase 6 Fixes Test Suite', () => {
       const logs = getPlaybackLogs()
       expect(logs.find((l) => l.trackId === 'track-nf')?.details).toBe('not_found')
       expect(logs.find((l) => l.trackId === 'track-pe')?.details).toBe('provider_error')
+      setPlaybackLogEnabled(false)
     })
   })
 

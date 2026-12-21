@@ -1,94 +1,108 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   getPlaybackLogs,
   clearPlaybackLogs,
   exportPlaybackLogsText,
+  subscribePlaybackLog,
+  PLAYBACK_LOG_LIMIT,
 } from '../../services/debug/playbackLog'
+import { useSettingsStore } from '../../stores/settingsStore'
 import { Toast } from '../ui'
 
 export function SettingsDebugLogSection() {
-  const [logCount, setLogCount] = useState(0)
+  const enabled = useSettingsStore((s) => s.playbackLogEnabled)
+  const setEnabled = useSettingsStore((s) => s.setPlaybackLogEnabled)
+  const [logCount, setLogCount] = useState(() => getPlaybackLogs().length)
+  const [fallbackText, setFallbackText] = useState<string | null>(null)
+  const boxRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
     setLogCount(getPlaybackLogs().length)
+    return subscribePlaybackLog(() => setLogCount(getPlaybackLogs().length))
   }, [])
 
   const handleCopy = async () => {
     const text = exportPlaybackLogsText()
     try {
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text)
-        Toast.success('Debug log copied to clipboard')
-      } else {
-        Toast.error('Clipboard access not available')
+        setFallbackText(null)
+        Toast.success('Playback log copied')
+        return
       }
     } catch {
-      Toast.error('Failed to copy debug log')
+      // Clipboard blocked or unavailable: show selectable fallback box
     }
-  }
-
-  const handleDownload = () => {
-    const text = exportPlaybackLogsText()
-    try {
-      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `playback-debug-log-${new Date().toISOString().replace(/[:.]/g, '-')}.txt`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(url)
-      Toast.success('Downloaded debug log .txt')
-    } catch {
-      Toast.error('Failed to download debug log')
-    }
+    setFallbackText(text)
+    requestAnimationFrame(() => boxRef.current?.select())
   }
 
   const handleClear = () => {
     clearPlaybackLogs()
+    setFallbackText(null)
     setLogCount(0)
-    Toast.info('Playback debug log cleared')
+    Toast.info('Playback log cleared')
   }
 
   return (
     <section className="p-5 md:p-6 rounded-[28px] glass space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Playback Debug Log</h2>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Detailed playback events ({logCount} / 200 events recorded)
-          </p>
+          <h2 className="font-display text-base font-bold tracking-[-0.01em] text-[var(--text-primary)]">Playback log</h2>
+          <p className="text-xs text-[var(--text-secondary)]">Records the last {PLAYBACK_LOG_LIMIT} playback events on this tab.</p>
         </div>
         <button
           type="button"
-          onClick={handleClear}
-          disabled={logCount === 0}
-          className="text-xs px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          role="switch"
+          aria-checked={enabled}
+          aria-label="Playback log"
+          onClick={() => {
+            setEnabled(!enabled)
+            setFallbackText(null)
+          }}
+          className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 cursor-pointer flex-shrink-0 ${
+            enabled ? 'bg-[var(--aura-1)] shadow-[0_0_18px_-4px_var(--aura-1)]' : 'bg-[var(--bg-glass-strong)] border border-[var(--border-hover)]'
+          }`}
         >
-          Clear
+          <span className={`w-5 h-5 rounded-full bg-[var(--text-primary)] shadow-sm transition-transform ${enabled ? 'translate-x-5' : 'translate-x-0'}`} />
         </button>
       </div>
 
-      <div className="flex items-center gap-2 pt-1">
-        <button
-          type="button"
-          onClick={handleCopy}
-          disabled={logCount === 0}
-          className="flex-1 py-2 px-3 rounded-2xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors text-center"
-        >
-          Copy Log
-        </button>
-        <button
-          type="button"
-          onClick={handleDownload}
-          disabled={logCount === 0}
-          className="flex-1 py-2 px-3 rounded-xl bg-[var(--accent-glow-subtle)] border border-[var(--color-primary)]/40 text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--accent-glow)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors text-center"
-        >
-          Download .txt
-        </button>
+      <div className="flex items-center justify-between gap-2 pt-1">
+        <span className="text-xs text-[var(--text-muted)] tabular-nums">
+          {logCount} / {PLAYBACK_LOG_LIMIT} events
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleClear}
+            disabled={logCount === 0}
+            className="min-h-[36px] text-xs px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            Clear
+          </button>
+          <button
+            type="button"
+            onClick={handleCopy}
+            disabled={logCount === 0}
+            className="min-h-[36px] py-1.5 px-3.5 rounded-xl bg-[var(--bg-glass)] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-hover)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+          >
+            Copy log
+          </button>
+        </div>
       </div>
+
+      {fallbackText !== null && (
+        <textarea
+          ref={boxRef}
+          readOnly
+          value={fallbackText}
+          rows={6}
+          aria-label="Selectable playback log"
+          onFocus={(e) => e.currentTarget.select()}
+          className="w-full p-2.5 rounded-xl bg-[var(--bg-base)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-secondary)] focus:outline-none focus:border-[var(--color-primary)]"
+        />
+      )}
     </section>
   )
 }
-
