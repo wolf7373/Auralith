@@ -8,10 +8,19 @@ import {
   clearSearchHistory,
   removeSearchHistory,
   fetchSearchSuggestions,
+  parseLinkUrl,
+  fetchPlaylistPage,
+  MAX_YT_PLAYLIST_PAGES,
+  MAX_YT_PLAYLIST_TRACKS,
   type SearchResult,
   type SpotifyCollection,
 } from '../../services/search'
 import type { SearchFilter } from './SearchFilterChips'
+
+export interface PlaylistImportMeta {
+  isLoadingMore: boolean
+  over500: boolean
+}
 
 /** With the Local filter on, nothing goes to YouTube: no suggestions, and Enter does not run a search. */
 export function useSearchController(filter: SearchFilter = 'all') {
@@ -26,6 +35,7 @@ export function useSearchController(filter: SearchFilter = 'all') {
   const [provider, setProvider] = useState<string>('')
   const [correctedQuery, setCorrectedQuery] = useState<string | null>(null)
   const [spotifyCollection, setSpotifyCollection] = useState<SpotifyCollection | null>(null)
+  const [playlistImportMeta, setPlaylistImportMeta] = useState<PlaylistImportMeta | null>(null)
   const [history, setHistory] = useState<string[]>([])
   const [suggestions, setSuggestions] = useState<string[]>([])
 
@@ -39,6 +49,12 @@ export function useSearchController(filter: SearchFilter = 'all') {
   const suggestionsAbortRef = useRef<AbortController | null>(null)
   const lastSubmittedQueryRef = useRef<string | null>(null)
   const searchAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    return () => {
+      searchAbortRef.current?.abort()
+    }
+  }, [])
 
   useEffect(() => {
     setHistory(getSearchHistory())
@@ -107,6 +123,7 @@ export function useSearchController(filter: SearchFilter = 'all') {
     setError(null)
     setCorrectedQuery(null)
     setSpotifyCollection(null)
+    setPlaylistImportMeta(null)
     setSubmittedQuery(q)
     if (targetQuery !== undefined) setQuery(targetQuery)
     const currentRoute = parseHash(window.location.hash)
@@ -143,6 +160,47 @@ export function useSearchController(filter: SearchFilter = 'all') {
           setQuery('')
           lastSubmittedQueryRef.current = null
           navigateTo('search', undefined, { replace: true })
+        }
+        const parsed = parseLinkUrl(q)
+        if (parsed.type === 'playlist' && parsed.playlistId && res.results.length > 0) {
+          const playlistId = parsed.playlistId
+          setPlaylistImportMeta({ isLoadingMore: true, over500: false })
+          void (async () => {
+            let acc = [...res.results]
+            const seen = new Set(acc.map((t) => t.youtubeVideoId || t.id))
+            let over500 = false
+            let preferredInst: string | undefined
+            try {
+              for (let page = 2; page <= MAX_YT_PLAYLIST_PAGES; page++) {
+                if (searchCtrl.signal.aborted) return
+                const pageRes = await fetchPlaylistPage(playlistId, page, searchCtrl.signal, preferredInst)
+                if (searchCtrl.signal.aborted) return
+                if (pageRes.instanceUrl) preferredInst = pageRes.instanceUrl
+                if (pageRes.tracks.length === 0) break
+                const unique = pageRes.tracks.filter((t) => {
+                  const key = t.youtubeVideoId || t.id
+                  if (seen.has(key)) return false
+                  seen.add(key)
+                  return true
+                })
+                if (unique.length === 0) break
+                if (acc.length + unique.length > MAX_YT_PLAYLIST_TRACKS) {
+                  acc = [...acc, ...unique.slice(0, MAX_YT_PLAYLIST_TRACKS - acc.length)]
+                  over500 = true
+                  setResults(acc)
+                  break
+                }
+                acc = [...acc, ...unique]
+                setResults(acc)
+              }
+            } catch {
+              // Keep tracks loaded so far without showing an error
+            } finally {
+              if (!searchCtrl.signal.aborted) {
+                setPlaylistImportMeta({ isLoadingMore: false, over500 })
+              }
+            }
+          })()
         }
       }
     } catch (err: unknown) {
@@ -204,7 +262,7 @@ export function useSearchController(filter: SearchFilter = 'all') {
 
   return {
     query, setQuery, submittedQuery, isLoading, isLoadingMore, loadMoreError, hasMore,
-    error, results, provider, correctedQuery, spotifyCollection, history, suggestions,
+    error, results, provider, correctedQuery, spotifyCollection, playlistImportMeta, history, suggestions,
     handleSearch, handleLoadMore, handleClearHistory, handleRemoveHistory,
   }
 }

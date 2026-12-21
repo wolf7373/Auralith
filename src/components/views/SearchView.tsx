@@ -29,6 +29,7 @@ export function SearchView() {
     provider,
     correctedQuery,
     spotifyCollection,
+    playlistImportMeta,
     history,
     suggestions,
     handleSearch,
@@ -44,7 +45,7 @@ export function SearchView() {
     handlePlaySpotifyTrack,
     handlePlayAll,
     handleAddAllToQueue,
-    loadVisibleThumbnails,
+    requestRowThumbnail,
   } = useSpotifyImport()
 
   const queueRemaining = useSettingsStore((s) => s.queueRemainingOnSearchClick)
@@ -55,11 +56,7 @@ export function SearchView() {
   return (
     <div className="pt-6 md:pt-10 pb-12 px-4 md:px-8 max-w-4xl mx-auto space-y-7 select-none">
       <div className="space-y-5">
-        <header>
-          <h1 className="font-display font-extrabold tracking-[-0.03em] leading-[1.02] text-[2.5rem] md:text-[3.5rem] text-[var(--text-primary)]">
-            Search
-          </h1>
-        </header>
+        <header><h1 className="font-display font-extrabold tracking-[-0.03em] leading-[1.02] text-[2.5rem] md:text-[3.5rem] text-[var(--text-primary)]">Search</h1></header>
         <SearchInputBar query={query} isLoading={isLoading} suggestions={suggestions} onChangeQuery={setQuery} onSearch={handleSearch} />
         {localCount > 0 && !spotifyCollection && (
           <SearchFilterChips value={filter} onChange={setFilter} localCount={localCount} />
@@ -117,7 +114,7 @@ export function SearchView() {
               onPlayTrack={(t) => void handlePlaySpotifyTrack(t, spotifyCollection.tracks)}
               onPlayAll={() => void handlePlayAll(spotifyCollection)}
               onAddAllToQueue={() => void handleAddAllToQueue(spotifyCollection)}
-              onLoadVisibleThumbnails={loadVisibleThumbnails}
+              onRequestThumbnail={requestRowThumbnail}
             />
           )}
 
@@ -126,6 +123,7 @@ export function SearchView() {
               results={results}
               currentTrackId={currentTrack?.id}
               provider={provider}
+              playlistImportMeta={playlistImportMeta}
               hasMore={hasMore}
               isLoadingMore={isLoadingMore}
               loadMoreError={loadMoreError}

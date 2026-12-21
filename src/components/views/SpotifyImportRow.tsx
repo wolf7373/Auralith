@@ -1,11 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { SpotifyImportTrack } from '../../services/search/types'
 import { useLibraryStore } from '../../stores/libraryStore'
 import { useQueueStore } from '../../stores/queueStore'
 import { Dropdown, Heart, ListPlus, MoreVertical, Music, Play, Plus, toast, type DropdownItem } from '../ui'
 import { LikeButton } from '../player/LikeButton'
 import { AddToPlaylistModal } from '../library/AddToPlaylistModal'
-import { spotifyImportTrackToTrack } from './useSpotifyImport'
+import { spotifyImportTrackToTrack, useVisibleRowThumb } from './useSpotifyImport'
 
 interface SpotifyImportRowProps {
   track: SpotifyImportTrack
@@ -14,6 +14,7 @@ interface SpotifyImportRowProps {
   isNotFound: boolean
   thumb?: string
   onPlay: (track: SpotifyImportTrack) => void
+  onVisible?: (track: SpotifyImportTrack, signal: AbortSignal) => void
 }
 
 function formatDuration(sec: number): string {
@@ -30,11 +31,14 @@ export function SpotifyImportRow({
   isNotFound,
   thumb,
   onPlay,
+  onVisible,
 }: SpotifyImportRowProps) {
   const [isPlaylistModalOpen, setIsPlaylistModalOpen] = useState(false)
+  const rowRef = useRef<HTMLDivElement>(null)
   const trackObj = spotifyImportTrackToTrack(track, thumb)
   const liked = useLibraryStore((s) => s.likedTrackIds.includes(trackObj.id))
   const safeThumb = trackObj.thumbnailUrl
+  useVisibleRowThumb(rowRef, track, Boolean(safeThumb), onVisible)
 
   const menuItems: DropdownItem[] = [
     {
@@ -72,6 +76,7 @@ export function SpotifyImportRow({
   return (
     <>
       <div
+        ref={rowRef}
         onClick={() => !isResolving && onPlay(track)}
         style={{ contentVisibility: 'auto', containIntrinsicSize: '56px' }}
         className={`p-2.5 rounded-xl flex items-center justify-between gap-2 border transition-colors cursor-pointer ${
