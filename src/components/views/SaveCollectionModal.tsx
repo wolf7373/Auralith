@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import type { SpotifyCollection } from '../../services/search/types'
-import { useLibraryStore } from '../../stores/libraryStore'
+import type { Track } from '../../types'
+import { useLibraryStore, didLastPersistFail } from '../../stores/libraryStore'
 import { Modal, Plus, toast } from '../ui'
 import { spotifyImportTrackToTrack } from './useSpotifyImport'
 
 interface SaveCollectionModalProps {
   open: boolean
-  collection: SpotifyCollection
-  resolvedThumbs: Record<string, string>
+  collection?: SpotifyCollection
+  resolvedThumbs?: Record<string, string>
+  defaultName?: string
+  tracks?: Track[]
   onClose: () => void
 }
 
@@ -16,46 +19,44 @@ const MAX_PLAYLIST_NAME = 80
 export function SaveCollectionModal({
   open,
   collection,
-  resolvedThumbs,
+  resolvedThumbs = {},
+  defaultName,
+  tracks: explicitTracks,
   onClose,
 }: SaveCollectionModalProps) {
+  const initialTitle = (defaultName ?? collection?.name ?? 'Imported Playlist').slice(0, MAX_PLAYLIST_NAME)
   const allPlaylists = useLibraryStore((s) => s.playlists)
   const playlists = allPlaylists.filter((p) => !p.deletedAt)
-  const [newName, setNewName] = useState(collection.name.slice(0, MAX_PLAYLIST_NAME))
+  const [newName, setNewName] = useState(initialTitle)
 
   useEffect(() => {
-    if (open) setNewName(collection.name.slice(0, MAX_PLAYLIST_NAME))
-  }, [open, collection.name])
+    if (open) setNewName(initialTitle)
+  }, [open, initialTitle])
 
   const saveToPlaylist = (playlistId: string, createdNew: boolean) => {
     const store = useLibraryStore.getState()
     const baseTime = Date.now()
-    const tracks = collection.tracks.map((t, idx) =>
-      spotifyImportTrackToTrack(t, resolvedThumbs[t.id], baseTime + idx),
-    )
-    const { addedCount, addedIds } = store.addTracksToPlaylist(playlistId, tracks)
+    const tracks = explicitTracks ?? (collection?.tracks || []).map((t, idx) => spotifyImportTrackToTrack(t, resolvedThumbs[t.id], baseTime + idx))
+    const { addedCount, addedIds, persistFailed } = store.addTracksToPlaylist(playlistId, tracks)
+    if (persistFailed) {
+      if (createdNew) store.deletePlaylist(playlistId)
+      toast.error("Couldn't save. Try removing an old playlist.")
+      onClose()
+      return
+    }
     onClose()
-
     if (addedCount === 0) {
       toast.info('All songs already in playlist')
       return
     }
-
     toast.info(`Added ${addedCount} ${addedCount === 1 ? 'song' : 'songs'}`, {
       label: 'Undo',
       onClick: () => {
         const latest = useLibraryStore.getState()
         const pl = latest.playlists.find((p) => p.id === playlistId && !p.deletedAt)
-        const untouchedNew =
-          createdNew &&
-          Boolean(pl) &&
-          pl!.trackIds.length === addedIds.length &&
-          addedIds.every((id, i) => pl!.trackIds[i] === id)
-        if (untouchedNew) {
-          latest.deletePlaylist(playlistId)
-        } else {
-          latest.removeTracksFromPlaylist(playlistId, addedIds)
-        }
+        const untouchedNew = createdNew && Boolean(pl) && pl!.trackIds.length === addedIds.length && addedIds.every((id, i) => pl!.trackIds[i] === id)
+        if (untouchedNew) latest.deletePlaylist(playlistId)
+        else latest.removeTracksFromPlaylist(playlistId, addedIds)
       },
     })
   }
@@ -64,18 +65,22 @@ export function SaveCollectionModal({
     e.preventDefault()
     const trimmed = newName.trim().slice(0, MAX_PLAYLIST_NAME)
     if (!trimmed) return
-    const pl = useLibraryStore.getState().createPlaylist(trimmed)
+    const store = useLibraryStore.getState()
+    const prevPlaylists = store.playlists
+    const pl = store.createPlaylist(trimmed)
+    if (didLastPersistFail()) {
+      useLibraryStore.setState({ playlists: prevPlaylists })
+      toast.error("Couldn't save. Try removing an old playlist.")
+      onClose()
+      return
+    }
     saveToPlaylist(pl.id, true)
   }
 
   const normalized = newName.trim().toLowerCase()
   const hasSameName = Boolean(normalized) && playlists.some((p) => p.name.trim().toLowerCase() === normalized)
   const orderedPlaylists = hasSameName
-    ? [...playlists].sort((a, b) => {
-        const aMatch = a.name.trim().toLowerCase() === normalized ? 0 : 1
-        const bMatch = b.name.trim().toLowerCase() === normalized ? 0 : 1
-        return aMatch - bMatch
-      })
+    ? [...playlists].sort((a, b) => (a.name.trim().toLowerCase() === normalized ? 0 : 1) - (b.name.trim().toLowerCase() === normalized ? 0 : 1))
     : playlists
 
   return (

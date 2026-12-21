@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useRef, useEffect, type RefObject } from 'react'
 import type { SpotifyCollection, SpotifyImportTrack } from '../../services/search/types'
 import { executeSearch } from '../../services/search'
 import { pickBestAudioFallback } from '../../services/playback/audioFallbackGuard'
@@ -33,6 +33,16 @@ export function useSpotifyImport() {
   const [notFoundTrackIds, setNotFoundTrackIds] = useState<string[]>([])
   const [resolvedThumbs, setResolvedThumbs] = useState<Record<string, string>>({})
   const inFlightRef = useRef<Set<string>>(new Set())
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    const inFlight = inFlightRef.current
+    return () => {
+      mountedRef.current = false
+      inFlight.clear()
+    }
+  }, [])
 
   const resolveTrack = async (t: SpotifyImportTrack): Promise<Track | null> => {
     try {
@@ -122,42 +132,26 @@ export function useSpotifyImport() {
     toast.info(`Added ${added} tracks to queue`)
   }
 
-  const loadVisibleThumbnails = useCallback(async (tracks: SpotifyImportTrack[]) => {
-    const cached: Record<string, string> = {}
-    const pending: SpotifyImportTrack[] = []
-    for (const t of tracks) {
-      if (t.thumbnailUrl || inFlightRef.current.has(t.id)) continue
-      const hit = getCachedThumb(t.id)
-      if (hit) {
-        cached[t.id] = hit
-      } else if (pending.length < 25) {
-        inFlightRef.current.add(t.id)
-        pending.push(t)
-      }
+  const requestRowThumbnail = useCallback(async (track: SpotifyImportTrack, signal: AbortSignal) => {
+    if (signal.aborted || track.thumbnailUrl || inFlightRef.current.has(track.id)) return
+    const hit = getCachedThumb(track.id)
+    if (hit) {
+      if (!mountedRef.current || signal.aborted) return
+      setResolvedThumbs((prev) => (prev[track.id] === hit ? prev : { ...prev, [track.id]: hit }))
+      useQueueStore.getState().updateTrackThumbnails({ [track.id]: hit })
+      useLibraryStore.getState().updateLibraryTrackThumbnails({ [track.id]: hit })
+      return
     }
-    if (Object.keys(cached).length > 0) {
-      setResolvedThumbs((prev) => ({ ...cached, ...prev }))
-      useQueueStore.getState().updateTrackThumbnails(cached)
-      useLibraryStore.getState().updateLibraryTrackThumbnails(cached)
-    }
-    const batch: Record<string, string> = {}
-    let idx = 0
-    const worker = async () => {
-      while (idx < pending.length) {
-        const item = pending[idx++]
-        if (!item) continue
-        const thumb = await fetchTrackThumbnail(item.title, item.artist)
-        if (thumb) {
-          setCachedThumb(item.id, thumb)
-          batch[item.id] = thumb
-        }
-      }
-    }
-    await Promise.all([worker(), worker()])
-    if (Object.keys(batch).length > 0) {
-      setResolvedThumbs((prev) => ({ ...prev, ...batch }))
-      useQueueStore.getState().updateTrackThumbnails(batch)
-      useLibraryStore.getState().updateLibraryTrackThumbnails(batch)
+    inFlightRef.current.add(track.id)
+    try {
+      const thumb = await fetchTrackThumbnail(track.title, track.artist, signal)
+      if (!thumb || signal.aborted || !mountedRef.current) return
+      setCachedThumb(track.id, thumb)
+      setResolvedThumbs((prev) => ({ ...prev, [track.id]: thumb }))
+      useQueueStore.getState().updateTrackThumbnails({ [track.id]: thumb })
+      useLibraryStore.getState().updateLibraryTrackThumbnails({ [track.id]: thumb })
+    } finally {
+      inFlightRef.current.delete(track.id)
     }
   }, [])
 
@@ -168,6 +162,39 @@ export function useSpotifyImport() {
     handlePlaySpotifyTrack,
     handlePlayAll,
     handleAddAllToQueue,
-    loadVisibleThumbnails,
+    requestRowThumbnail,
   }
+}
+
+export function useVisibleRowThumb(
+  ref: RefObject<HTMLDivElement | null>,
+  track: SpotifyImportTrack,
+  hasThumb: boolean,
+  onVisible?: (track: SpotifyImportTrack, signal: AbortSignal) => void,
+) {
+  useEffect(() => {
+    const el = ref.current
+    if (!el || hasThumb || !onVisible) return
+    let ctrl: AbortController | null = null
+    if (typeof IntersectionObserver === 'undefined') {
+      ctrl = new AbortController()
+      onVisible(track, ctrl.signal)
+      return () => ctrl?.abort()
+    }
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.some((e) => e.isIntersecting)
+      if (visible && !ctrl) {
+        ctrl = new AbortController()
+        onVisible(track, ctrl.signal)
+      } else if (!visible && ctrl) {
+        ctrl.abort()
+        ctrl = null
+      }
+    })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      ctrl?.abort()
+    }
+  }, [ref, track, hasThumb, onVisible])
 }

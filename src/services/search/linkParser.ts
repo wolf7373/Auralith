@@ -1,6 +1,7 @@
 import type { LinkParseResult, SearchResult } from './types'
 import { getSearchInstances } from './instances'
 import { filterAndDedupeResults, type RawTrackCandidate } from './filter'
+import { runWithImportLimit } from './importConcurrency'
 
 export function parseLinkUrl(input: string): LinkParseResult {
   const trimmed = input.trim()
@@ -88,38 +89,71 @@ export function parseLinkUrl(input: string): LinkParseResult {
   }
 }
 
+export const MAX_YT_PLAYLIST_TRACKS = 500
+export const MAX_YT_PLAYLIST_PAGES = 5
+
+export interface PlaylistPageResult {
+  tracks: SearchResult[]
+  instanceUrl?: string
+}
+
 /**
- * Loads videos from a YouTube playlist via Invidious / Piped instances.
+ * Loads one page of videos from a YouTube playlist via Invidious instances.
  */
-export async function fetchPlaylistTracks(playlistId: string): Promise<SearchResult[]> {
-  const instances = getSearchInstances()
+export async function fetchPlaylistPage(
+  playlistId: string,
+  page = 1,
+  signal?: AbortSignal,
+  preferredInstanceUrl?: string,
+): Promise<PlaylistPageResult> {
+  const all = getSearchInstances()
+  const instances = preferredInstanceUrl
+    ? [...all.filter((i) => i.url === preferredInstanceUrl), ...all.filter((i) => i.url !== preferredInstanceUrl)]
+    : all
 
   for (const inst of instances) {
+    if (signal?.aborted) return { tracks: [] }
     try {
-      const controller = new AbortController()
-      const t = setTimeout(() => controller.abort(), 4000)
-      const endpoint = `${inst.url.replace(/\/$/, '')}/api/v1/playlists/${encodeURIComponent(playlistId)}`
-      const res = await fetch(endpoint, { signal: controller.signal, headers: { Accept: 'application/json' } })
-      clearTimeout(t)
-
-      if (!res.ok) continue
-      const data = (await res.json()) as { videos?: Array<{ videoId?: string; title?: string; author?: string; lengthSeconds?: number }> }
-      if (Array.isArray(data.videos) && data.videos.length > 0) {
-        const raw: RawTrackCandidate[] = data.videos.map((v) => ({
-          videoId: v.videoId,
-          title: v.title,
-          author: v.author,
-          duration: v.lengthSeconds,
-        }))
-        const parsed = filterAndDedupeResults(raw)
-        if (parsed.length > 0) return parsed
-      }
+      const tracks = await runWithImportLimit(async (sig) => {
+        const controller = new AbortController()
+        const onAbort = () => controller.abort()
+        sig?.addEventListener('abort', onAbort, { once: true })
+        const t = setTimeout(() => controller.abort(), 4000)
+        try {
+          const suffix = page > 1 ? `?page=${page}` : ''
+          const endpoint = `${inst.url.replace(/\/$/, '')}/api/v1/playlists/${encodeURIComponent(playlistId)}${suffix}`
+          const res = await fetch(endpoint, { signal: controller.signal, headers: { Accept: 'application/json' } })
+          if (!res.ok) return []
+          const data = (await res.json()) as { videos?: Array<{ videoId?: string; title?: string; author?: string; lengthSeconds?: number }> }
+          if (!Array.isArray(data.videos) || data.videos.length === 0) return []
+          const raw: RawTrackCandidate[] = data.videos.map((v) => ({
+            videoId: v.videoId,
+            title: v.title,
+            author: v.author,
+            duration: v.lengthSeconds,
+          }))
+          return filterAndDedupeResults(raw)
+        } finally {
+          clearTimeout(t)
+          sig?.removeEventListener('abort', onAbort)
+        }
+      }, signal)
+      if (tracks.length > 0) return { tracks, instanceUrl: inst.url }
     } catch {
+      if (signal?.aborted) return { tracks: [] }
       // Try next instance
     }
   }
 
-  return []
+  return { tracks: [] }
+}
+
+/**
+ * Loads page 1 of a YouTube playlist.
+ */
+export async function fetchPlaylistTracks(playlistId: string, signal?: AbortSignal): Promise<SearchResult[]> {
+  const { tracks } = await fetchPlaylistPage(playlistId, 1, signal)
+  return tracks
 }
 
 /**

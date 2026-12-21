@@ -10,6 +10,9 @@ import {
   vaultMetaToTrack,
 } from './libraryTypes'
 
+let lastPersistFailed = false
+export const didLastPersistFail = (): boolean => lastPersistFailed
+
 const safeLocalStorage: StateStorage = {
   getItem: (key: string): string | null => {
     try {
@@ -19,11 +22,13 @@ const safeLocalStorage: StateStorage = {
     }
   },
   setItem: (key: string, value: string): void => {
+    lastPersistFailed = false
     try {
       if (typeof window !== 'undefined') {
         localStorage.setItem(key, value)
       }
     } catch (err) {
+      lastPersistFailed = true
       const isQuota =
         err instanceof Error &&
         (err.name === 'QuotaExceededError' ||
@@ -31,7 +36,7 @@ const safeLocalStorage: StateStorage = {
           /quota/i.test(err.message))
       if (isQuota) {
         void import('../components/ui/toastService').then(({ toast }) => {
-          toast.error('Storage quota exceeded. Could not save library updates to browser storage.')
+          toast.error("Couldn't save. Try removing an old playlist.")
         })
       }
     }
@@ -74,7 +79,7 @@ export interface LibraryState {
   addTracksToPlaylist: (
     playlistId: string,
     tracks: Array<Track | TrackSnapshot>
-  ) => { addedCount: number; addedIds: string[] }
+  ) => { addedCount: number; addedIds: string[]; persistFailed?: boolean }
   removeTrackFromPlaylist: (playlistId: string, trackId: string) => void
   removeTracksFromPlaylist: (playlistId: string, trackIds: string[]) => void
   updateLibraryTrackThumbnails: (thumbs: Record<string, string>) => void
@@ -227,6 +232,7 @@ export const useLibraryStore = create<LibraryState>()(
           addedSnaps.push(toTrackSnapshot(t))
         }
         if (addedIds.length === 0) return { addedCount: 0, addedIds: [] }
+        const prevPlaylists = get().playlists
         const now = Date.now()
         set((s) => ({
           playlists: s.playlists.map((p) =>
@@ -235,6 +241,10 @@ export const useLibraryStore = create<LibraryState>()(
               : p
           ),
         }))
+        if (lastPersistFailed) {
+          set({ playlists: prevPlaylists })
+          return { addedCount: 0, addedIds: [], persistFailed: true }
+        }
         return { addedCount: addedIds.length, addedIds }
       },
 

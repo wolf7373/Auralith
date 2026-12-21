@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { SpotifyCollection, SpotifyImportTrack } from '../../services/search/types'
 import { Play, ListMusic, ListPlus } from '../ui'
 import { SaveCollectionModal } from './SaveCollectionModal'
@@ -12,7 +12,7 @@ interface SpotifyCollectionViewProps {
   onPlayTrack: (track: SpotifyImportTrack) => void
   onPlayAll: () => void
   onAddAllToQueue: () => void
-  onLoadVisibleThumbnails?: (tracks: SpotifyImportTrack[]) => void
+  onRequestThumbnail?: (track: SpotifyImportTrack, signal: AbortSignal) => void
 }
 
 export function SpotifyCollectionView({
@@ -23,14 +23,10 @@ export function SpotifyCollectionView({
   onPlayTrack,
   onPlayAll,
   onAddAllToQueue,
-  onLoadVisibleThumbnails,
+  onRequestThumbnail,
 }: SpotifyCollectionViewProps) {
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false)
-  const isOver100 = collection.totalCount > 100
-
-  useEffect(() => {
-    onLoadVisibleThumbnails?.(collection.tracks)
-  }, [collection.tracks, onLoadVisibleThumbnails])
+  const isOver100 = Number.isFinite(collection.totalCount) && collection.totalCount > 100
 
   return (
     <div className="space-y-4 select-none">
@@ -55,8 +51,11 @@ export function SpotifyCollectionView({
                 {collection.name}
               </h2>
               <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                {isOver100 ? `Pehle 100 of ${collection.totalCount} tracks` : `${collection.totalCount} tracks`}
+                {collection.tracks.length} {collection.tracks.length === 1 ? 'song' : 'songs'}
               </p>
+              {isOver100 && (
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Showing the first 100 songs</p>
+              )}
             </div>
           </div>
 
@@ -100,6 +99,7 @@ export function SpotifyCollectionView({
             isNotFound={notFoundTrackIds.includes(t.id)}
             thumb={resolvedThumbs[t.id] || t.thumbnailUrl}
             onPlay={onPlayTrack}
+            onVisible={onRequestThumbnail}
           />
         ))}
       </div>

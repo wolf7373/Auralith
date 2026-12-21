@@ -4,11 +4,14 @@ import { usePlayerStore } from '../../stores/playerStore'
 import { Track } from './Track'
 import { SectionHeader } from './SectionHeader'
 import { VirtualRows } from './VirtualRows'
+import { SearchPlaylistActions } from './SearchPlaylistActions'
+import type { PlaylistImportMeta } from './useSearchController'
 
 interface SearchResultsListProps {
   results: SearchResult[]
   currentTrackId?: string
   provider?: string
+  playlistImportMeta?: PlaylistImportMeta | null
   hasMore?: boolean
   isLoadingMore?: boolean
   loadMoreError?: string | null
@@ -22,6 +25,7 @@ export function SearchResultsList({
   results,
   currentTrackId,
   provider,
+  playlistImportMeta,
   hasMore,
   isLoadingMore,
   loadMoreError,
@@ -35,14 +39,27 @@ export function SearchResultsList({
 
   if (results.length === 0) return null
 
+  const subtitle = playlistImportMeta
+    ? playlistImportMeta.isLoadingMore
+      ? 'Loading more songs...'
+      : playlistImportMeta.over500
+        ? 'Showing the first 500 songs'
+        : undefined
+    : provider && provider !== 'none'
+      ? 'Online results'
+      : undefined
+
   return (
     <section aria-label="Song results" className="space-y-3">
       <SectionHeader
         title="Songs"
         hindi="गाने"
-        chip={`${results.length} ${results.length === 1 ? 'result' : 'results'}`}
-        subtitle={provider && provider !== 'none' ? 'Online results' : undefined}
+        chip={`${results.length} ${results.length === 1 ? 'song' : 'songs'}`}
+        subtitle={subtitle}
       />
+      {playlistImportMeta && (
+        <SearchPlaylistActions results={results} meta={playlistImportMeta} onPlayAll={() => onPlayIndex(0)} />
+      )}
 
       <VirtualRows
         items={results}
@@ -103,7 +120,7 @@ export function SearchResultsList({
         </div>
       )}
 
-      {!hasMore && results.length > 0 && (
+      {!hasMore && !playlistImportMeta && results.length > 0 && (
         <div className="pt-2 pb-4 text-center text-xs text-[var(--text-muted)]">
           {results.length >= 100 ? 'Maximum 100 tracks reached' : 'No more results'}
         </div>

@@ -1,4 +1,5 @@
 import { executeSearch } from './index'
+import { runWithImportLimit } from './importConcurrency'
 
 const THUMB_CACHE_KEY = 'again-gain-spotify-thumbs'
 
@@ -27,11 +28,20 @@ export function setCachedThumb(trackId: string, url: string): void {
   }
 }
 
-export async function fetchTrackThumbnail(title: string, artist: string): Promise<string | null> {
+export async function fetchTrackThumbnail(
+  title: string,
+  artist: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  if (signal?.aborted) return null
   try {
-    const res = await executeSearch(`${title} ${artist}`)
-    const first = res.results.find((r) => r.thumbnailUrl)
-    return first?.thumbnailUrl || null
+    return await runWithImportLimit(async (s) => {
+      if (s?.aborted) return null
+      const res = await executeSearch(`${title} ${artist}`)
+      if (s?.aborted) return null
+      const first = res.results.find((r) => r.thumbnailUrl && !r.thumbnailUrl.includes('mosaic.scdn.co'))
+      return first?.thumbnailUrl || null
+    }, signal)
   } catch {
     return null
   }
